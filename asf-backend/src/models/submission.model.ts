@@ -1,0 +1,63 @@
+
+import { Schema, model, type InferSchemaType } from "mongoose";
+
+const submissionSchema = new Schema(
+  {
+    registrationId: {
+      type: Schema.Types.ObjectId,
+      ref: "Registration",
+      required: true,
+    },
+
+    roundType: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+
+    title: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+
+    description: {
+      type: String,
+      trim: true,
+    },
+
+    submissionURL: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+
+    submissionStatus: {
+      type: String,
+      required: true,
+      enum: ["pending", "accepted", "rejected"],
+      default: "pending",
+    },
+
+    submittedAt: {
+      type: Date,
+      required: true,
+    },
+  },
+  {
+    timestamps: true,
+    versionKey: false,
+  }
+);
+
+// Infer TypeScript type from schema
+export type SubmissionDocument = InferSchemaType<typeof submissionSchema>;
+
+// Create and export the Submission model
+const Submission = model<SubmissionDocument>(
+  "Submission",
+  submissionSchema,
+  "submissions"
+);
+
+export default Submission;
