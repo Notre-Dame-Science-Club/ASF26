@@ -1,14 +1,18 @@
 import type { Request, Response } from "express";
-// import { createUser } from "./user.service.js";
 import type { CreateUserInput } from "./users.interface.js";
 import userService from "./users.service.js";
+import { sendError } from "../../utils/sendError.js";
 
 export const createUser = async (
   req: Request<{}, {}, CreateUserInput>,
   res: Response
 ): Promise<void> => {
   try {
-    const user = await userService.createUserIntoDB(req.body);
+    const user = await userService.createUserIntoDB(req.body, {
+      firebaseUid: res.locals.uid,
+      email: res.locals.email,
+      emailVerified: res.locals.emailVerified,
+    });
 
     res.status(201).send({
       success: true,
@@ -16,31 +20,48 @@ export const createUser = async (
       data: user,
     });
   } catch (error: unknown) {
-    console.error("Create user error:", error);
+    sendError(res, error, "Failed to create user");
+  }
+};
 
-    // Handle duplicate email
-    if (
-      typeof error === "object" &&
-      error !== null &&
-      "code" in error &&
-      error.code === 11000
-    ) {
-      res.status(409).send({
-        success: false,
-        message: "A user with this email already exists",
-      });
-      return;
-    }
+export const getMe = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const user = await userService.getMeFromDB(res.locals.uid);
 
-    res.status(500).send({
-      success: false,
-      message: "Failed to create user",
+    res.status(200).send({
+      success: true,
+      message: "Profile fetched successfully",
+      data: user,
     });
+  } catch (error: unknown) {
+    sendError(res, error, "Failed to fetch profile");
+  }
+};
+
+export const getTeammate = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const teammate = await userService.getTeammateFromDB(
+      res.locals.uid,
+      req.query.email
+    );
+
+    res.status(200).send({
+      success: true,
+      message: "Teammate found",
+      data: teammate,
+    });
+  } catch (error: unknown) {
+    sendError(res, error, "Failed to find teammate");
   }
 };
 
 const usersController = {
   createUser,
+  getMe,
+  getTeammate,
 };
 
 export default usersController;

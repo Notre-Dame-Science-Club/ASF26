@@ -1,7 +1,16 @@
-export interface CreateUserInput  {
+export interface CreateUserInput {
   name: string;
-  email: string;
-  institution?: string;
+  phone: string;
+  studentClass: string;
+  institution: string;
+  gender: string;
+  bloodGroup: string;
+  address: string;
   profilePicture?: string;
-  applicabilityTags?: string[];
-};
+}
+
+export interface UserIdentity {
+  firebaseUid: string;
+  email: string;
+  emailVerified: boolean;
+}

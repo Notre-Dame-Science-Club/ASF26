@@ -13,7 +13,7 @@ export default function Footer() {
           <h3 className="foot__h">Find us</h3>
           <ul>
             <li><a href={CLUB.maps} target="_blank" rel="noopener noreferrer">Open in Google Maps</a></li>
-            <li><Link to="/register">Register now</Link></li>
+            <li><Link to="/signup">Register now</Link></li>
           </ul>
         </div>
         <div>

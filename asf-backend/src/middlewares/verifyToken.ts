@@ -1,7 +1,6 @@
-// It is not finished yes
-
 import type { Request, Response, NextFunction } from "express";
-import admin from "firebase-admin";
+import { getAuth } from "firebase-admin/auth";
+import firebaseApp from "../config/firebase.js";
 
 export const verifyToken = async (
   req: Request,
@@ -21,11 +20,19 @@ export const verifyToken = async (
 
     const token = authHeader.split(" ")[1];
 
-    const decodedToken = await admin.auth().verifyIdToken(token!);
+    const decodedToken = await getAuth(firebaseApp).verifyIdToken(token!);
 
-    // Store verified identity for the next middleware/controller
+    if (!decodedToken.email || decodedToken.email_verified !== true) {
+      res.status(401).json({
+        success: false,
+        message: "A verified email is required",
+      });
+      return;
+    }
+
     res.locals.uid = decodedToken.uid;
-    res.locals.email = decodedToken.email;
+    res.locals.email = decodedToken.email.toLowerCase();
+    res.locals.emailVerified = true;
 
     next();
   } catch {

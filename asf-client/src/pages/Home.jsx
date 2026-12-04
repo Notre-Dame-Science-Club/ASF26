@@ -26,7 +26,7 @@ export default function Home() {
             <div><dt>Fee</dt><dd>{tba(FEST.fee)}</dd></div>
           </dl>
           <div className="row">
-            <Link to="/register" className="btn">Register now</Link>
+            <Link to="/signup" className="btn">Register now</Link>
             <Link to="/events" className="btn btn--ghost">Start exploring</Link>
           </div>
           <p className="hint">Move your cursor or tap through the particles. Click to set off a reaction.</p>

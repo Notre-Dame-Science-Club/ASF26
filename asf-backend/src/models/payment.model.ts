@@ -33,6 +33,7 @@ const paymentSchema = new Schema(
     transactionId: {
       type: String,
       required: true,
+      unique: true,
       trim: true,
     },
     paymentStatus: {
@@ -48,6 +49,13 @@ const paymentSchema = new Schema(
       default: "pending",
     },
     paidAt: {
+      type: Date,
+    },
+    verifiedBy: {
+      type: String,
+      trim: true,
+    },
+    verifiedAt: {
       type: Date,
     },
   },

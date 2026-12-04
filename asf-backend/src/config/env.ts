@@ -1,20 +1,44 @@
-import dotenv from 'dotenv';
+import dotenv from "dotenv";
 
 dotenv.config();
 
+const mongoUri = process.env.MONGODB_URI;
+const firebaseProjectId = process.env.FIREBASE_PROJECT_ID;
+const firebaseClientEmail = process.env.FIREBASE_CLIENT_EMAIL;
+const firebasePrivateKey = process.env.FIREBASE_PRIVATE_KEY?.trim().replace(/^["']|["'],?$/g, "");
 
-const db_user = process.env.DB_USER;
-const db_pass = process.env.DB_PASS;
+if (!mongoUri) {
+  throw new Error("MONGODB_URI is missing in .env");
+}
 
-if (!db_user || !db_pass) {
-  throw new Error("MongoDB credentials are missing in .env");
+if (!firebaseProjectId) {
+  throw new Error("FIREBASE_PROJECT_ID is missing in .env");
+}
+
+if (!firebaseClientEmail) {
+  throw new Error("FIREBASE_CLIENT_EMAIL is missing in .env");
+}
+
+if (!firebasePrivateKey) {
+  throw new Error("FIREBASE_PRIVATE_KEY is missing in .env");
 }
 
 const config = {
-    port: process.env.PORT || 5000,
-    db_user: db_user,
-    db_pass: db_pass,
+  port: Number(process.env.PORT) || 5000,
+  MONGODB_URI: mongoUri,
+  DB_NAME: process.env.DB_NAME || "asf26",
+  DNS_SERVERS: (process.env.DNS_SERVERS ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean),
+  client_urls: (process.env.CLIENT_URL || "http://localhost:5173")
+    .split(",")
+    .map((s) => s.trim().replace(/^["']|["']$/g, "").replace(/\/+$/, ""))
+    .filter(Boolean),
+  isProduction: process.env.NODE_ENV === "production",
+  firebase_project_id: firebaseProjectId,
+  firebase_client_email: firebaseClientEmail,
+  firebase_private_key: firebasePrivateKey,
 };
-
 
 export default config;

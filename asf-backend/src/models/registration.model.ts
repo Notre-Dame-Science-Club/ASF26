@@ -1,5 +1,22 @@
-
 import { Schema, model, type InferSchemaType } from "mongoose";
+
+const teamMemberSchema = new Schema(
+  {
+    email: {
+      type: String,
+      required: true,
+      lowercase: true,
+      trim: true,
+    },
+
+    name: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+  },
+  { _id: false }
+);
 
 const registrationSchema = new Schema(
   {
@@ -17,9 +34,9 @@ const registrationSchema = new Schema(
     },
 
     subSegment: {
-      type: String,
+      type: Schema.Types.ObjectId,
+      ref: "SubSegment",
       required: true,
-      trim: true,
     },
 
     formResponses: {
@@ -38,18 +55,28 @@ const registrationSchema = new Schema(
     },
 
     teamMembers: {
-      type: Schema.Types.Mixed,
+      type: [teamMemberSchema],
+      default: [],
     },
 
     registrationStatus: {
       type: String,
       required: true,
+      enum: ["pending", "confirmed", "rejected"],
+      default: "pending",
       trim: true,
     },
 
     paymentStatus: {
       type: String,
       required: true,
+      enum: ["not_required", "pending", "verified", "rejected"],
+      default: "pending",
+      trim: true,
+    },
+
+    rejectionReason: {
+      type: String,
       trim: true,
     },
 
@@ -63,10 +90,11 @@ const registrationSchema = new Schema(
   }
 );
 
-// Infer TypeScript type from schema
+registrationSchema.index({ email: 1, subSegment: 1 });
+registrationSchema.index({ "teamMembers.email": 1, subSegment: 1 });
+
 export type RegistrationDocument = InferSchemaType<typeof registrationSchema>;
 
-// Create and export the Registration model
 const Registration = model<RegistrationDocument>(
   "Registration",
   registrationSchema,

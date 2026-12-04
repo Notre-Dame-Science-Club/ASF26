@@ -8,8 +8,11 @@ import Events from './pages/Events.jsx'
 import HowToJoin from './pages/HowToJoin.jsx'
 import Rules from './pages/Rules.jsx'
 import Faq from './pages/Faq.jsx'
-import Register from './pages/Register.jsx'
-import Notifications from './pages/Notifications.jsx'
+import Login from './pages/Login.jsx'
+import Signup from './pages/Signup.jsx'
+import ProfileSetup from './pages/ProfileSetup.jsx'
+import Dashboard from './pages/Dashboard.jsx'
+import ProtectedRoute from './components/ProtectedRoute.jsx'
 
 function ScrollTop() {
   const { pathname } = useLocation()
@@ -31,8 +34,10 @@ export default function App() {
           <Route path="/how-to-join" element={<HowToJoin />} />
           <Route path="/rules" element={<Rules />} />
           <Route path="/faq" element={<Faq />} />
-          <Route path="/register" element={<Register />} />
-          <Route path="/notifications" element={<Notifications />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/signup" element={<Signup />} />
+          <Route path="/setup" element={<ProfileSetup />} />
+          <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
           <Route path="*" element={<Home />} />
         </Routes>
       </main>

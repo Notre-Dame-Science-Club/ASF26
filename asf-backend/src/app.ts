@@ -1,13 +1,24 @@
 import express, { type Application } from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
-import userRouter from "./modules/users/users.route";
+import config from "./config/env.js";
+import userRouter from "./modules/users/users.route.js";
+import institutionRouter from "./modules/institutions/institutions.route.js";
+import segmentRouter from "./modules/segments/segments.route.js";
+import registrationRouter from "./modules/registrations/registrations.route.js";
+import notificationRouter from "./modules/notifications/notifications.route.js";
+import announcementRouter from "./modules/announcements/announcements.route.js";
 
 const app: Application = express();
 
-// Middlewares
 app.use(cors({
-  origin: true,
+  origin: (origin, callback) => {
+    const allowed =
+      !origin ||
+      config.client_urls.includes(origin) ||
+      (!config.isProduction && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin));
+    callback(null, allowed);
+  },
   credentials: true,
 }));
 
@@ -19,7 +30,11 @@ app.get("/", (req, res) => {
   res.send("Hello, World!");
 });
 
-app.use("/api/users",userRouter);
-
+app.use("/api/users", userRouter);
+app.use("/api/institutions", institutionRouter);
+app.use("/api/segments", segmentRouter);
+app.use("/api/registrations", registrationRouter);
+app.use("/api/notifications", notificationRouter);
+app.use("/api/announcements", announcementRouter);
 
 export default app;

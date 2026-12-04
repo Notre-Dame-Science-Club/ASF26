@@ -3,9 +3,9 @@ import { Schema, model, type InferSchemaType } from "mongoose";
 const referralRecordSchema = new Schema(
   {
     referralCodeId: {
-      type: String,
+      type: Schema.Types.ObjectId,
+      ref: "ReferralCode",
       required: true,
-      trim: true,
     },
     participantEmail: {
       type: String,

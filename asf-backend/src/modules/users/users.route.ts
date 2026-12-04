@@ -1,11 +1,11 @@
 import { Router } from "express";
 import usersController from "./users.controller.js";
-// import { postUser } from "./user.controller.js";
-// improt usersController from "./users.controller.js";
+import { verifyToken } from "../../middlewares/verifyToken.js";
 
 const userRouter = Router();
 
-// POST /api/v1/users
-userRouter.post("/", usersController.createUser);
+userRouter.post("/", verifyToken, usersController.createUser);
+userRouter.get("/me", verifyToken, usersController.getMe);
+userRouter.get("/teammate", verifyToken, usersController.getTeammate);
 
 export default userRouter;
