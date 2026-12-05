@@ -1,61 +1,87 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import ParticleField from '../components/ParticleField.jsx'
-import { CLUB, FEST, SEGMENTS, tba } from '../data/site.js'
+import { CLUB, FEST, tba, SEGMENTS, ALL_EVENTS } from '../data/site.js'
 
-/* A small honeycomb. Cells fade in and out in a wave (see .hx in styles.css). */
-const R = 14
-const CELLS = [[0, 0], [1, 0], [2, 0], [3, 0], [0, 1], [1, 1], [2, 1], [0, 2], [1, 2], [0, 3]]
-const hex = (cx, cy) => Array.from({ length: 6 }, (_, k) => {
-  const a = (Math.PI / 3) * k
-  return `${(cx + R * Math.cos(a)).toFixed(2)},${(cy + R * Math.sin(a)).toFixed(2)}`
-}).join(' ')
+const TEASERS = [
+  { to: '/story', t: 'Story', d: 'How a 1955 club became the festival.' },
+  { to: '/events', t: 'Events', d: `${ALL_EVENTS.length} events across three segments.` },
+  { to: '/how-to-join', t: 'How to join', d: 'From form to participation card.' },
+  { to: '/rules', t: 'Rules', d: 'For participants and visitors.' },
+  { to: '/faq', t: 'FAQ', d: 'Quick answers before you register.' },
+]
 
-function Honeycomb({ className }) {
-  return (
-    <svg className={`hexes ${className}`} viewBox="0 0 100 100" aria-hidden="true">
-      {CELLS.map(([q, r], i) => (
-        <polygon key={i} className="hx" style={{ animationDelay: `${(q + r) * 0.7}s` }}
-          points={hex(14 + R * 1.5 * q, 12.5 + R * Math.sqrt(3) * (r + q / 2))} />
-      ))}
-    </svg>
-  )
-}
+// The dots take a new shape for each segment, in order, flipping sides each time.
+const SEGMENT_SHAPES = ['atom', 'helix', 'gear']
 
 export default function Home() {
   useEffect(() => { document.title = 'Notre Dame Annual Science Festival' }, [])
   return (
     <>
-      <section className="hero">
-        <ParticleField />
-        <Honeycomb className="hexes--a" />
-        <Honeycomb className="hexes--b" />
+      <section className="scene hero" id="home" data-shape="logo">
         <div className="wrap hero__in">
-          <p className="kicker">{CLUB.name}</p>
-          <h1>Notre Dame Annual Science Festival</h1>
-          <p className="lede">{CLUB.motto}.</p>
-          <dl className="facts">
-            <div><dt>Date</dt><dd>{tba(FEST.date)}</dd></div>
-            <div><dt>Venue</dt><dd>{tba(FEST.venue)}</dd></div>
-          </dl>
-          <div className="row">
-            <Link to="/signup" className="btn">Register now</Link>
-            <Link to="/events" className="btn btn--ghost">See events</Link>
+          <div className="copy">
+            <p className="kicker">{CLUB.name} presents</p>
+            <h1 className="hero__title">Annual<br />Science<br />Festival</h1>
+            <dl className="facts">
+              <div><dt>Date</dt><dd>{tba(FEST.date)}</dd></div>
+              <div><dt>Venue</dt><dd>{tba(FEST.venue)}</dd></div>
+              <div><dt>Fee</dt><dd>{tba(FEST.fee)}</dd></div>
+            </dl>
+            <div className="row">
+              <Link to="/signup" className="btn">Register now</Link>
+              <Link to="/events" className="btn btn--ghost">Start exploring</Link>
+            </div>
+            <p className="hint">Move your cursor or tap through the dots. Click to set off a reaction.</p>
           </div>
         </div>
       </section>
 
-      <section className="wrap section two">
-        <div className="panel">
-          <h2 className="h3">Founded in 1955</h2>
-          <p className="muted">The club was the first science club in the country. The Annual Science Festival is its flagship event, where students from schools and colleges compete, exhibit and learn together.</p>
-          <p><Link to="/story">Read the story</Link></p>
+      <section className="wrap stats" data-shape="dust" aria-label="At a glance">
+        <div><b>{CLUB.founded}</b><span>Club founded</span></div>
+        <div><b>{SEGMENTS.length}</b><span>Segments</span></div>
+        <div><b>{ALL_EVENTS.length}</b><span>Events listed</span></div>
+        <div><b>3</b><span>Festival days last year</span></div>
+        <p className="note">Segments and events follow last year's festival. The final list will be announced.</p>
+      </section>
+
+      <section className="scene flip" data-shape="year">
+        <div className="wrap scene__in">
+          <div className="copy">
+            <h2 className="h2 scene__h">It started in 1955</h2>
+            <p>On 18 September 1955, biologist Father R.W. Timm, C.S.C., established the Notre Dame Science Club. It was the country's first science club and the pioneer of the science club movement in Bangladesh.</p>
+            <p>Its goal was <q>{CLUB.motto}</q>.</p>
+            <div className="row"><Link to="/story" className="btn btn--ghost">Read the story</Link></div>
+          </div>
         </div>
-        <div className="panel">
-          <h2 className="h3">Segments</h2>
-          <div className="chips">{SEGMENTS.map((s) => <Link key={s.id} className="chip" to="/events">{s.name}</Link>)}</div>
-          <p><Link to="/how-to-join">How to join</Link></p>
-        </div>
+      </section>
+
+      {SEGMENTS.map((s, i) => (
+        <section key={s.id} className={`scene${i % 2 ? ' flip' : ''}`} data-shape={SEGMENT_SHAPES[i]}>
+          <div className="wrap scene__in">
+            <div className="copy motto">
+              <h2>{s.name}</h2>
+              <p>{s.tagline}</p>
+              <h3 className="scene__sub">{s.sub}</h3>
+              <ul className="tags">
+                {s.events.map((e) => <li key={e}><Link to={`/events#${s.id}`}>{e}</Link></li>)}
+              </ul>
+            </div>
+          </div>
+        </section>
+      ))}
+
+      <section className="wrap section" data-shape="dust">
+        <h2 className="h2">Choose your orbit</h2>
+        <ul className="teasers">
+          {TEASERS.map((t, i) => (
+            <li key={t.to}>
+              <Link to={t.to} className="teaser">
+                <span className="teaser__n">{String(i + 1).padStart(2, '0')}</span>
+                <strong>{t.t}</strong><span className="muted">{t.d}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
     </>
   )
