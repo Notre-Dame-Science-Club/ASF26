@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Credits | Notre Dame Science Festival</title>
+<meta name="description" content="The people and the history behind the Notre Dame Annual Science Festival website.">
+<meta name="theme-color" content="#140103">
+<link rel="icon" href="/img/logo-white.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;800&family=Hind+Siliguri:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/style.css">
+<link rel="stylesheet" href="/css/site.css">
+</head>
+<body class="site ">
+<a class="skip" href="#main">Skip to content</a>
+<canvas id="field" aria-hidden="true"></canvas>
+<header class="bar">
+  <a class="brand" href="/"><img src="/img/logo-white.png" alt="Notre Dame Science Club logo"><span>Notre Dame Science Club</span></a>
+  <nav aria-label="Main">
+    <div class="links" id="links">
+      <a class="wide" href="/">Home</a>
+      <a class="wide" href="/segments">Segments</a>
+      <a class="wide" href="/schedule">Schedule</a>
+      <a class="wide" href="/faq">Rules and FAQ</a>
+      <a class="wide" href="/contact">Contact</a>
+      <a class="wide" aria-current="page" href="/credits">Credits</a>
+    </div>
+    <a href="/notifications" class="bell" aria-label="Notifications"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="badge" id="badge" hidden></span></a>
+    <a class="btn sm" href="/register">Register</a>
+    <button type="button" class="menu" id="menu" aria-label="Menu" aria-expanded="false" aria-controls="links"><span></span></button>
+  </nav>
+  <div class="progress" id="progress" aria-hidden="true"></div>
+</header>
+<main id="main" tabindex="-1">
+  <section class="band pagehead" data-shape="dust">
+    <div class="wrap">
+      <h1>Credits</h1>
+      <p class="intro">The people and the history behind this festival.</p>
+    </div>
+  </section>
+  <section class="band tight" data-shape="dust">
+    <div class="wrap">
+      <div class="gates">
+        <div class="gate"><h3>Notre Dame Science Club</h3><p>Founded on 18 September 1955 by Father R.W. Timm, C.S.C. The festival is organized by the club's students and moderators.</p></div>
+        <div class="gate"><h3>Website team</h3><div id="credits"></div></div>
+        <div class="gate"><h3>Artwork</h3><p>The club logo and the segment artwork belong to the Notre Dame Science Club.</p></div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer><div class="wrap">
+  <div class="cols">
+    <div><h3>Notre Dame Science Club</h3><p>Founded on 18 September 1955. Science in the service of man.</p>
+      <p><a href="/segments">Segments</a><br><a href="/schedule">Schedule</a><br><a href="/register">Register</a><br><a href="/notifications">Notifications</a></p></div>
+    <div><h3>Visit</h3><p data-cfg="address"></p><p>College phone: <span data-cfg="collegePhone"></span></p></div>
+    <div><h3>Contact</h3><div id="contacts"></div><p><a id="fb" target="_blank" rel="noopener">Facebook</a><br><a id="ig" target="_blank" rel="noopener">Instagram</a></p></div>
+  </div>
+  <p class="copy">Notre Dame Science Club, Dhaka. All rights reserved © 2026</p>
+</div></footer>
+<div class="toast" id="toast" role="status" hidden></div>
+<script src="/js/events-data.js"></script>
+<script src="/js/common.js"></script>
+<script src="/js/field.js"></script>
+<script src="/js/site.js"></script>
+<script src="/js/contact.js"></script>
+</body>
+</html>
