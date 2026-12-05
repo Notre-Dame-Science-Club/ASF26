@@ -9,6 +9,8 @@ import type {
   UpdateSubSegmentInput,
 } from "./segments.interface.js";
 
+type RegistrationType = "solo" | "team" | "both";
+
 interface ParsedFormField {
   key: string;
   label: string;
@@ -26,14 +28,17 @@ interface ParsedSubSegment {
   registrationStart: Date;
   registrationEnd: Date;
   applicabilityTags: string[];
-  registrationType: string;
+  registrationType: RegistrationType;
   teamMin: number;
   teamMax: number;
   capacity: number;
   formFields: ParsedFormField[];
 }
 
-const registrationTypes = ["solo", "team", "both"];
+const registrationTypes: readonly RegistrationType[] = ["solo", "team", "both"];
+
+const isRegistrationType = (value: string): value is RegistrationType =>
+  (registrationTypes as readonly string[]).includes(value);
 const fieldTypes = ["text", "textarea", "number", "select"];
 
 const toText = (value: unknown): string =>
@@ -165,11 +170,13 @@ const parseSubSegment = (input: UpdateSubSegmentInput): Partial<ParsedSubSegment
   }
 
   if (body.registrationType !== undefined) {
-    data.registrationType = toText(body.registrationType);
+    const registrationType = toText(body.registrationType);
 
-    if (!registrationTypes.includes(data.registrationType)) {
+    if (!isRegistrationType(registrationType)) {
       throw new AppError("registrationType must be solo, team or both", 400);
     }
+
+    data.registrationType = registrationType;
   }
 
   if (body.teamMin !== undefined) {
@@ -204,7 +211,7 @@ const parseSubSegment = (input: UpdateSubSegmentInput): Partial<ParsedSubSegment
 };
 
 const resolveTeamRules = (
-  registrationType: string,
+  registrationType: RegistrationType,
   teamMin: number,
   teamMax: number
 ): { teamMin: number; teamMax: number } => {
