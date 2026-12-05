@@ -4,7 +4,7 @@ import { CLUB, FEST, tba, SEGMENTS, ALL_EVENTS } from '../data/site.js'
 
 const TEASERS = [
   { to: '/story', t: 'Story', d: 'How a 1955 club became the festival.' },
-  { to: '/events', t: 'Events', d: `${ALL_EVENTS.length} events across three segments.` },
+  { to: '/events', t: 'Events', d: `${ALL_EVENTS.length} events across ${SEGMENTS.length} segments.` },
   { to: '/how-to-join', t: 'How to join', d: 'From form to participation card.' },
   { to: '/rules', t: 'Rules', d: 'For participants and visitors.' },
   { to: '/faq', t: 'FAQ', d: 'Quick answers before you register.' },
@@ -56,12 +56,12 @@ export default function Home() {
       </section>
 
       {SEGMENTS.map((s, i) => (
-        <section key={s.id} className={`scene${i % 2 ? ' flip' : ''}`} data-shape={SEGMENT_SHAPES[i]}>
+        <section key={s.id} className={`scene${i % 2 ? ' flip' : ''}`} data-shape={SEGMENT_SHAPES[i % SEGMENT_SHAPES.length]}>
           <div className="wrap scene__in">
             <div className="copy motto">
               <h2>{s.name}</h2>
-              <p>{s.tagline}</p>
-              <h3 className="scene__sub">{s.sub}</h3>
+              {s.tagline && <p>{s.tagline}</p>}
+              {s.sub && <h3 className="scene__sub">{s.sub}</h3>}
               <ul className="tags">
                 {s.events.map((e) => <li key={e}><Link to={`/events#${s.id}`}>{e}</Link></li>)}
               </ul>

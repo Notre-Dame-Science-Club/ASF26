@@ -212,3 +212,19 @@ fieldset legend { color: var(--red-text); text-transform: uppercase; letter-spac
 .form textarea:focus { border-color: var(--red-text); outline: 2px solid var(--red-text); outline-offset: 0; }
 .chip button { margin-left: .5rem; padding: 0; background: none; border: 0; color: inherit; font-size: 1.1rem; line-height: 1; cursor: pointer; }
 .btn:disabled { opacity: .5; cursor: not-allowed; pointer-events: none; }
+
+/* Events page: collapsible event details */
+.ev { border: 1px solid var(--line); background: var(--surface); margin-top: .6rem; }
+.ev > summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem 1.2rem; font-size: 1.1rem; }
+.ev > summary::-webkit-details-marker { display: none; }
+.ev > summary::after { content: '+'; color: var(--red-text); font-size: 1.5rem; line-height: 1; }
+.ev[open] > summary { background: var(--surface-2); }
+.ev[open] > summary::after { content: '\2212'; }
+.ev__body { padding: 1.2rem; border-top: 1px solid var(--line); }
+.ev__shared { margin-bottom: 1rem; }
+.ev__dl { margin: 0; display: grid; gap: 1rem; }
+.ev__dl dt { color: var(--red-text); font-weight: 700; font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; }
+.ev__dl dd { margin: .3rem 0 0; display: grid; gap: .5rem; }
+.ev__dl ul, .ev__dl ol { margin: 0; padding-left: 1.3rem; display: grid; gap: .3rem; }
+.ev__track { padding: .8rem 1rem; background: var(--bg); border-left: 3px solid var(--red); }
+.ev__trackname { margin: 0 0 .5rem; font: 800 1.15rem/1.1 var(--display); text-transform: uppercase; letter-spacing: .04em; }
