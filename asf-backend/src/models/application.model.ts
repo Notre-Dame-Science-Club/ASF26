@@ -3,6 +3,11 @@ import { Schema, model, type InferSchemaType } from "mongoose";
 
 const applicationSchema = new Schema(
   {
+    firebaseUid: {
+  type: String,
+  required: true,
+  trim: true,
+},
     email: {
       type: String,
       required: true,
@@ -34,8 +39,13 @@ const applicationSchema = new Schema(
     },
 
     reviewedBy: {
-    type: String,
-    trim: true,
+      type: String,
+      required: true,
+    },
+
+    reviewerEmail: {
+      type: String,
+      required: true
     },
 
     reviewedAt: {

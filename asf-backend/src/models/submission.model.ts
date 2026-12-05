@@ -50,6 +50,9 @@ const submissionSchema = new Schema(
   }
 );
 
+submissionSchema.index({ registrationId: 1 }, { unique: true });
+
+
 // Infer TypeScript type from schema
 export type SubmissionDocument = InferSchemaType<typeof submissionSchema>;
 
@@ -59,5 +62,4 @@ const Submission = model<SubmissionDocument>(
   submissionSchema,
   "submissions"
 );
-
 export default Submission;

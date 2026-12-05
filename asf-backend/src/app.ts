@@ -8,6 +8,8 @@ import segmentRouter from "./modules/segments/segments.route.js";
 import registrationRouter from "./modules/registrations/registrations.route.js";
 import notificationRouter from "./modules/notifications/notifications.route.js";
 import announcementRouter from "./modules/announcements/announcements.route.js";
+import submissionRouter from "./modules/submissions/submissions.route.js";
+import applicationsRoute from "./modules/applications/applications.route.js";
 
 const app: Application = express();
 
@@ -36,5 +38,7 @@ app.use("/api/segments", segmentRouter);
 app.use("/api/registrations", registrationRouter);
 app.use("/api/notifications", notificationRouter);
 app.use("/api/announcements", announcementRouter);
+app.use("/api/submissions", submissionRouter);
+app.use("/api/applications",  applicationsRoute);
 
 export default app;

@@ -19,6 +19,7 @@ export function AuthProvider({ children }) {
 
   useEffect(() => onAuthStateChanged(auth, async (user) => {
     if (user) setLoading(true)
+      console.log(user)
     setFirebaseUser(user)
     await loadProfile(user)
     setLoading(false)
