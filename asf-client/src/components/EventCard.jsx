@@ -26,7 +26,7 @@ export default function EventCard({ subSegment: s, profile, myRegistrations, onD
       </button>
       {open && (
         <div className="acc__body" id={`ev-${s._id}`}>
-          {info && <p className="muted"><Link to={`/events#${info.id}`}>Read the full rules and details</Link></p>}
+          {info && <p className="muted"><Link to={`/events/${info.id}`}>Read the full rules and details</Link></p>}
           {mine ? (
             <div className="panel">
               {mine.myRole === 'leader'

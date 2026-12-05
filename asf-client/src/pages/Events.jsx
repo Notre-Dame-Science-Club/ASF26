@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import PageHead from '../components/PageHead.jsx'
+import SegmentLogo from '../components/SegmentLogo.jsx'
 import EventInfo from '../components/EventInfo.jsx'
 import { SEGMENTS, ALL_EVENTS, CATEGORIES, CLASS_NOTE, matchKey } from '../data/events.js'
 import { getSegments } from '../lib/api.js'
@@ -65,6 +66,7 @@ export default function Events() {
           <section key={s.id} id={s.id} className="wrap seg" aria-labelledby={`${s.id}-h`}>
             <div className="seg__head">
               <span className="seg__n" aria-hidden="true">{String(n).padStart(2, '0')}</span>
+              <SegmentLogo segment={s} number={n} />
               <div>
                 <h2 id={`${s.id}-h`} className="h2">{s.name}</h2>
                 <p className="kicker">{s.sub}</p>

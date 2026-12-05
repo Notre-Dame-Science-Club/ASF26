@@ -1,19 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { CATEGORIES, CLASS_NOTE, teamLabel, modeLabel } from '../data/events.js'
+import { CATEGORIES, CLASS_NOTE, teamLabel, teamSizeText, modeLabel } from '../data/events.js'
 import { useAuth } from '../lib/AuthContext.jsx'
 import { setPending } from '../lib/pending.js'
 
-const catByKey = Object.fromEntries(CATEGORIES.map((c) => [c.key, c]))
+export const catByKey = Object.fromEntries(CATEGORIES.map((c) => [c.key, c]))
 
-function Row({ label, children }) {
+export function Row({ label, children }) {
   if (!children || (Array.isArray(children) && !children.length)) return null
   return <div className="ev__row"><dt>{label}</dt><dd>{children}</dd></div>
 }
 
-const Paras = ({ items }) => (Array.isArray(items) ? items : [items]).map((t) => <p key={t}>{t}</p>)
+export const Paras = ({ items }) => (Array.isArray(items) ? items : [items]).map((t) => <p key={t}>{t}</p>)
 
-function Cats({ keys }) {
+export function Cats({ keys }) {
   return (
     <ul className="catlist">
       {keys.map((k) => <li key={k}><b>{catByKey[k].label}</b> {catByKey[k].range}</li>)}
@@ -22,7 +22,7 @@ function Cats({ keys }) {
 }
 
 /* live: the matching sub-segment from the API (or undefined). loaded: whether the API answered. */
-function Cta({ e, live, loaded, onRegister }) {
+export function Cta({ e, live, loaded, onRegister }) {
   if (e.reg === 'invite') return <p className="ev__note"><b>By invitation.</b> No web registration for this event.</p>
   if (e.reg === 'onspot') return <p className="ev__note"><b>On-spot registration.</b> Nothing to register in advance.</p>
   if (!loaded) return <p className="ev__note muted">Checking registration status</p>
@@ -66,7 +66,7 @@ export default function EventInfo({ event: e, live, loaded, openByDefault }) {
       {open && (
         <dl className="ev__more" id={`${e.id}-more`}>
           {e.notice && <div className="ev__alert">{e.notice}</div>}
-          <Row label="Participation">{teamLabel(e.team)}{e.team.scope ? `. Maximum ${e.team.max} members per team from the ${e.team.scope}.` : e.team.max ? `. Maximum ${e.team.max} members per team.` : e.team.exact ? `. ${e.team.exact} members per team.` : ''}</Row>
+          <Row label="Participation">{teamLabel(e.team)}{teamSizeText(e.team)}</Row>
           <Row label="Mode and rounds">{e.rounds}</Row>
           <Row label="Language">{e.language}</Row>
           <Row label={`Categories (${CLASS_NOTE})`}>{e.categories.length ? <Cats keys={e.categories} /> : null}</Row>
@@ -91,6 +91,7 @@ export default function EventInfo({ event: e, live, loaded, openByDefault }) {
       )}
 
       <div className="ev__cta">
+        <Link className="ev__page" to={`/events/${e.id}`}>Open event page <span aria-hidden="true">→</span></Link>
         <Cta e={e} live={live} loaded={loaded} onRegister={register} />
         {e.submit === 'portal' && live?.registrationOpen && <p className="muted ev__small">After registering, submit your link from the Submissions tab of your <Link to="/dashboard">dashboard</Link>.</p>}
       </div>

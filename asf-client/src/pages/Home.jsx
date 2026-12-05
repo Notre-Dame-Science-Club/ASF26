@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
+import SegmentLogo from '../components/SegmentLogo.jsx'
 import { CLUB, FEST, FEST_TITLE, tba, SEGMENTS, ALL_EVENTS, PROMO_VIDEOS, SPONSORS } from '../data/site.js'
 
 const TEASERS = [
@@ -12,7 +13,7 @@ const TEASERS = [
 ]
 
 // The dots take a new shape for each segment, in order, flipping sides each time.
-const SEGMENT_SHAPES = ['atom', 'helix', 'gear', 'atom', 'helix']
+const SEGMENT_SHAPES = ['atom', 'helix', 'gear', 'atom', 'helix', 'gear', 'atom', 'helix', 'gear']
 
 export default function Home() {
   useEffect(() => { document.title = FEST_TITLE }, [])
@@ -57,14 +58,15 @@ export default function Home() {
       </section>
 
       {SEGMENTS.map((s, i) => (
-        <section key={s.id} className={`scene${i % 2 ? ' flip' : ''}`} data-shape={SEGMENT_SHAPES[i]}>
+        <section key={s.id} className={`scene${i % 2 ? ' flip' : ''}`} data-shape={SEGMENT_SHAPES[i % SEGMENT_SHAPES.length]}>
           <div className="wrap scene__in">
             <div className="copy motto">
+              <SegmentLogo segment={s} number={i + 1} />
               <h2>{s.name}</h2>
               <p>{s.tagline}</p>
               <h3 className="scene__sub">{s.sub}</h3>
               <ul className="tags">
-                {s.events.map((e) => <li key={e.id}><Link to={`/events#${e.id}`}>{e.name}</Link></li>)}
+                {s.events.map((e) => <li key={e.id}><Link to={`/events/${e.id}`}>{e.name}</Link></li>)}
               </ul>
             </div>
           </div>

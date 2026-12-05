@@ -223,16 +223,6 @@ export const SEGMENTS = [
         judging: 'Logical reasoning, scientific evidence, rebuttal skill, team coordination, and persuasive delivery, etc. Judged by the designated Adjudicators.',
       },
       {
-        id: 'public-quiz', name: 'Public Quiz', sub: '',
-        team: { solo: true, open: true }, mode: 'onsite', rounds: 'On-Site live stage and real-time web portal', categories: [],
-        reg: 'onspot',
-        about: 'An open quiz competition for literally everyone! Questions appear live on the main stage screen, and participants submit their answers through a web portal using a QR code or link before the countdown ends. The quiz may also take place during the final ceremony.',
-        notice: 'Open to all registered participants and festival visitors. Registration will be on-spot, so there is nothing to register for here in advance.',
-        bring: 'Smartphone with an active internet connection.',
-        provided: 'Live stage screen and web portal access.',
-        judging: 'Accuracy of submitted answers and response speed on the web portal.',
-      },
-      {
         id: 'de-sci-pher', name: 'de-Sci-pher', sub: 'Science Crossword Puzzle',
         team: { solo: true }, mode: 'onsite', rounds: 'Offline (On-Site)', categories: [],
         about: 'A timed crossword competition built around scientific terminology, discoveries, inventions, and the history of science. Participants solve the clues using their knowledge of science and scientific developments.',
@@ -260,6 +250,44 @@ export const SEGMENTS = [
         ...QUIZ, id: 'sci-flick-quiz', name: 'Sci-flick Quiz', sub: 'Literary & Pop-Culture Science Quiz',
         about: 'A quiz that tests participants on both the fictional worlds of popular science fiction or science-based live-action movies and shows, and the real science behind them. Participants are recommended to binge the shows given in the list, or read up on them.',
         syllabus: ['Breaking Bad (1st Season), 2008'],
+      },
+    ],
+  },
+
+  {
+    id: 'seconds-to-beat', name: 'Seconds to Beat', sub: 'Race the clock',
+    tagline: 'One cube, one timer. Solve it faster than everyone else in the room.',
+    events: [
+      {
+        id: 'rubiks-cube-solving', name: 'Rubik’s Cube Solving', sub: '',
+        team: { solo: true }, mode: 'onsite', rounds: 'Offline (On-Site), single round', categories: [],
+        about: '43 quintillion possibilities, only one solution. Race the clock and your rivals to solve the 3×3×3 in the fastest time possible. Every turn counts.',
+        provided: 'The Rubik’s cube and all required equipment.',
+        judging: 'Fastest solving time.',
+        rules: [
+          'Solo participation.',
+          'Solve the 3×3×3 cube in the fastest time possible.',
+          'Any unfair means or outside help leads to disqualification.',
+        ],
+      },
+    ],
+  },
+
+  {
+    id: 'sci-venture', name: 'Sci Venture', sub: 'A special segment',
+    tagline: 'Puzzles, paradoxes and logic problems for people who enjoy a good mental knot.',
+    events: [
+      {
+        id: 'conundrum-paradox', name: 'Conundrum Paradox', sub: '',
+        team: { solo: true }, mode: 'onsite', rounds: 'Offline (On-Site), single round', categories: [],
+        about: 'Intriguing puzzles, paradoxes and logical problems designed to test your creativity, critical thinking and problem-solving skills. Challenge your mind and be part of this unique special segment!',
+        notice: 'Entry fee and prize money details will be announced soon.',
+        prohibited: 'Mobile phones, books and internet access are strictly prohibited.',
+        rules: [
+          'Solo participation, on-site.',
+          'Entry fee and prize money details will be announced soon.',
+          'Any unfair means or outside help leads to disqualification.',
+        ],
       },
     ],
   },
@@ -363,6 +391,63 @@ export const SEGMENTS = [
       },
     ],
   },
+
+  {
+    id: 'public-event', name: 'Public Event', sub: 'Open to all',
+    tagline: 'Open to everyone. Answer live questions from the main stage using your phone.',
+    events: [
+      {
+        id: 'public-quiz', name: 'Public Quiz', sub: '',
+        team: { solo: true, open: true }, mode: 'onsite', rounds: 'On-Site live stage and real-time web portal', categories: [],
+        reg: 'onspot',
+        about: 'An open quiz competition for literally everyone! Questions appear live on the main stage screen, and participants submit their answers through a web portal using a QR code or link before the countdown ends. The quiz may also take place during the final ceremony.',
+        notice: 'Open to all registered participants and festival visitors. Registration will be on-spot, so there is nothing to register for here in advance.',
+        bring: 'Smartphone with an active internet connection.',
+        provided: 'Live stage screen and web portal access.',
+        judging: 'Accuracy of submitted answers and response speed on the web portal.',
+        rules: [
+          'Solo participation. Open to all registered participants and festival visitors.',
+          'Answers must be submitted through the web portal before the countdown ends.',
+          'One entry per person. Outside help or searching for answers leads to disqualification.',
+        ],
+      },
+    ],
+  },
+
+  {
+    id: '36th-gkc', name: '36th GKC', sub: 'General Knowledge Competition',
+    tagline: 'Quick recall and wide knowledge. Play as a team, play solo, or take the old school route.',
+    events: [
+      {
+        id: 'gkc-team-based-quiz', name: 'Team Based Quiz', sub: '',
+        team: { min: 2, max: 3, scope: '' }, mode: 'onsite', rounds: 'Offline (On-Site), double round with elimination', categories: [],
+        about: 'Teams collaborate to answer a wide range of general knowledge questions in a structured competitive format, progressing through elimination rounds.',
+        prohibited: 'Mobile phones, books and internet access are strictly prohibited.',
+        rules: [
+          'Group participation, on-site. Teams of minimum 2 and maximum 3 members.',
+          'Teams progress through elimination rounds.',
+        ],
+      },
+      {
+        id: 'gkc-solo-quiz', name: 'Solo Quiz', sub: '',
+        team: { solo: true }, mode: 'onsite', rounds: 'Offline (On-Site), single round', categories: [],
+        about: 'Individual participants compete in a general knowledge quiz spanning science, history, current affairs and more. It tests the breadth of your knowledge and your quick recall.',
+        prohibited: 'Mobile phones, books and internet access are strictly prohibited.',
+        rules: ['Solo participation, on-site.'],
+      },
+      {
+        id: 'gkc-old-school-quiz', name: 'Old School Quiz', sub: '',
+        team: { solo: true }, mode: 'online', rounds: 'Online, single round', categories: [],
+        about: 'A nostalgic quiz format drawing on classic general knowledge traditions. Questions span timeless topics with a traditional competitive quiz structure.',
+        notice: 'Open to alumni from previous Notre Dame College teams and the broader quizzing circuit.',
+        prohibited: 'Mobile phones, books and internet access are strictly prohibited.',
+        rules: [
+          'Solo participation, online.',
+          'Open to alumni from Notre Dame College and the broader quizzing circuit.',
+        ],
+      },
+    ],
+  },
 ]
 
 // Fill in defaults so every event has the same shape.
@@ -380,6 +465,17 @@ export const ONLINE_COUNT = ALL_EVENTS.filter((e) => e.mode === 'online').length
 export function teamLabel(t) {
   if (t.solo) return t.open ? 'Solo · open to all' : 'Solo'
   if (t.exact) return `Team of ${t.exact}`
-  return `Group · up to ${t.max}`
+  return t.min ? `Group · ${t.min} to ${t.max}` : `Group · up to ${t.max}`
 }
+export const teamSizeText = (t) => {
+  if (t.solo) return ''
+  if (t.min && t.max) return `. Teams of ${t.min} to ${t.max} members.`
+  if (t.scope) return `. Maximum ${t.max} members per team from the ${t.scope}.`
+  if (t.max) return `. Maximum ${t.max} members per team.`
+  if (t.exact) return `. ${t.exact} members per team.`
+  return ''
+}
+
+/* One logo per segment. Drop the file in public/img/segments/ using the name below. */
+export const segmentLogo = (id) => `/img/segments/${id}.png`
 export const modeLabel = (m) => (m === 'online' ? 'Online' : 'On-site')

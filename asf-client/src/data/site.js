@@ -11,10 +11,16 @@ export const CLUB = {
   college: 'Notre Dame College, Dhaka',
   copyright: 'Notre Dame Science Club, Dhaka. All rights reserved © 2026',
   logo: '/img/logo-white.png',
-  maps: 'https://www.google.com/maps/search/?api=1&query=Notre+Dame+College+Dhaka',
-  phone: '',
-  facebook: '',
-  instagram: '',
+  maps: 'https://maps.google.com/?q=Notre+Dame+College+Dhaka',
+  phone: '+880-1568-171970',
+  phoneLink: 'tel:+8801568171970',
+  email: 'contact@ndscbd.net',
+  address: 'G.P.O Box 5, Toyenbee Circular Rd, Dhaka 1000',
+  facebook: 'https://www.facebook.com/ndscbd.official/',
+  instagram: 'https://www.instagram.com/ndscbd.official/',
+  youtube: 'https://www.youtube.com/@ndscbd.official/',
+  linkedin: 'https://www.linkedin.com/company/notre-dame-science-club/',
+  ndcLogo: '/img/ndc-logo.png',
 }
 
 export const FEST = { date: '', venue: '', fee: '', payNumber: '' }

@@ -6,6 +6,7 @@ import Footer from './components/Footer.jsx'
 import Home from './pages/Home.jsx'
 import Story from './pages/Story.jsx'
 import Events from './pages/Events.jsx'
+import EventDetail from './pages/EventDetail.jsx'
 import HowToJoin from './pages/HowToJoin.jsx'
 import Rules from './pages/Rules.jsx'
 import Faq from './pages/Faq.jsx'
@@ -37,6 +38,7 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/story" element={<Story />} />
           <Route path="/events" element={<Events />} />
+          <Route path="/events/:eventId" element={<EventDetail />} />
           <Route path="/how-to-join" element={<HowToJoin />} />
           <Route path="/rules" element={<Rules />} />
           <Route path="/faq" element={<Faq />} />
