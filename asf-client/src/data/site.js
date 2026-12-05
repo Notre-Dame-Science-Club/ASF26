@@ -21,9 +21,10 @@ export const CLUB = {
   youtube: 'https://www.youtube.com/@ndscbd.official/',
   linkedin: 'https://www.linkedin.com/company/notre-dame-science-club/',
   ndcLogo: '/img/ndc-logo.png',
+  ndscLogo: '/img/ndsc-logo.svg',
 }
 
-export const FEST = { date: '', venue: '', fee: '', payNumber: '' }
+export const FEST = { date: '18, 19 and 20 March 2027', venue: 'Notre Dame College, Dhaka', fee: 'Free, except Hunt the Hidden (100 BDT)', payNumber: '' }
 export const tba = (v) => v || 'To be announced'
 
 /* Add content here as it is announced. Each section on the home page appears only when its list has items.

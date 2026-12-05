@@ -255,8 +255,8 @@ export const SEGMENTS = [
   },
 
   {
-    id: 'seconds-to-beat', name: 'Seconds to Beat', sub: 'Race the clock',
-    tagline: 'One cube, one timer. Solve it faster than everyone else in the room.',
+    id: 'seconds-to-beat', name: 'Seconds to Beat', sub: '',
+    tagline: '43 quintillion possibilities, only one solution.',
     events: [
       {
         id: 'rubiks-cube-solving', name: 'Rubik’s Cube Solving', sub: '',
@@ -274,18 +274,17 @@ export const SEGMENTS = [
   },
 
   {
-    id: 'sci-venture', name: 'Sci Venture', sub: 'A special segment',
-    tagline: 'Puzzles, paradoxes and logic problems for people who enjoy a good mental knot.',
+    id: 'sci-venture', name: 'Sci Venture', sub: '',
+    tagline: 'Challenge your mind and be part of this unique special segment!',
     events: [
       {
-        id: 'conundrum-paradox', name: 'Conundrum Paradox', sub: '',
+        id: 'hunt-the-hidden', name: 'Hunt the Hidden', sub: '',
         team: { solo: true }, mode: 'onsite', rounds: 'Offline (On-Site), single round', categories: [],
+        fee: 100, prize: 'money',
         about: 'Intriguing puzzles, paradoxes and logical problems designed to test your creativity, critical thinking and problem-solving skills. Challenge your mind and be part of this unique special segment!',
-        notice: 'Entry fee and prize money details will be announced soon.',
         prohibited: 'Mobile phones, books and internet access are strictly prohibited.',
         rules: [
           'Solo participation, on-site.',
-          'Entry fee and prize money details will be announced soon.',
           'Any unfair means or outside help leads to disqualification.',
         ],
       },
@@ -394,7 +393,7 @@ export const SEGMENTS = [
 
   {
     id: 'public-event', name: 'Public Event', sub: 'Open to all',
-    tagline: 'Open to everyone. Answer live questions from the main stage using your phone.',
+    tagline: 'An open quiz for registered participants and festival visitors.',
     events: [
       {
         id: 'public-quiz', name: 'Public Quiz', sub: '',
@@ -416,7 +415,7 @@ export const SEGMENTS = [
 
   {
     id: '36th-gkc', name: '36th GKC', sub: 'General Knowledge Competition',
-    tagline: 'Quick recall and wide knowledge. Play as a team, play solo, or take the old school route.',
+    tagline: '',
     events: [
       {
         id: 'gkc-team-based-quiz', name: 'Team Based Quiz', sub: '',
@@ -457,6 +456,8 @@ for (const s of SEGMENTS) for (const e of s.events) {
   e.reg = e.reg || 'web'
   e.rules = e.rules || []
   e.categories = e.categories || []
+  e.fee = e.fee ?? 0            // registration fee in BDT. Only Hunt the Hidden has one for now.
+  e.prize = e.prize || 'crest'  // 'crest' = crests or medals, 'money' = prize money
 }
 
 export const ALL_EVENTS = SEGMENTS.flatMap((s) => s.events)
@@ -478,4 +479,6 @@ export const teamSizeText = (t) => {
 
 /* One logo per segment. Drop the file in public/img/segments/ using the name below. */
 export const segmentLogo = (id) => `/img/segments/${id}.png`
+export const feeLabel = (n) => (n > 0 ? `${n} BDT` : 'Free')
+export const prizeLabel = (kind) => (kind === 'money' ? 'Prize money for the 1st, 2nd and 3rd place' : 'Crests or medals for the 1st, 2nd and 3rd place')
 export const modeLabel = (m) => (m === 'online' ? 'Online' : 'On-site')

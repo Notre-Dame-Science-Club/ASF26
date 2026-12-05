@@ -43,7 +43,6 @@ export default function Home() {
         <div><b>{SEGMENTS.length}</b><span>Segments</span></div>
         <div><b>{ALL_EVENTS.length}</b><span>Events</span></div>
         <div><b>{ALL_EVENTS.filter((e) => e.mode === 'online').length}</b><span>Online events</span></div>
-        <p className="note">Dates, venue and fees will be announced soon.</p>
       </section>
 
       <section className="scene flip" data-shape="year">
@@ -63,8 +62,8 @@ export default function Home() {
             <div className="copy motto">
               <SegmentLogo segment={s} number={i + 1} />
               <h2>{s.name}</h2>
-              <p>{s.tagline}</p>
-              <h3 className="scene__sub">{s.sub}</h3>
+              {s.tagline && <p>{s.tagline}</p>}
+              {s.sub && <h3 className="scene__sub">{s.sub}</h3>}
               <ul className="tags">
                 {s.events.map((e) => <li key={e.id}><Link to={`/events/${e.id}`}>{e.name}</Link></li>)}
               </ul>

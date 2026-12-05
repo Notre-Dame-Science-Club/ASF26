@@ -51,12 +51,12 @@ export default function Footer() {
       <div className="wrap">
         <div className="foot__orgs">
           <div className="foot__org">
-            <span className="foot__logo foot__logo--ndc"><img src={CLUB.ndcLogo} alt="Notre Dame College logo" width="72" height="72" loading="lazy" /></span>
+            <span className="foot__logo"><img src={CLUB.ndcLogo} alt="Notre Dame College logo" width="72" height="72" loading="lazy" /></span>
             <p><span className="foot__by">Hosted by</span><b>Notre Dame College</b><span className="muted">Dhaka</span></p>
           </div>
           <div className="foot__org foot__org--end">
             <p><span className="foot__by">Organized by</span><b>{CLUB.name}</b><span className="muted">Est. {CLUB.founded}</span></p>
-            <span className="foot__logo"><img src={CLUB.logo} alt="Notre Dame Science Club logo" width="72" height="72" loading="lazy" /></span>
+            <span className="foot__logo"><img src={CLUB.ndscLogo} alt="Notre Dame Science Club logo" width="72" height="72" loading="lazy" /></span>
           </div>
         </div>
 

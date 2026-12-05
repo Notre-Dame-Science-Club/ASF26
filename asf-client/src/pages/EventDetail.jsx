@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import SegmentLogo from '../components/SegmentLogo.jsx'
-import { Row, Paras, Cats, Cta, catByKey } from '../components/EventInfo.jsx'
-import { SEGMENTS, CLASS_NOTE, teamLabel, teamSizeText, modeLabel, matchKey } from '../data/events.js'
-import { FEST_TITLE, tba } from '../data/site.js'
+import { Row, Paras, Cta, catByKey } from '../components/EventInfo.jsx'
+import { SEGMENTS, CATEGORIES, CLASS_NOTE, teamLabel, teamSizeText, modeLabel, feeLabel, prizeLabel, matchKey } from '../data/events.js'
+import { FEST_TITLE } from '../data/site.js'
 import { getSegments } from '../lib/api.js'
 import { useAuth } from '../lib/AuthContext.jsx'
 import { setPending } from '../lib/pending.js'
@@ -50,10 +50,9 @@ export default function EventDetail() {
     setPending(live._id)
     navigate(firebaseUser ? '/dashboard' : '/signup')
   }
-  const fee = live ? (live.registrationFee > 0 ? `${live.registrationFee} BDT` : 'Free') : tba('')
-  const prize = e.prize || {}
+  const fee = feeLabel(live ? live.registrationFee : e.fee)
+  const cats = CATEGORIES.filter((c) => e.categories.includes(c.key))
   const goRules = () => document.getElementById('rules')?.scrollIntoView({ behavior: 'smooth' })
-  const siblings = seg.events.filter((x) => x.id !== e.id)
 
   return (
     <>
@@ -73,21 +72,21 @@ export default function EventDetail() {
             <ul className="evp__pills" aria-label="Event facts">
               <li className={`evp__pill evp__pill--${e.mode}`}>{modeLabel(e.mode)}</li>
               <li className="evp__pill">{teamLabel(e.team)}</li>
-              {e.categories.length > 0 && <li className="evp__pill">{e.categories.length === 4 ? 'All categories' : e.categories.map((k) => catByKey[k].label).join(', ')}</li>}
             </ul>
 
-            <div className="evp__prize" aria-label="Prize">
-              <span className="evp__prize-l">Prize <b>BDT</b></span>
-              <span><i>1st</i>{tba(prize.first)}</span>
-              <span><i>2nd</i>{tba(prize.second)}</span>
-              <span><i>3rd</i>{tba(prize.third)}</span>
-            </div>
+            {cats.length > 0 && (
+              <div className="evp__cats" aria-label={`Categories, ${CLASS_NOTE}`}>
+                <p className="evp__cats-t">Categories <span className="muted">({CLASS_NOTE})</span></p>
+                <ul>{cats.map((c) => <li key={c.key}><b>{c.label}</b><span>{c.range}</span></li>)}</ul>
+              </div>
+            )}
 
             <p className="evp__fee"><i>Fee</i> <b>{fee}</b></p>
+            <p className="evp__prize muted">{prizeLabel(e.prize)}</p>
 
             <div className="evp__actions">
               <Cta e={e} live={live} loaded={loaded} onRegister={register} />
-              <button type="button" className="btn btn--ghost" onClick={goRules}>Rules <span aria-hidden="true">↓</span></button>
+              {e.rules.length > 0 && <button type="button" className="btn btn--ghost" onClick={goRules}>Rules <span aria-hidden="true">↓</span></button>}
             </div>
             {e.submit === 'portal' && live?.registrationOpen && <p className="muted ev__small">After registering, submit your link from the Submissions tab of your <Link to="/dashboard">dashboard</Link>.</p>}
           </div>
@@ -106,7 +105,6 @@ export default function EventDetail() {
           <Row label="Participation">{teamLabel(e.team)}{teamSizeText(e.team)}</Row>
           <Row label="Mode and rounds">{e.rounds}</Row>
           <Row label="Language">{e.language}</Row>
-          <Row label={`Categories (${CLASS_NOTE})`}>{e.categories.length ? <Cats keys={e.categories} /> : null}</Row>
           <Row label="Tracks">
             {e.tracks && (
               <ul className="tracks">
@@ -127,19 +125,10 @@ export default function EventDetail() {
         {seg.policy && <div className="panel ev__policy"><h3 className="h3">General materials policy</h3><p className="muted">{seg.policy}</p></div>}
       </section>
 
-      <section className="wrap evp__sec" id="rules" aria-labelledby="rules-h">
-        <h2 className="h2 evp__h" id="rules-h">Rules and regulations</h2>
-        {e.rules.length > 0
-          ? <ul className="bullets evp__rules">{e.rules.map((r) => <li key={r}>{r}</li>)}</ul>
-          : <p className="muted">No extra rules for this event. Everything above applies, and all participants must follow the decisions of the Notre Dame Science Club authority.</p>}
-      </section>
-
-      {siblings.length > 0 && (
-        <section className="wrap evp__sec" aria-labelledby="more-h">
-          <h2 className="h2 evp__h" id="more-h">More in {seg.name}</h2>
-          <ul className="tags">
-            {siblings.map((x) => <li key={x.id}><Link to={`/events/${x.id}`}>{x.name}</Link></li>)}
-          </ul>
+      {e.rules.length > 0 && (
+        <section className="wrap evp__sec" id="rules" aria-labelledby="rules-h">
+          <h2 className="h2 evp__h" id="rules-h">Rules and regulations</h2>
+          <ul className="bullets evp__rules">{e.rules.map((r) => <li key={r}>{r}</li>)}</ul>
         </section>
       )}
     </>

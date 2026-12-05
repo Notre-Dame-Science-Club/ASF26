@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { Navigate, useLocation } from 'react-router-dom'
 import PageHead from '../components/PageHead.jsx'
 import SegmentLogo from '../components/SegmentLogo.jsx'
 import EventInfo from '../components/EventInfo.jsx'
@@ -11,6 +11,7 @@ const MODES = [{ v: 'all', l: 'All modes' }, { v: 'onsite', l: 'On-site' }, { v:
 export default function Events() {
   const { hash } = useLocation()
   const target = decodeURIComponent(hash.slice(1))
+  const oldLink = ALL_EVENTS.find((x) => x.id === target)
   const [cat, setCat] = useState('all')
   const [mode, setMode] = useState('all')
   const [live, setLive] = useState(new Map())
@@ -38,6 +39,8 @@ export default function Events() {
       (cat === 'all' || e.categories.length === 0 || e.categories.includes(cat))),
   })).filter((s) => s.events.length), [cat, mode])
   const count = shown.reduce((n, s) => n + s.events.length, 0)
+
+  if (oldLink) return <Navigate to={`/events/${oldLink.id}`} replace />
 
   return (
     <>
@@ -69,14 +72,14 @@ export default function Events() {
               <SegmentLogo segment={s} number={n} />
               <div>
                 <h2 id={`${s.id}-h`} className="h2">{s.name}</h2>
-                <p className="kicker">{s.sub}</p>
-                <p className="lede">{s.tagline}</p>
+                {s.sub && <p className="kicker">{s.sub}</p>}
+                {s.tagline && <p className="lede">{s.tagline}</p>}
               </div>
             </div>
             {s.policy && <div className="panel ev__policy"><h3 className="h3">General materials policy</h3><p className="muted">{s.policy}</p></div>}
             <ul className="evgrid">
               {s.events.map((e) => (
-                <EventInfo key={e.id} event={e} live={live.get(matchKey(e.name))} loaded={loaded} openByDefault={target === e.id} />
+                <EventInfo key={e.id} event={e} live={live.get(matchKey(e.name))} loaded={loaded} />
               ))}
             </ul>
           </section>

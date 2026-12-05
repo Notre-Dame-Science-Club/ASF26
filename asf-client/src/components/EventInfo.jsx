@@ -1,6 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { CATEGORIES, CLASS_NOTE, teamLabel, teamSizeText, modeLabel } from '../data/events.js'
+import { CATEGORIES, teamLabel, modeLabel, feeLabel } from '../data/events.js'
 import { useAuth } from '../lib/AuthContext.jsx'
 import { setPending } from '../lib/pending.js'
 
@@ -31,14 +30,11 @@ export function Cta({ e, live, loaded, onRegister }) {
   return <button type="button" className="btn btn--sm" onClick={onRegister}>Register for this event</button>
 }
 
-export default function EventInfo({ event: e, live, loaded, openByDefault }) {
-  const [open, setOpen] = useState(Boolean(openByDefault))
-  const ref = useRef(null)
+/* A short card. "Show details" opens the event's own page. */
+export default function EventInfo({ event: e, live, loaded }) {
   const navigate = useNavigate()
   const { firebaseUser } = useAuth()
-  const fee = live ? (live.registrationFee > 0 ? `${live.registrationFee} BDT` : 'Free') : ''
-
-  useEffect(() => { if (openByDefault) setOpen(true) }, [openByDefault])
+  const fee = feeLabel(live ? live.registrationFee : e.fee)
 
   const register = () => {
     setPending(live._id)
@@ -46,54 +42,21 @@ export default function EventInfo({ event: e, live, loaded, openByDefault }) {
   }
 
   return (
-    <li className={`ev${open ? ' is-open' : ''}`} id={e.id} ref={ref}>
+    <li className="ev" id={e.id}>
       {e.sub && <p className="ev__eyebrow">{e.sub}</p>}
-      <h3 className="ev__name">{e.name}</h3>
+      <h3 className="ev__name"><Link to={`/events/${e.id}`} className="ev__link">{e.name}</Link></h3>
       <ul className="badges" aria-label="Event facts">
         <li className={`tag tag--${e.team.solo ? 'solo' : 'group'}`}>{teamLabel(e.team)}</li>
         <li className={`tag tag--${e.mode}`}>{modeLabel(e.mode)}</li>
-        {fee && <li className="tag tag--fee">{fee}</li>}
+        <li className="tag tag--fee">{fee}</li>
       </ul>
       {e.categories.length > 0 && (
         <p className="ev__cats">{e.categories.length === 4 ? 'All categories' : e.categories.map((k) => catByKey[k].label).join(', ')}</p>
       )}
-      <p className={`ev__about${open ? '' : ' clamp'}`}>{e.about}</p>
-
-      <button type="button" className="ev__toggle" aria-expanded={open} aria-controls={`${e.id}-more`} onClick={() => setOpen((v) => !v)}>
-        {open ? 'Hide details' : 'Show details'}
-      </button>
-
-      {open && (
-        <dl className="ev__more" id={`${e.id}-more`}>
-          {e.notice && <div className="ev__alert">{e.notice}</div>}
-          <Row label="Participation">{teamLabel(e.team)}{teamSizeText(e.team)}</Row>
-          <Row label="Mode and rounds">{e.rounds}</Row>
-          <Row label="Language">{e.language}</Row>
-          <Row label={`Categories (${CLASS_NOTE})`}>{e.categories.length ? <Cats keys={e.categories} /> : null}</Row>
-          <Row label="Tracks">
-            {e.tracks && (
-              <ul className="tracks">
-                {e.tracks.map((t) => (
-                  <li key={t.name}><b>{t.name}</b> <span className="muted">{t.cats.map((k) => catByKey[k].label).join(', ')}</span><br /><span className="muted">{t.note}</span></li>
-                ))}
-              </ul>
-            )}
-          </Row>
-          <Row label="Syllabus">{e.syllabus && <ul className="bullets">{e.syllabus.map((s) => <li key={s}>{s}</li>)}</ul>}</Row>
-          <Row label="Submission process">{e.submission && <Paras items={e.submission} />}</Row>
-          <Row label="Submission deadline">{e.deadline}</Row>
-          <Row label="What you may bring">{e.bring}</Row>
-          <Row label="What is prohibited">{e.prohibited}</Row>
-          <Row label="What may be provided">{e.provided}</Row>
-          <Row label="Judging criteria">{e.judging}</Row>
-          <Row label="Rules">{e.rules.length ? <ul className="bullets">{e.rules.map((r) => <li key={r}>{r}</li>)}</ul> : null}</Row>
-        </dl>
-      )}
-
+      <p className="ev__about clamp">{e.about}</p>
+      <Link className="ev__toggle" to={`/events/${e.id}`}>Show details</Link>
       <div className="ev__cta">
-        <Link className="ev__page" to={`/events/${e.id}`}>Open event page <span aria-hidden="true">→</span></Link>
         <Cta e={e} live={live} loaded={loaded} onRegister={register} />
-        {e.submit === 'portal' && live?.registrationOpen && <p className="muted ev__small">After registering, submit your link from the Submissions tab of your <Link to="/dashboard">dashboard</Link>.</p>}
       </div>
     </li>
   )
