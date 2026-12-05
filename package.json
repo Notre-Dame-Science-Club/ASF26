@@ -1,8 +1,0 @@
-{
-  "name": "ndsc-science-fest",
-  "version": "1.2.0",
-  "description": "Website and registration system for the Notre Dame Annual Science Festival",
-  "private": true,
-  "scripts": { "start": "node server.js", "set-admin": "node set-admin.js" },
-  "engines": { "node": ">=18" }
-}
