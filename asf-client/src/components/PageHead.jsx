@@ -1,7 +1,8 @@
 import { useEffect } from 'react'
+import { FEST_TITLE } from '../data/site.js'
 
 export default function PageHead({ kicker, title, lede }) {
-  useEffect(() => { document.title = `${title} | Notre Dame Science Festival` }, [title])
+  useEffect(() => { document.title = `${title} | ${FEST_TITLE}` }, [title])
   return (
     <header className="phead wrap">
       <p className="kicker">{kicker}</p>

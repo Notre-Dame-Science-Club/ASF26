@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { createRegistration, getTeammate } from '../lib/api.js'
+import { createRegistration, getTeammate, validatePromoCode } from '../lib/api.js'
 import { FEST, PAY_METHODS, tba } from '../data/site.js'
 
 export default function EventForm({ subSegment: s, profile, onDone }) {
@@ -11,6 +11,8 @@ export default function EventForm({ subSegment: s, profile, onDone }) {
   const [mateErr, setMateErr] = useState('')
   const [method, setMethod] = useState('')
   const [txn, setTxn] = useState('')
+  const [promo, setPromo] = useState(() => { try { return sessionStorage.getItem('ndsc26.promo') || '' } catch { return '' } })
+  const [promoState, setPromoState] = useState('') // '', checking, valid, invalid, unknown
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   const team = type === 'team'
@@ -27,10 +29,26 @@ export default function EventForm({ subSegment: s, profile, onDone }) {
     try { setMates([...mates, (await getTeammate(email)).data]); setMateEmail('') } catch (e) { setMateErr(e.message) }
   }
 
-  async function submit(e) {
-    e.preventDefault(); setErr(''); setBusy(true)
+  async function checkPromo() {
+    const code = promo.trim().toUpperCase()
+    if (!code) { setPromoState(''); return 'ok' }
+    setPromoState('checking')
     try {
-      await createRegistration({ subSegmentId: s._id, registrationType: type, teamName, teamMemberEmails: mates.map((m) => m.email), formResponses: answers, paymentMethod: method, transactionId: txn })
+      const r = await validatePromoCode(code)
+      const ok = r?.data?.isValid === true
+      setPromoState(ok ? 'valid' : 'invalid')
+      if (ok) { try { sessionStorage.setItem('ndsc26.promo', code) } catch { /* storage blocked */ } }
+      return ok ? 'ok' : 'invalid'
+    } catch { setPromoState('unknown'); return 'unknown' }
+  }
+
+  async function submit(e) {
+    e.preventDefault(); setErr('')
+    if (await checkPromo() === 'invalid') return setErr('This promo code is not valid. Check it or clear the box.')
+    setBusy(true)
+    try {
+      const code = promo.trim().toUpperCase()
+      await createRegistration({ subSegmentId: s._id, registrationType: type, teamName, teamMemberEmails: mates.map((m) => m.email), formResponses: answers, paymentMethod: method, transactionId: txn, ...(code ? { referralCode: code } : {}) })
       onDone()
     } catch (x) { setErr(x.message); setBusy(false) }
   }
@@ -64,6 +82,13 @@ export default function EventForm({ subSegment: s, profile, onDone }) {
           <label>Transaction ID<input value={txn} onChange={(e) => setTxn(e.target.value)} autoComplete="off" minLength={4} required /></label>
         </div>
       </>)}
+      <label>Promo code (optional)
+        <input value={promo} onChange={(e) => { setPromo(e.target.value); setPromoState('') }} onBlur={checkPromo} autoComplete="off" autoCapitalize="characters" placeholder="ASF-XXXXXXXX" />
+      </label>
+      {promoState === 'checking' && <p className="muted" role="status">Checking the code</p>}
+      {promoState === 'valid' && <p className="ok" role="status">Promo code applied.</p>}
+      {promoState === 'invalid' && <p className="err" role="alert">This promo code is not valid.</p>}
+      {promoState === 'unknown' && <p className="muted" role="status">Could not check the code right now. It will be verified after you submit.</p>}
       {err && <p className="err" role="alert">{err}</p>}
       <div><button className="btn" disabled={busy}>Register</button></div>
     </form>

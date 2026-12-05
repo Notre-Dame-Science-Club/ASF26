@@ -1,7 +1,11 @@
+import { SEGMENTS, ALL_EVENTS } from './events.js'
+
+export const FEST_TITLE = 'Notre Dame Annual Science Festival 2026 & 36th GKC'
+
 export const CLUB = {
   name: 'Notre Dame Science Club',
   short: 'NDSC',
-  title: 'Annual Science Festival',
+  title: FEST_TITLE,
   founded: 1955,
   motto: 'Science in the service of man',
   college: 'Notre Dame College, Dhaka',
@@ -16,63 +20,65 @@ export const CLUB = {
 export const FEST = { date: '', venue: '', fee: '', payNumber: '' }
 export const tba = (v) => v || 'To be announced'
 
+/* Add content here as it is announced. Each section on the home page appears only when its list has items.
+   promoVideos: { title, url }   (YouTube / Facebook / Drive link, opens in a new tab)
+   sponsors:    { name, logo, url }   (logo is optional, url is optional) */
+export const PROMO_VIDEOS = []
+export const SPONSORS = []
+
 export const NAV = [
   { to: '/story', label: 'Story' },
   { to: '/events', label: 'Events' },
   { to: '/how-to-join', label: 'How to join' },
   { to: '/rules', label: 'Rules' },
   { to: '/faq', label: 'FAQ' },
+  { to: '/apply', label: 'Join the team' },
 ]
 
-export const SEGMENTS = [
-  {
-    id: 'unleash', name: 'Unleash', sub: 'Build and compete',
-    tagline: 'Bring the idea you have been holding back. Build a robot, present a project, or take on the olympiad.',
-    events: ['Project Expo', 'Robo Soccer', 'Line Following Robot', 'Web Page Designing', 'Science Olympiad'],
-  },
-  {
-    id: 'unravel', name: 'Unravel', sub: 'Think it through',
-    tagline: 'Work through puzzles, paradoxes and quiz rounds that reward careful thinking.',
-    events: ['Conundrum Paradox', "Rubik's Cube", 'Google It', 'Team Quiz', 'Sci-Nime Quiz'],
-  },
-  {
-    id: 'unveil', name: 'Unveil', sub: 'Create and present',
-    tagline: 'Show what you made to judges, teammates and visitors at Notre Dame College.',
-    events: ['Wall Magazine', 'Theorem Vault', 'Videography', 'Sci-Fi Writing', 'Extempore Speech'],
-  },
-]
-export const ALL_EVENTS = SEGMENTS.flatMap((s) => s.events.map((name) => ({ name, segment: s.name })))
+export { SEGMENTS, ALL_EVENTS }
 
 export const STEPS = [
-  { t: 'Create your account', d: 'Sign up and fill in your profile.' },
-  { t: 'Pick your events', d: 'Open your dashboard and choose the events you want to join.' },
-  { t: 'Fill the event form', d: 'Each event has its own form. Team events need teammates from your institution, added by email. Paid events need a transaction ID.' },
+  { t: 'Create your account', d: 'Sign up with Google and fill in your profile. Your institution cannot be changed later.' },
+  { t: 'Pick your events', d: 'Open your dashboard and choose the events you want to join. Events are filtered by your class as of November 2026.' },
+  { t: 'Fill the event form', d: 'Each event has its own form. Team events need teammates from your institution, added by email. Paid events need a transaction ID. Got a promo code from a CR, DR or club partner? Enter it here.' },
   { t: 'Wait for the check', d: 'The organizers verify your registration. You will see the result in Messages in your dashboard.' },
+  { t: 'Submit your work', d: 'For online events, send your submission link from the Submissions tab of your dashboard before the deadline.' },
 ]
 
 export const RULES = {
   participants: [
-    'Wear your school or college uniform and carry your ID card.',
-    'Bags or materials unrelated to the event are not allowed.',
+    'Must wear school or college uniform and carry ID cards.',
+    'Extra bags or materials unrelated to the event are strictly prohibited.',
   ],
   visitors: [
-    'Students must wear school or college uniform.',
-    'Guardians must bring their National ID card.',
+    'Students must be in school or college uniforms.',
+    'Guardians are required to bring their National ID cards.',
     'Additional bags or materials are not allowed inside the venue.',
   ],
-  general: 'Cooperate with the club for a smooth festival. Each event has its own rules in the events section.',
+  general: 'Visitors are requested to cooperate with the Notre Dame Science Club authorities for the smooth execution of the festival. Each event has its own rules on the Events page. AI-generated work is prohibited in the Art and Design segment, Theorem Vault and Webpage Design.',
 }
 
 export const FAQ = [
-  { q: 'Can I join more than one event?', a: "Yes, you can select several in one registration. The schedule isn't announced yet, so check for time clashes once it's published." },
-  { q: 'How do I know my registration is confirmed?', a: 'Open Messages in your dashboard. The site sends no email or SMS.' },
+  { q: 'Can I join more than one event?', a: "Yes. Register for each event from your dashboard. The schedule isn't announced yet, so check for time clashes once it's published." },
+  { q: 'Which category am I in?', a: 'Categories follow your class as of November 2026: Primary (Class 1–5), Junior (Class 6–8), Secondary (Class 9–10) and Higher Secondary (Class 11–12). If you are in Class 5 in November 2026, you count as Class 5 for the whole festival.' },
+  { q: 'How do I know my registration is confirmed?', a: 'Open Messages in your dashboard. The site sends no SMS.' },
   { q: 'My registration was not confirmed. Can I try again?', a: 'Yes. Read the reason in Messages, fix the problem and register for the event again from your dashboard.' },
   { q: 'How do I add teammates?', a: 'Your teammates need an account with the same institution as yours. Add them by email in the event form. They will see the team in their dashboard and do not need to register again.' },
-  { q: 'Do I need to register for the Public Quiz?', a: 'No. It was open to all visitors last year.' },
+  { q: 'How do I submit for an online event?', a: 'Register for the event first. Then open the Submissions tab in your dashboard, paste your Google Drive (or hosting) link and send it before the deadline. Make sure sharing is set to "Anyone with the link can view".' },
+  { q: 'Do I need to register for the Public Quiz?', a: 'Not in advance. Registration for the Public Quiz is on the spot, and it is open to everyone including visitors.' },
+  { q: 'How do I join the Paradox Forum debate?', a: 'Teams are formed with selected members of debating teams from certain schools and colleges. There is no web registration for it.' },
+  { q: 'What is a promo code?', a: 'CR, DR and club partners get a personal promo code. Enter it in the event form when you register, and it counts as a referral for them.' },
+  { q: 'How can I become a CR, DR or club partner?', a: 'Open Join the team, send your application and wait for the organizers to review it. Approved applicants get a dashboard with their promo code.' },
   { q: 'When and where is the festival?', a: '' },
 ]
 
-export const CLASSES = ['Class 6', 'Class 7', 'Class 8', 'Class 9', 'Class 10', 'Class 11', 'Class 12', 'Other']
+export const CLASSES = ['Class 1', 'Class 2', 'Class 3', 'Class 4', 'Class 5', 'Class 6', 'Class 7', 'Class 8', 'Class 9', 'Class 10', 'Class 11', 'Class 12', 'Other']
 export const GENDERS = ['Male', 'Female', 'Other']
 export const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']
 export const PAY_METHODS = ['bKash', 'Nagad', 'Rocket', 'Other']
+
+export const PROMOTER_TYPES = [
+  { value: 'cr', label: 'CR' },
+  { value: 'dr', label: 'DR' },
+  { value: 'club_partner', label: 'Club partner' },
+]

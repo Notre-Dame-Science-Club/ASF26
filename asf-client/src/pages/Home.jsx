@@ -1,27 +1,28 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { CLUB, FEST, tba, SEGMENTS, ALL_EVENTS } from '../data/site.js'
+import { CLUB, FEST, FEST_TITLE, tba, SEGMENTS, ALL_EVENTS, PROMO_VIDEOS, SPONSORS } from '../data/site.js'
 
 const TEASERS = [
   { to: '/story', t: 'Story', d: 'How a 1955 club became the festival.' },
-  { to: '/events', t: 'Events', d: `${ALL_EVENTS.length} events across three segments.` },
+  { to: '/events', t: 'Events', d: `${ALL_EVENTS.length} events across ${SEGMENTS.length} segments.` },
   { to: '/how-to-join', t: 'How to join', d: 'From form to participation card.' },
   { to: '/rules', t: 'Rules', d: 'For participants and visitors.' },
   { to: '/faq', t: 'FAQ', d: 'Quick answers before you register.' },
+  { to: '/apply', t: 'Join the team', d: 'Become a CR, DR or club partner.' },
 ]
 
 // The dots take a new shape for each segment, in order, flipping sides each time.
-const SEGMENT_SHAPES = ['atom', 'helix', 'gear']
+const SEGMENT_SHAPES = ['atom', 'helix', 'gear', 'atom', 'helix']
 
 export default function Home() {
-  useEffect(() => { document.title = 'Notre Dame Annual Science Festival' }, [])
+  useEffect(() => { document.title = FEST_TITLE }, [])
   return (
     <>
       <section className="scene hero" id="home" data-shape="logo">
         <div className="wrap hero__in">
           <div className="copy">
             <p className="kicker">{CLUB.name} presents</p>
-            <h1 className="hero__title">Annual<br />Science<br />Festival</h1>
+            <h1 className="hero__title" aria-label={FEST_TITLE}>Notre Dame<br />Annual Science<br />Festival 2026<br /><span className="hero__year">&amp; 36th GKC</span></h1>
             <dl className="facts">
               <div><dt>Date</dt><dd>{tba(FEST.date)}</dd></div>
               <div><dt>Venue</dt><dd>{tba(FEST.venue)}</dd></div>
@@ -39,9 +40,9 @@ export default function Home() {
       <section className="wrap stats" data-shape="dust" aria-label="At a glance">
         <div><b>{CLUB.founded}</b><span>Club founded</span></div>
         <div><b>{SEGMENTS.length}</b><span>Segments</span></div>
-        <div><b>{ALL_EVENTS.length}</b><span>Events listed</span></div>
-        <div><b>3</b><span>Festival days last year</span></div>
-        <p className="note">Segments and events follow last year's festival. The final list will be announced.</p>
+        <div><b>{ALL_EVENTS.length}</b><span>Events</span></div>
+        <div><b>{ALL_EVENTS.filter((e) => e.mode === 'online').length}</b><span>Online events</span></div>
+        <p className="note">Dates, venue and fees will be announced soon.</p>
       </section>
 
       <section className="scene flip" data-shape="year">
@@ -63,12 +64,35 @@ export default function Home() {
               <p>{s.tagline}</p>
               <h3 className="scene__sub">{s.sub}</h3>
               <ul className="tags">
-                {s.events.map((e) => <li key={e}><Link to={`/events#${s.id}`}>{e}</Link></li>)}
+                {s.events.map((e) => <li key={e.id}><Link to={`/events#${e.id}`}>{e.name}</Link></li>)}
               </ul>
             </div>
           </div>
         </section>
       ))}
+
+      {PROMO_VIDEOS.length > 0 && (
+        <section className="wrap section" data-shape="dust" aria-labelledby="promo-h">
+          <h2 className="h2" id="promo-h">Watch</h2>
+          <ul className="teasers">
+            {PROMO_VIDEOS.map((v) => (
+              <li key={v.url}><a className="teaser" href={v.url} target="_blank" rel="noopener noreferrer"><strong>{v.title}</strong><span className="muted">Watch the promo</span></a></li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {SPONSORS.length > 0 && (
+        <section className="wrap section" data-shape="dust" aria-labelledby="sponsors-h">
+          <h2 className="h2" id="sponsors-h">Our partners</h2>
+          <ul className="sponsors">
+            {SPONSORS.map((s) => {
+              const inner = <>{s.logo && <img src={s.logo} alt="" loading="lazy" />}<span>{s.name}</span></>
+              return <li key={s.name}>{s.url ? <a href={s.url} target="_blank" rel="noopener noreferrer">{inner}</a> : <div>{inner}</div>}</li>
+            })}
+          </ul>
+        </section>
+      )}
 
       <section className="wrap section" data-shape="dust">
         <h2 className="h2">Choose your orbit</h2>

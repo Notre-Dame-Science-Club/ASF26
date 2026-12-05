@@ -13,6 +13,7 @@ import Login from './pages/Login.jsx'
 import Signup from './pages/Signup.jsx'
 import ProfileSetup from './pages/ProfileSetup.jsx'
 import Dashboard from './pages/Dashboard.jsx'
+import Apply from './pages/Apply.jsx'
 import ProtectedRoute from './components/ProtectedRoute.jsx'
 
 function ScrollTop() {
@@ -42,6 +43,7 @@ export default function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
           <Route path="/setup" element={<ProfileSetup />} />
+          <Route path="/apply" element={<ProtectedRoute><Apply /></ProtectedRoute>} />
           <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
           <Route path="*" element={<Home />} />
         </Routes>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
-import { CLUB, NAV } from '../data/site.js'
+import { CLUB, NAV, FEST_TITLE } from '../data/site.js'
 import { useAuth } from '../lib/AuthContext.jsx'
 
 export default function Navbar() {
@@ -11,9 +11,9 @@ export default function Navbar() {
   return (
     <header className="nav">
       <div className="nav__bar wrap">
-        <Link to="/" className="brand" aria-label={`${CLUB.name}, home`}>
+        <Link to="/" className="brand" aria-label={`${FEST_TITLE}, home`}>
           <img src={CLUB.logo} alt="" width="34" height="34" onError={(e) => { e.currentTarget.style.display = 'none' }} />
-          <span>{CLUB.name}</span>
+          <span>{FEST_TITLE}</span>
         </Link>
         <button className="nav__toggle" aria-expanded={open} aria-controls="menu" onClick={() => setOpen((v) => !v)}>
           <span className="sr-only">Menu</span><i /><i /><i />
