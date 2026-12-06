@@ -3,16 +3,59 @@ import mongoose, { Schema, type InferSchemaType } from "mongoose";
 
 const segmentSchema = new Schema(
   {
-    name: {
+    slug: {
       type: String,
       unique: true,
+      required: true,
+      lowercase: true,
+      trim: true,
+      immutable: true,
+    },
+
+    name: {
+      type: String,
       required: true,
       trim: true,
     },
 
-    description: {
+    subtitle: {
       type: String,
       required: true,
+      trim: true,
+    },
+
+    tagline: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+
+    order: {
+      type: Number,
+      required: true,
+      min: 1,
+      max: 9,
+    },
+
+    logoUrl: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+
+    generalPolicy: {
+      type: String,
+      trim: true,
+    },
+
+    isVisible: {
+      type: Boolean,
+      default: true,
+    },
+
+    // Do not use these fields for new segment creation.
+    description: {
+      type: String,
       trim: true,
     },
 
@@ -20,20 +63,15 @@ const segmentSchema = new Schema(
       type: String,
       trim: true,
     },
-    isActive:{
-      type: Boolean,
-      default: true,
-    }
   },
   {
     timestamps: true,
+    versionKey: false,
   }
 );
 
-// Infer TypeScript type from the schema
 export type SegmentDocument = InferSchemaType<typeof segmentSchema>;
 
-// Create and export the Segment model
 const Segment = mongoose.model<SegmentDocument>(
   "Segment",
   segmentSchema,

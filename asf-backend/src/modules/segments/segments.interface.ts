@@ -7,9 +7,24 @@ export interface FormFieldInput {
 }
 
 export interface CreateSegmentInput {
+  slug: string;
   name: string;
-  description: string;
-  image?: string;
+  subtitle: string;
+  tagline: string;
+  order: number;
+  logoUrl: string;
+  generalPolicy?: string;
+  isVisible?: boolean;
+}
+
+export interface UpdateSegmentInput {
+  name?: string;
+  subtitle?: string;
+  tagline?: string;
+  order?: number;
+  logoUrl?: string;
+  generalPolicy?: string;
+  isVisible?: boolean;
 }
 
 export interface SubSegmentInput {

@@ -6,6 +6,7 @@ import { isRegistrationOpen } from "../../utils/eventRules.js";
 import type {
   CreateSegmentInput,
   SubSegmentInput,
+  UpdateSegmentInput,
   UpdateSubSegmentInput,
 } from "./segments.interface.js";
 
@@ -275,18 +276,54 @@ const getAllSegmentsFromDB = async () => {
 };
 
 const createSegmentIntoDB = async (input: CreateSegmentInput) => {
-  const name = toText(input?.name);
-  const description = toText(input?.description);
-  const image = toText(input?.image);
+  const slug = toText(input.slug);
+  const name = toText(input.name);
+  const subtitle = toText(input.subtitle);
+  const tagline = toText(input.tagline);
+  const logoUrl = toText(input.logoUrl);
+  const generalPolicy = toText(input.generalPolicy);
+  const order = Number(input.order);
 
-  if (!name || !description) {
-    throw new AppError("Name and description are required", 400);
+  const required = {
+    slug,
+    name,
+    subtitle,
+    tagline,
+    logoUrl,
+  };
+
+  for (const [field, value] of Object.entries(required)) {
+    if (!value) {
+      throw new AppError(`${field} is required`, 400);
+    }
+  }
+
+  if (!Number.isInteger(order) || order < 1 || order > 9) {
+    throw new AppError("Order must be an integer between 1 and 9", 400);
+  }
+
+  if (
+    input.isVisible !== undefined &&
+    typeof input.isVisible !== "boolean"
+  ) {
+    throw new AppError("isVisible must be a boolean", 400);
+  }
+
+  const existingSlug = await Segment.exists({ slug });
+
+  if (existingSlug) {
+    throw new AppError("A segment with this slug already exists", 409);
   }
 
   const segment = await Segment.create({
+    slug,
     name,
-    description,
-    ...(image ? { image } : {}),
+    subtitle,
+    tagline,
+    order,
+    logoUrl,
+    ...(generalPolicy ? { generalPolicy } : {}),
+    isVisible: input.isVisible ?? true,
   });
 
   return segment;
@@ -294,7 +331,7 @@ const createSegmentIntoDB = async (input: CreateSegmentInput) => {
 
 const updateSegmentIntoDB = async (
   id: string,
-  input: CreateSegmentInput
+  input: UpdateSegmentInput
 ) => {
   if (!isValidObjectId(id)) {
     throw new AppError("Segment not found", 404);
@@ -306,7 +343,15 @@ const updateSegmentIntoDB = async (
     throw new AppError("Segment not found", 404);
   }
 
-  const allowedFields = ["name", "description", "image"];
+  const allowedFields = [
+    "name",
+    "subtitle",
+    "tagline",
+    "order",
+    "logoUrl",
+    "generalPolicy",
+    "isVisible",
+  ];
 
   for (const field of Object.keys(input)) {
     if (!allowedFields.includes(field)) {
@@ -316,47 +361,62 @@ const updateSegmentIntoDB = async (
 
   const updateData: {
     name?: string;
-    description?: string;
-    image?: string;
+    subtitle?: string;
+    tagline?: string;
+    order?: number;
+    logoUrl?: string;
+    generalPolicy?: string;
+    isVisible?: boolean;
   } = {};
 
-  if (input.name !== undefined) {
-    const name = toText(input.name);
+  const textFields = {
+    name: input.name,
+    subtitle: input.subtitle,
+    tagline: input.tagline,
+    logoUrl: input.logoUrl,
+  };
 
-    if (!name) {
-      throw new AppError("Name is required", 400);
-    }
+  for (const [field, value] of Object.entries(textFields)) {
+    if (value !== undefined) {
+      const text = toText(value);
 
-    if (name !== existing.name) {
-      const duplicate = await Segment.exists({ name });
-
-      if (duplicate) {
-        throw new AppError("A segment with this name already exists", 409);
+      if (!text) {
+        throw new AppError(`${field} is required`, 400);
       }
-    }
 
-    updateData.name = name;
+      Object.assign(updateData, { [field]: text });
+    }
   }
 
-  if (input.description !== undefined) {
-    const description = toText(input.description);
+  if (input.order !== undefined) {
+    const order = Number(input.order);
 
-    if (!description) {
-      throw new AppError("Description is required", 400);
+    if (!Number.isInteger(order) || order < 1 || order > 9) {
+      throw new AppError("Order must be an integer between 1 and 9", 400);
     }
 
-    updateData.description = description;
+    updateData.order = order;
   }
 
-  if (input.image !== undefined) {
-    updateData.image = toText(input.image);
+  if (input.generalPolicy !== undefined) {
+    const generalPolicy = toText(input.generalPolicy);
+
+    if (generalPolicy) {
+      updateData.generalPolicy = generalPolicy;
+    }
+  }
+
+  if (input.isVisible !== undefined) {
+    if (typeof input.isVisible !== "boolean") {
+      throw new AppError("isVisible must be a boolean", 400);
+    }
+
+    updateData.isVisible = input.isVisible;
   }
 
   if (Object.keys(updateData).length === 0) {
     throw new AppError("No valid fields provided for update", 400);
   }
-
-  const oldName = existing.name;
 
   const result = await Segment.updateOne(
     { _id: id },
@@ -366,20 +426,6 @@ const updateSegmentIntoDB = async (
 
   if (result.matchedCount === 0) {
     throw new AppError("Segment not found", 404);
-  }
-
-  if (result.modifiedCount === 0) {
-    return {
-      updatedSegment: existing,
-      updatedCount: 0,
-    };
-  }
-
-  if (updateData.name && updateData.name !== oldName) {
-    await SubSegment.updateMany(
-      { segmentName: oldName },
-      { $set: { segmentName: updateData.name } }
-    );
   }
 
   const updatedSegment = await Segment.findById(id);
