@@ -51,7 +51,7 @@ img { max-width: 100%; }
 .nav__links a:not(.btn):hover, .nav__links a.active { color: var(--ink); border-color: var(--red); }
 .nav__toggle { display: none; background: none; border: 1px solid var(--line); width: 44px; height: 44px; padding: 0; cursor: pointer; flex-direction: column; justify-content: center; align-items: center; gap: 5px; }
 .nav__toggle i { width: 20px; height: 2px; background: var(--ink); }
-@media (max-width: 900px) {
+@media (max-width: 1100px) {
   .nav__toggle { display: flex; }
   .nav__links { position: absolute; inset: 64px 0 auto 0; flex-direction: column; align-items: stretch; gap: 0; background: var(--bg); border-bottom: 1px solid var(--line); padding: .5rem var(--gutter) 1.2rem; display: none; }
   .nav__links.is-open { display: flex; }
@@ -205,7 +205,11 @@ fieldset legend { color: var(--red-text); text-transform: uppercase; letter-spac
 .chip button { margin-left: .5rem; padding: 0; background: none; border: 0; color: inherit; font-size: 1.1rem; line-height: 1; cursor: pointer; }
 .btn:disabled { opacity: .5; cursor: not-allowed; pointer-events: none; }
 
-/* Festival title in the header and hero */
+/* Festival logo and title in the header */
+.nav__bar.wrap { width: min(1400px, 100%); }
+.nav__links a, .nav__links .btn { white-space: nowrap; }
+.brand img { height: 52px; width: auto; flex-shrink: 0; }
+@media (max-width: 1279px) and (min-width: 1101px) { .brand span { display: none; } }
 .brand span { font-size: clamp(.78rem, 1.5vw, 1rem); line-height: 1.1; letter-spacing: .05em; max-width: 24ch; }
 .hero__year { color: var(--red-text); }
 

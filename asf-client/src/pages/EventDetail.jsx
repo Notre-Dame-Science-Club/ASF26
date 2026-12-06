@@ -38,10 +38,10 @@ export default function EventDetail() {
   if (!e) {
     return (
       <section className="wrap evp">
-        <Link to="/events" className="evp__back"><span aria-hidden="true">←</span> Back to events</Link>
+        <Link to="/segments" className="evp__back"><span aria-hidden="true">←</span> Back to segments</Link>
         <h1 className="evp__title">Event not found</h1>
-        <p className="lede">We could not find this event. Pick one from the events page.</p>
-        <div className="row"><Link to="/events" className="btn">See all events</Link></div>
+        <p className="lede">We could not find this event. Pick one from the Segments page.</p>
+        <div className="row"><Link to="/segments" className="btn">See all segments</Link></div>
       </section>
     )
   }
@@ -57,7 +57,7 @@ export default function EventDetail() {
   return (
     <>
       <section className="wrap evp">
-        <Link to={`/events#${seg.id}`} className="evp__back"><span aria-hidden="true">←</span> Back</Link>
+        <Link to={`/segments#${seg.id}`} className="evp__back"><span aria-hidden="true">←</span> Back</Link>
 
         <div className="evp__hero">
           <div className="evp__visual">

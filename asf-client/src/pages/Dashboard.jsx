@@ -75,7 +75,7 @@ export default function Dashboard() {
                 ? seg.subSegments.map((s) => <EventCard key={s._id} subSegment={s} profile={profile} myRegistrations={regs} onDone={reload} autoOpen={openId === s._id} />)
                 : <p className="muted">No events yet.</p>}
             </section>
-          )) : <p className="panel muted">Registration has not opened yet. Read about every event on the <Link to="/events">Events page</Link>.</p>)}
+          )) : <p className="panel muted">Registration has not opened yet. Read about every event on the <Link to="/segments">Segments page</Link>.</p>)}
 
           {tab === 'regs' && (regs.length ? (
             <ul className="notices">
@@ -124,9 +124,6 @@ export default function Dashboard() {
 
           {tab === 'promo' && <PromoterPanel codes={codes} records={records} />}
 
-          {!promoter && (
-            <p className="muted dash__foot">Want to bring your campus or club to the festival? <Link to="/apply">Apply as a CR, DR or club partner</Link>.</p>
-          )}
         </>)}
       </section>
     </>

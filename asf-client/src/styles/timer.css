@@ -1,0 +1,16 @@
+/* Home page countdown */
+.timer { text-align: center; display: grid; justify-items: center; gap: 1rem; }
+.timer .h2 { max-width: 24ch; }
+.count { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(.5rem, 2vw, 1.2rem); width: min(720px, 100%); margin-top: .6rem; }
+.count__box { display: grid; gap: .5rem; padding: clamp(.9rem, 3vw, 1.6rem) .4rem; background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--red);
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%); }
+.count__box b { font: 900 clamp(2.2rem, 8vw, 4.6rem)/1 var(--display); font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.count__box span { font: 700 .7rem/1 var(--body); letter-spacing: .22em; text-transform: uppercase; color: var(--red-text); }
+.timer__cap { color: var(--muted); min-height: 1.6em; }
+
+.tsteps { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem 1.4rem; margin-top: .6rem; }
+.tsteps li { display: flex; align-items: center; gap: .55rem; color: var(--muted); font-size: .85rem; font-weight: 600; }
+.tsteps i { display: grid; place-items: center; width: 24px; height: 24px; border: 1px solid currentColor; border-radius: 50%; font: 700 .72rem/1 var(--body); font-style: normal; }
+.tsteps .is-done { color: #8af0b4; }
+.tsteps .is-now { color: var(--ink); }
+.tsteps .is-now i { background: var(--red); border-color: var(--red); color: #fff; }

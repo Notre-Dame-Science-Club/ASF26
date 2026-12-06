@@ -11,6 +11,7 @@ export const CLUB = {
   college: 'Notre Dame College, Dhaka',
   copyright: 'Notre Dame Science Club, Dhaka. All rights reserved © 2026',
   logo: '/img/logo-white.png',
+  festLogo: '/img/fest-logo.svg',   // official festival logo (navbar and footer)
   maps: 'https://maps.google.com/?q=Notre+Dame+College+Dhaka',
   phone: '+880-1568-171970',
   phoneLink: 'tel:+8801568171970',
@@ -27,19 +28,19 @@ export const CLUB = {
 export const FEST = { date: '18, 19 and 20 March 2027', venue: 'Notre Dame College, Dhaka', fee: 'Free, except Hunt the Hidden (100 BDT)', payNumber: '' }
 export const tba = (v) => v || 'To be announced'
 
-/* Add content here as it is announced. Each section on the home page appears only when its list has items.
-   promoVideos: { title, url }   (YouTube / Facebook / Drive link, opens in a new tab)
-   sponsors:    { name, logo, url }   (logo is optional, url is optional) */
-export const PROMO_VIDEOS = []
+/* Add partners here as they are announced. Home shows the section only when the list has items.
+   sponsors: { name, logo, url }   (logo is optional, url is optional)
+   The promo video and official poster live in data/about.js. */
 export const SPONSORS = []
 
 export const NAV = [
-  { to: '/story', label: 'Story' },
-  { to: '/events', label: 'Events' },
+  { to: '/', label: 'Home' },
+  { to: '/segments', label: 'Segments' },
+  { to: '/schedule', label: 'Schedule' },
+  { to: '/about', label: 'About' },
+  { to: '/committee', label: 'Committee' },
   { to: '/how-to-join', label: 'How to join' },
-  { to: '/rules', label: 'Rules' },
   { to: '/faq', label: 'FAQ' },
-  { to: '/apply', label: 'Join the team' },
 ]
 
 export { SEGMENTS, ALL_EVENTS }
@@ -52,21 +53,8 @@ export const STEPS = [
   { t: 'Submit your work', d: 'For online events, send your submission link from the Submissions tab of your dashboard before the deadline.' },
 ]
 
-export const RULES = {
-  participants: [
-    'Must wear school or college uniform and carry ID cards.',
-    'Extra bags or materials unrelated to the event are strictly prohibited.',
-  ],
-  visitors: [
-    'Students must be in school or college uniforms.',
-    'Guardians are required to bring their National ID cards.',
-    'Additional bags or materials are not allowed inside the venue.',
-  ],
-  general: 'Visitors are requested to cooperate with the Notre Dame Science Club authorities for the smooth execution of the festival. Each event has its own rules on the Events page. AI-generated work is prohibited in the Art and Design segment, Theorem Vault and Webpage Design.',
-}
-
 export const FAQ = [
-  { q: 'Can I join more than one event?', a: "Yes. Register for each event from your dashboard. The schedule isn't announced yet, so check for time clashes once it's published." },
+  { q: 'Can I join more than one event?', a: "Yes. Register for each event from your dashboard. Check the Schedule page for time clashes once it is published." },
   { q: 'Which category am I in?', a: 'Categories follow your class as of November 2026: Primary (Class 1–5), Junior (Class 6–8), Secondary (Class 9–10) and Higher Secondary (Class 11–12). If you are in Class 5 in November 2026, you count as Class 5 for the whole festival.' },
   { q: 'How do I know my registration is confirmed?', a: 'Open Messages in your dashboard. The site sends no SMS.' },
   { q: 'My registration was not confirmed. Can I try again?', a: 'Yes. Read the reason in Messages, fix the problem and register for the event again from your dashboard.' },
@@ -75,7 +63,7 @@ export const FAQ = [
   { q: 'Do I need to register for the Public Quiz?', a: 'Not in advance. Registration for the Public Quiz is on the spot, and it is open to everyone including visitors.' },
   { q: 'How do I join the Paradox Forum debate?', a: 'Teams are formed with selected members of debating teams from certain schools and colleges. There is no web registration for it.' },
   { q: 'What is a promo code?', a: 'CR, DR and club partners get a personal promo code. Enter it in the event form when you register, and it counts as a referral for them.' },
-  { q: 'How can I become a CR, DR or club partner?', a: 'Open Join the team, send your application and wait for the organizers to review it. Approved applicants get a dashboard with their promo code.' },
+  { q: 'How can I become a CR, DR or club partner?', a: 'Contact the organizers using the details at the bottom of the About page. Approved promoters get a dashboard with their promo code.' },
   { q: 'When and where is the festival?', a: '' },
 ]
 

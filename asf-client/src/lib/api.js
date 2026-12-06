@@ -26,6 +26,8 @@ export const searchInstitutions = (search) => request(`/api/institutions?search=
 export const createInstitution = (name) => request('/api/institutions', { method: 'POST', body: { name } })
 export const getTeammate = (email) => request(`/api/users/teammate?email=${encodeURIComponent(email)}`)
 export const getSegments = () => request('/api/segments')
+// Dates, venue, general fee and contact details set in the admin panel (planned endpoint, see the backend plan)
+export const getPublicSettings = () => request('/api/settings/public')
 export const getMyRegistrations = () => request('/api/registrations/mine')
 export const createRegistration = (body) => request('/api/registrations', { method: 'POST', body })
 export const cancelRegistration = (id) => request(`/api/registrations/${id}`, { method: 'DELETE' })

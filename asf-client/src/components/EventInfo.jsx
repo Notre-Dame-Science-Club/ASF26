@@ -1,7 +1,6 @@
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { CATEGORIES, teamLabel, modeLabel, feeLabel } from '../data/events.js'
-import { useAuth } from '../lib/AuthContext.jsx'
-import { setPending } from '../lib/pending.js'
+import useRegister from '../lib/useRegister.js'
 
 export const catByKey = Object.fromEntries(CATEGORIES.map((c) => [c.key, c]))
 
@@ -32,14 +31,8 @@ export function Cta({ e, live, loaded, onRegister }) {
 
 /* A short card. "Show details" opens the event's own page. */
 export default function EventInfo({ event: e, live, loaded }) {
-  const navigate = useNavigate()
-  const { firebaseUser } = useAuth()
   const fee = feeLabel(live ? live.registrationFee : e.fee)
-
-  const register = () => {
-    setPending(live._id)
-    navigate(firebaseUser ? '/dashboard' : '/signup')
-  }
+  const register = useRegister(live)
 
   return (
     <li className="ev" id={e.id}>
