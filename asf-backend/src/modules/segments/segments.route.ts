@@ -6,6 +6,7 @@ import { verifyAdmin } from "../../middlewares/verifyAdmin.js";
 const segmentRouter = Router();
 
 segmentRouter.get("/", segmentsController.getSegments);
+segmentRouter.get("/all",verifyToken, verifyAdmin, segmentsController.getAllSegments);
 segmentRouter.post("/", verifyToken, verifyAdmin, segmentsController.createSegment);
 segmentRouter.patch("/:id", verifyToken, verifyAdmin, segmentsController.updateSegment);
 segmentRouter.delete("/:id", verifyToken, verifyAdmin, segmentsController.deleteSegment);

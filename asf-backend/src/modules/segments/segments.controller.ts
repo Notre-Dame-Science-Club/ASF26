@@ -24,6 +24,22 @@ export const getSegments = async (
   }
 };
 
+export const getAllSegments = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const segments = await segmentsService.getAllSegmentsFromDB();  
+    res.status(200).send({
+      success: true,
+      message: "All segments fetched successfully",
+      data: segments,
+    });
+  } catch (error: unknown) {
+    sendError(res, error, "Failed to fetch all segments");
+  }
+};
+
 export const createSegment = async (
   req: Request<{}, {}, CreateSegmentInput>,
   res: Response
@@ -135,6 +151,7 @@ export const deleteSubSegment = async (
 
 const segmentsController = {
   getSegments,
+  getAllSegments,
   createSegment,
   updateSegment,
   deleteSegment,

@@ -259,6 +259,21 @@ const getSegmentsFromDB = async () => {
   }));
 };
 
+const getAllSegmentsFromDB = async () => {
+  const segments = await Segment.find().sort({ createdAt: 1 }).lean();
+  const subSegments = await SubSegment.find().sort({ createdAt: 1 }).lean();
+
+  return segments.map((segment) => ({
+    ...segment,
+    subSegments: subSegments
+      .filter((subSegment) => subSegment.segmentName === segment.name)
+      .map((subSegment) => ({
+        ...subSegment,
+        registrationOpen: isRegistrationOpen(subSegment),
+      })),
+  }));
+};
+
 const createSegmentIntoDB = async (input: CreateSegmentInput) => {
   const name = toText(input?.name);
   const description = toText(input?.description);
@@ -507,6 +522,7 @@ const deleteSubSegmentFromDB = async (id: string) => {
 
 const segmentsService = {
   getSegmentsFromDB,
+  getAllSegmentsFromDB,
   createSegmentIntoDB,
   updateSegmentIntoDB,
   deleteSegmentFromDB,
