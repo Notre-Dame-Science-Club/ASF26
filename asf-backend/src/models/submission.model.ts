@@ -1,4 +1,3 @@
-
 import { Schema, model, type InferSchemaType } from "mongoose";
 
 const submissionSchema = new Schema(
@@ -35,7 +34,7 @@ const submissionSchema = new Schema(
     submissionStatus: {
       type: String,
       required: true,
-      enum: ["pending", "accepted", "rejected"],
+      enum: ["pending", "under_review", "accepted", "rejected"],
       default: "pending",
     },
 

@@ -1,4 +1,3 @@
-
 import mongoose from "mongoose";
 
 import Submission from "../../models/submission.model.js";
@@ -19,6 +18,11 @@ const submissionStatuses = [
   "accepted",
   "rejected",
 ] as const;
+
+type SubmissionStatus = (typeof submissionStatuses)[number];
+
+const isSubmissionStatus = (value: string): value is SubmissionStatus =>
+  (submissionStatuses as readonly string[]).includes(value);
 
 const toText = (value: unknown): string =>
   typeof value === "string" ? value.trim() : "";
@@ -248,11 +252,7 @@ const updateSubmissionStatusIntoDB = async (
     submissionData?.submissionStatus
   );
 
-  if (
-    !submissionStatuses.includes(
-      submissionStatus as (typeof submissionStatuses)[number]
-    )
-  ) {
+  if (!isSubmissionStatus(submissionStatus)) {
     throw new AppError("Invalid submission status", 400);
   }
 

@@ -1,16 +1,23 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import EventForm from './EventForm.jsx'
+import { ALL_EVENTS, matchKey } from '../data/events.js'
 
 const TYPES = { solo: 'Solo', team: 'Team', both: 'Solo or team' }
 const eligible = (s, p) => !s.applicabilityTags?.length || s.applicabilityTags.includes(p.studentClass) || (p.applicabilityTags || []).some((t) => s.applicabilityTags.includes(t))
 
-export default function EventCard({ subSegment: s, profile, myRegistrations, onDone }) {
-  const [open, setOpen] = useState(false)
+export default function EventCard({ subSegment: s, profile, myRegistrations, onDone, autoOpen }) {
+  const [open, setOpen] = useState(Boolean(autoOpen))
+  const ref = useRef(null)
+  const info = ALL_EVENTS.find((e) => matchKey(e.name) === matchKey(s.name)) // full description from the Events page data
   const mine = myRegistrations.find((r) => r.subSegment?._id === s._id && r.registrationStatus !== 'rejected')
   const ok = eligible(s, profile)
   const state = mine ? { cls: `badge--${mine.registrationStatus}`, text: mine.registrationStatus } : !s.registrationOpen ? { cls: '', text: 'Closed' } : !ok ? { cls: '', text: 'Not for your class' } : { cls: '', text: 'Open' }
+
+  useEffect(() => { if (autoOpen) ref.current?.scrollIntoView({ block: 'center' }) }, [autoOpen])
+
   return (
-    <div className="acc">
+    <div className="acc" ref={ref}>
       <button type="button" className="acc__head" aria-expanded={open} aria-controls={`ev-${s._id}`} onClick={() => setOpen((v) => !v)}>
         <strong>{s.name}</strong>
         <span className="muted">{s.registrationFee > 0 ? `${s.registrationFee} BDT` : 'Free'}</span>
@@ -19,6 +26,7 @@ export default function EventCard({ subSegment: s, profile, myRegistrations, onD
       </button>
       {open && (
         <div className="acc__body" id={`ev-${s._id}`}>
+          {info && <p className="muted"><Link to={`/events/${info.id}`}>Read the full rules and details</Link></p>}
           {mine ? (
             <div className="panel">
               {mine.myRole === 'leader'

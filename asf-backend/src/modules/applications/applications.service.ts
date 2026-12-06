@@ -1,4 +1,3 @@
-
 import mongoose from "mongoose";
 
 import Application from "../../models/application.model.js";
@@ -26,6 +25,12 @@ const applicationStatuses: ApplicationStatus[] = [
   "rejected",
 ];
 
+const isApplicationType = (value: string): value is ApplicationType =>
+  (applicationTypes as string[]).includes(value);
+
+const isApplicationStatus = (value: string): value is ApplicationStatus =>
+  (applicationStatuses as string[]).includes(value);
+
 const toText = (value: unknown): string =>
   typeof value === "string" ? value.trim() : "";
 
@@ -52,7 +57,7 @@ const createApplicationIntoDB = async (
     }
   }
 
-  if (!applicationTypes.includes(applicationType as ApplicationType)) {
+  if (!isApplicationType(applicationType)) {
     throw new AppError("Invalid application type", 400);
   }
 
@@ -121,11 +126,7 @@ const updateApplicationStatusIntoDB = async (
     applicationData?.applicationStatus
   );
 
-  if (
-    !applicationStatuses.includes(
-      applicationStatus as ApplicationStatus
-    )
-  ) {
+  if (!isApplicationStatus(applicationStatus)) {
     throw new AppError("Invalid application status", 400);
   }
 
@@ -142,7 +143,7 @@ const updateApplicationStatusIntoDB = async (
     throw new AppError("Application not found", 404);
   }
 
-  application.applicationStatus = applicationStatus as ApplicationStatus;
+  application.applicationStatus = applicationStatus;
   application.reviewedBy = identity.firebaseUid;
   application.reviewerEmail = identity.email;
   application.reviewedAt = new Date();

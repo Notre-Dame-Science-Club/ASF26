@@ -1,0 +1,8 @@
+/* Footer: festival column */
+.foot__fest { display: grid; gap: .8rem; align-content: start; }
+.foot__festlogo { width: min(220px, 70%); height: auto; }
+.foot__fest .foot__h { margin-bottom: 0; font-size: 1.3rem; }
+.foot__facts { display: grid; gap: .6rem; margin-top: .4rem; }
+.foot__facts dt { font: 700 .7rem/1 var(--body); letter-spacing: .22em; text-transform: uppercase; color: var(--red-text); }
+.foot__facts dd { margin-top: .25rem; font-size: .92rem; color: #f0dcdd; }
+@media (min-width: 901px) { .foot__grid { grid-template-columns: 1.6fr repeat(3, 1fr); } }

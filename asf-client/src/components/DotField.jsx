@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useLocation } from 'react-router-dom'
+import { FEST_SINCE } from '../data/fest.js'
 
 /*
   One fixed set of dots behind the whole site. Each section marked with
@@ -65,7 +66,7 @@ export default function DotField() {
     function makeYear() {
       shapes.year = sample((c, S) => {
         c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'
-        c.font = YEAR_FONT; c.fillText('1955', S / 2, S / 2, S - 8)
+        c.font = YEAR_FONT; c.fillText(String(FEST_SINCE), S / 2, S / 2, S - 8)
       })
     }
     makeYear()
