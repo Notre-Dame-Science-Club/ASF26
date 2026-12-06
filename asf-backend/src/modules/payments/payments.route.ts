@@ -4,20 +4,20 @@ import {verifyToken}from "../../middlewares/verifyToken.js";
 import {verifyAdmin}from "../../middlewares/verifyAdmin.js";
 import PaymentsController from "./payments.controller.js";
 
-const PaymentsRoute = Router();
+const PaymentsRouter = Router();
 
-PaymentsRoute.use(verifyToken);
+PaymentsRouter.use(verifyToken);
 
-// PaymentsRoute.post("/", PaymentsController.createPayment);
-PaymentsRoute.get("/me", PaymentsController.getMyPayments);
+// PaymentsRouter.post("/", PaymentsController.createPayment);
+PaymentsRouter.get("/me", PaymentsController.getMyPayments);
 
-PaymentsRoute.get("/", verifyAdmin, PaymentsController.getAllPayments);
-PaymentsRoute.get("/:paymentId", verifyAdmin, PaymentsController.getPayment);
+PaymentsRouter.get("/", verifyAdmin, PaymentsController.getAllPayments);
+PaymentsRouter.get("/:paymentId", verifyAdmin, PaymentsController.getPayment);
 
-PaymentsRoute.patch(
+PaymentsRouter.patch(
   "/:paymentId/status",
   verifyAdmin,
   PaymentsController.updatePaymentStatus
 );
 
-export default PaymentsRoute;
+export default PaymentsRouter;

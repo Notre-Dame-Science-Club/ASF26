@@ -5,22 +5,22 @@ import {verifyToken}from "../../middlewares/verifyToken.js";
 import {verifyAdmin}from "../../middlewares/verifyAdmin.js";
 import EmailLogsController from "./emailLogs.controller.js";
 
-const EmailLogsRoute = Router();
+const EmailLogsRouter = Router();
 
 // All email log routes require authentication
-EmailLogsRoute.use(verifyToken);
+EmailLogsRouter.use(verifyToken);
 
 // Admin routes
-EmailLogsRoute.get(
+EmailLogsRouter.get(
   "/",
   verifyAdmin,
   EmailLogsController.getAllEmailLogs
 );
 
-EmailLogsRoute.get(
+EmailLogsRouter.get(
   "/:emailLogId",
   verifyAdmin,
   EmailLogsController.getEmailLog
 );
 
-export default EmailLogsRoute;
+export default EmailLogsRouter;

@@ -10,7 +10,10 @@ import notificationRouter from "./modules/notifications/notifications.route.js";
 import announcementRouter from "./modules/announcements/announcements.route.js";
 import submissionRouter from "./modules/submissions/submissions.route.js";
 import applicationsRoute from "./modules/applications/applications.route.js";
-
+import referralRecordsRouter from "./modules/referralRecords/referralRecords.route.js";
+import referralCodesRouter from "./modules/referralCode/referralCode.route.js";
+import paymentsRouter from "./modules/payments/payments.route.js";
+import emailLogsRouter from "./modules/emailLogs/emailLogs.route.js"
 const app: Application = express();
 
 app.use(cors({
@@ -40,5 +43,9 @@ app.use("/api/notifications", notificationRouter);
 app.use("/api/announcements", announcementRouter);
 app.use("/api/submissions", submissionRouter);
 app.use("/api/applications",  applicationsRoute);
+app.use("/api/referralCodes", referralCodesRouter)
+app.use("/api/referralRecords",  referralRecordsRouter );
+app.use("/api/payments", paymentsRouter);;
+app.use("/api/emailLogs", emailLogsRouter);
 
 export default app;
