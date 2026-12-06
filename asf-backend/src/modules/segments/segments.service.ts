@@ -277,6 +277,137 @@ const createSegmentIntoDB = async (input: CreateSegmentInput) => {
   return segment;
 };
 
+const updateSegmentIntoDB = async (
+  id: string,
+  input: CreateSegmentInput
+) => {
+  if (!isValidObjectId(id)) {
+    throw new AppError("Segment not found", 404);
+  }
+
+  const existing = await Segment.findById(id);
+
+  if (!existing) {
+    throw new AppError("Segment not found", 404);
+  }
+
+  const allowedFields = ["name", "description", "image"];
+
+  for (const field of Object.keys(input)) {
+    if (!allowedFields.includes(field)) {
+      throw new AppError(`Invalid field: ${field}`, 400);
+    }
+  }
+
+  const updateData: {
+    name?: string;
+    description?: string;
+    image?: string;
+  } = {};
+
+  if (input.name !== undefined) {
+    const name = toText(input.name);
+
+    if (!name) {
+      throw new AppError("Name is required", 400);
+    }
+
+    if (name !== existing.name) {
+      const duplicate = await Segment.exists({ name });
+
+      if (duplicate) {
+        throw new AppError("A segment with this name already exists", 409);
+      }
+    }
+
+    updateData.name = name;
+  }
+
+  if (input.description !== undefined) {
+    const description = toText(input.description);
+
+    if (!description) {
+      throw new AppError("Description is required", 400);
+    }
+
+    updateData.description = description;
+  }
+
+  if (input.image !== undefined) {
+    updateData.image = toText(input.image);
+  }
+
+  if (Object.keys(updateData).length === 0) {
+    throw new AppError("No valid fields provided for update", 400);
+  }
+
+  const oldName = existing.name;
+
+  const result = await Segment.updateOne(
+    { _id: id },
+    { $set: updateData },
+    { runValidators: true }
+  );
+
+  if (result.matchedCount === 0) {
+    throw new AppError("Segment not found", 404);
+  }
+
+  if (result.modifiedCount === 0) {
+    return {
+      updatedSegment: existing,
+      updatedCount: 0,
+    };
+  }
+
+  if (updateData.name && updateData.name !== oldName) {
+    await SubSegment.updateMany(
+      { segmentName: oldName },
+      { $set: { segmentName: updateData.name } }
+    );
+  }
+
+  const updatedSegment = await Segment.findById(id);
+
+  if (!updatedSegment) {
+    throw new AppError("Segment not found after update", 404);
+  }
+
+  return {
+    updatedSegment,
+    updatedCount: result.modifiedCount,
+  };
+};
+
+const deleteSegmentFromDB = async (id: string) => {
+  if (!isValidObjectId(id)) {
+    throw new AppError("Segment not found", 404);
+  }
+
+  const segment = await Segment.findById(id);
+
+  if (!segment) {
+    throw new AppError("Segment not found", 404);
+  }
+
+  const hasSubSegments = await SubSegment.exists({
+    segmentName: segment.name,
+  });
+
+  if (hasSubSegments) {
+    throw new AppError(
+      "Cannot delete segment because it has sub-segments",
+      400
+    );
+  };
+
+  await Segment.findByIdAndDelete(id);
+
+  return segment;
+};
+
+// sub segment service functions
+
 const createSubSegmentIntoDB = async (input: SubSegmentInput) => {
   const data = parseSubSegment(input);
 
@@ -351,11 +482,37 @@ const updateSubSegmentIntoDB = async (
   return subSegment;
 };
 
+const deleteSubSegmentFromDB = async (id: string) => {
+  if (!isValidObjectId(id)) {
+    throw new AppError("Sub-segment not found", 404);
+  }
+
+  const existing = await SubSegment.findById(id);
+
+  if (!existing) {
+    throw new AppError("Sub-segment not found", 404);
+  }
+
+  const result = await SubSegment.deleteOne({ _id: id });
+
+  if (result.deletedCount === 0) {
+    throw new AppError("Failed to delete sub-segment", 500);
+  }
+
+  return {
+    deletedSubSegment: existing,
+    deletedCount: result.deletedCount,
+  };
+};
+
 const segmentsService = {
   getSegmentsFromDB,
   createSegmentIntoDB,
+  updateSegmentIntoDB,
+  deleteSegmentFromDB,
   createSubSegmentIntoDB,
   updateSubSegmentIntoDB,
+  deleteSubSegmentFromDB,
 };
 
 export default segmentsService;

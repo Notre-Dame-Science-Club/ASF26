@@ -41,6 +41,44 @@ export const createSegment = async (
   }
 };
 
+export const updateSegment = async (
+  req: Request<{ id: string }, {}, CreateSegmentInput>,
+  res: Response ): Promise<void> => {
+  try {
+    const segment = await segmentsService.updateSegmentIntoDB(
+      req.params.id,
+      req.body
+    ); 
+    console.log("Updated segment:", segment);
+
+    res.status(200).send({
+      success: true,
+      message: "Segment updated successfully",
+      data: segment,
+    });
+  } catch (error: unknown) {
+    sendError(res, error, "Failed to update segment");
+  }
+};
+
+export const deleteSegment = async (
+  req: Request<{ id: string }>,
+  res: Response
+): Promise<void> => {
+  try {
+    await segmentsService.deleteSegmentFromDB(req.params.id); 
+
+    res.status(200).send({
+      success: true,
+      message: "Segment deleted successfully",
+    });
+  } catch (error: unknown) {
+    sendError(res, error, "Failed to delete segment");
+  }
+};
+
+// sub segment controllers
+
 export const createSubSegment = async (
   req: Request<{}, {}, SubSegmentInput>,
   res: Response
@@ -78,11 +116,31 @@ export const updateSubSegment = async (
   }
 };
 
+export const deleteSubSegment = async (
+  req: Request<{ id: string }>,
+  res: Response
+): Promise<void> => {
+  try {
+   const result = await segmentsService.deleteSubSegmentFromDB(req.params.id);
+
+    res.status(200).send({
+      success: true,
+      message: "Sub-segment deleted successfully",
+      data: result,
+    });
+  } catch (error: unknown) {
+    sendError(res, error, "Failed to delete sub-segment");
+  }
+};
+
 const segmentsController = {
   getSegments,
   createSegment,
+  updateSegment,
+  deleteSegment,
   createSubSegment,
   updateSubSegment,
+  deleteSubSegment,
 };
 
 export default segmentsController;
