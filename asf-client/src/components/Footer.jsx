@@ -7,9 +7,9 @@ import { I } from './Icons.jsx'
 
 const LINKS = [
   { to: '/', label: 'Home' },
+  { to: '/about', label: 'About' },
   { to: '/segments', label: 'Segments' },
   { to: '/schedule', label: 'Schedule' },
-  { to: '/about', label: 'About' },
   { to: '/committee', label: 'Executive committee' },
   { to: '/how-to-join', label: 'How to join' },
   { to: '/faq', label: 'FAQ' },

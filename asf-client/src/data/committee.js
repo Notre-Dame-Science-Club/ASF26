@@ -8,7 +8,7 @@ import { PEOPLE } from './people.js'
 export const COMMITTEE = {
   session: '2025-26',
   groups: [
-    { title: '', members: ['president', 'gs', 'ags'] },
+    { title: '', members: ['gs', 'ags', 'president'] },
   ],
 }
 

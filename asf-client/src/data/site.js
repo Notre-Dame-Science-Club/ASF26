@@ -35,9 +35,9 @@ export const SPONSORS = []
 
 export const NAV = [
   { to: '/', label: 'Home' },
+  { to: '/about', label: 'About' },
   { to: '/segments', label: 'Segments' },
   { to: '/schedule', label: 'Schedule' },
-  { to: '/about', label: 'About' },
   { to: '/committee', label: 'Committee' },
   { to: '/how-to-join', label: 'How to join' },
   { to: '/faq', label: 'FAQ' },
