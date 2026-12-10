@@ -1,0 +1,753 @@
+# HANDOFF.md: ASF 2026 build log
+
+Running memory between AI accounts. Every account reads this file FIRST and appends to it LAST.
+Plan: "ASF 2026 Master Build Plan v4" (PDF). Festival title (use exactly): **Notre Dame Annual Science Festival 2026 & 36th GKC**.
+
+## How this repo is built
+
+- Repo root = this folder. Two apps:
+  - `asf-client/`: React 18 + Vite 5 + react-router-dom 6, plain CSS (`src/styles.css`, `src/styles/*.css`), Firebase Auth (Google sign-in) on the client. Static content in `src/data/*.js`.
+  - `asf-backend/`: Express 5 + TypeScript + Mongoose 9 + firebase-admin (verifies Firebase ID tokens). Built with `tsup` into `dist/server.js`. Runs as a Vercel function (`server.ts` skips `listen()` when `VERCEL` is set).
+- Database: MongoDB Atlas (text and URLs only, never files). Auth: Firebase Auth only (one system). Files: Hostinger via a new `asf-upload.php` (Step 4).
+- Commands (run in each app folder): `npm install`, `npm run build`. Backend extras: `npm run typecheck` (tsc, see known issues), `npm run check:step0` (offline self-check, needs no database and no .env).
+- Backend conventions (from Step 0): every response is `{ success, message?, data? }`; errors can carry a stable `code` (`AppError(message, status, code?)`); validate request bodies with `validate(zodSchema)` from `src/middlewares/validate.ts` (use `z.strictObject` to reject unknown fields); throw `AppError` or any error from async handlers: the single `errorHandler` (registered last in `app.ts`) turns it into JSON.
+- Secrets: never commit `.env` files, never paste keys in chat. Env var NAMES only (see each `.env.example`).
+- Delivery rule: zip WITHOUT `node_modules`, `dist`, `.env`, `.git`. Top-level folder in the zip is `ASF26-main/`.
+
+---
+
+## Log
+
+### Step 0: Foundation and defect fixes | status: DONE
+
+**Files added**
+- `HANDOFF.md`
+- `asf-backend/src/middlewares/validate.ts` (zod body validation, `validate(schema)`)
+- `asf-backend/src/middlewares/errorHandler.ts` (the one central error handler)
+- `asf-backend/src/utils/validationErrors.ts` (zod issues to `[{path, message}]`, VALIDATION_FAILED body)
+- `asf-backend/scripts/step0-check.ts` (offline self-check, 11 checks)
+- `asf-client/.gitignore`
+
+**Files changed**
+- `asf-backend/src/app.ts`: kebab-case mounts + old camelCase aliases, central error handler last, removed a stray `;;`.
+- `asf-backend/src/models/application.model.ts`: `reviewedBy` and `reviewerEmail` no longer required (defect 1).
+- `asf-backend/src/models/user.model.ts`: `studentClasses` is now Class 1 to Class 12 plus "Other" (defect 2). It is the only class list on the server.
+- `asf-backend/src/config/db.ts`: `maxPoolSize: 5` (the module-level cached connection promise was already there).
+- `asf-backend/src/utils/appError.ts`: optional `code`.
+- `asf-backend/src/utils/sendError.ts`: sends `code` when set; handles ZodError; adds `DUPLICATE_ENTRY`, `VALIDATION_FAILED`, `INTERNAL_ERROR` codes (extra field only, status codes and messages unchanged).
+- `asf-backend/src/modules/segments/segments.controller.ts`: added `getAllSegments`, `updateSegment`, `deleteSegment`, `deleteSubSegment` (see deviations).
+- `asf-backend/package.json` + `package-lock.json`: added `zod` (^4), scripts `typecheck` and `check:step0`; lock file re-synced (see deviations).
+- `asf-client/src/lib/AuthContext.jsx`: removed `console.log(user)` (defect 7).
+- `.gitignore` (root), `asf-backend/.gitignore`: ignore `.env`, `.env.*` (keep `.env.example`), `dist` (defect 10).
+
+**Files deleted (defect 9)**
+- `asf-client/src/pages/Register.jsx`, `asf-client/src/lib/registrations.js`, `asf-client/src/pages/Notifications.jsx` (see deviations).
+
+**New env vars (names only)**: none.
+
+**New endpoints / route changes**
+- `/api/referral-codes/*`, `/api/referral-records/*`, `/api/email-logs/*` are now mounted (what the client calls). Old `/api/referralCodes`, `/api/referralRecords`, `/api/emailLogs` still work as aliases (remove in Step 15). Express paths are case-insensitive, so `/api/referralcodes` also works.
+- `GET /api/referral-codes/validate/:code` now answers JSON instead of 404 HTML. Its payload is still the old shape; Step 9 changes it to `{ valid, kind }` only.
+
+**Scripts or migrations to run**: none. (Optional: `cd asf-backend && npm run check:step0`.)
+
+**Decisions or deviations**
+1. **Backend did not start at all in the received zip.** `segments.route.ts` registers `getAllSegments`, `updateSegment`, `deleteSegment`, `deleteSubSegment`, which did not exist in `segments.controller.ts`; Express threw "argument handler must be a function" on import. The services (`getAllSegmentsFromDB`, `updateSegmentIntoDB`, `deleteSegmentFromDB`, `deleteSubSegmentFromDB`) already existed, so I added the four thin controller wrappers in the same style as the others. No service logic was touched. Needed for "finished when" (server must boot).
+2. **`Notifications.jsx` also deleted.** The plan lists `Register.jsx` and `lib/registrations.js`. A search showed `lib/registrations.js` was imported by `Register.jsx` AND by `pages/Notifications.jsx`; `Notifications.jsx` is not routed or imported anywhere and only used the localStorage mock (it linked to a `/register` route that does not exist). Deleted all three together.
+3. **`asf-backend/package-lock.json` was out of sync** (lock had typescript 7.0.2, `package.json` pins 5.9.3, so `npm ci` failed). Re-synced with `npm install`; typescript is 5.9.3 again. Vercel is unaffected if it uses `npm install`.
+4. **Root `.gitignore` had `dev`, `scripts`, `test`** (matching any folder with that name at any depth, and `zip_up.py` honours this file). That would silently drop `asf-backend/scripts/` (used from this step: seed script in Step 8, `clear-application-photos` in Step 15). Anchored them to the repo root (`/dev`, `/scripts`, `/test`). Root-level `scripts/` is still ignored as before.
+5. Added `dist` to the ignore files (plan item 8 wants zips without it; Vercel builds it itself). If a human sees a Vercel deploy fail because `dist` is missing from git, tell the next account.
+6. Did not apply `validate()` to any existing route (would change behaviour). Only body validation is built; query/params validation can be added when a step needs it (Express 5 `req.query` is read-only, so store parsed values in `res.locals`).
+7. `sendError` message for unexpected errors is unchanged; the central handler uses "Something went wrong" only for errors that reach it without a handler-specific message.
+
+**Known issues**
+- `npm run typecheck` (tsc, stricter than `tsup`, which does not type-check) reports 3 PRE-EXISTING errors I did not touch because fixing them changes behaviour or needs a design decision:
+  - `emailLogs.service.ts(119)`: `errorMessage = undefined` under `exactOptionalPropertyTypes`. Harmless at runtime.
+  - `payments.service.ts(76)`: compares `registration.paymentStatus === "paid"`, but the enum is `pending | rejected | not_required | verified`. So the "already paid" check can never fire. Decide in Step 12 (payments) what it should check.
+  - `segments.service.ts(512)`: `SubSegment.create(data)` type mismatch on `feeMode`. Harmless at runtime; Step 10 reworks SubSegment.
+- `applications.service.ts` `getAllApplicationsFromDB` calls `.populate("reviewedBy", ...)` but `reviewedBy` is a plain string without `ref`. Not changed (no behaviour change allowed); Step 8 replaces this list.
+- `asf-client/src/pages/Apply.jsx` (old generic apply page) is not routed and still calls the old `POST /api/applications`. Left for Step 6, which replaces it and retires that endpoint.
+- `check:step0` prints a few Mongoose "buffering timed out" and "unexpected" stack traces on purpose (no database exists in that script). Look for the final line "All 11 checks passed."
+- Not tested here (no database, no Firebase project in the build environment): real MongoDB writes (creating a Class 3 profile and an Application end to end), real Google sign-in, real token verification. Schema-level validation of both was checked offline.
+
+**What a human must test (after S1 to S3 are done and both apps are deployed)**
+1. Sign in with Google, create a profile with **Class 3** (client already offers Class 1 to 12). It should save.
+2. Open `https://<backend>/api/referral-codes/validate/abc` in a browser: you should get JSON (e.g. `{"success":true,...}`), not an HTML 404 page.
+3. Existing participant flow still works: sign in, profile, dashboard, register for an event.
+4. Browser console no longer prints the signed-in user object.
+
+**What the next step needs to know (Step 1)**
+- Use `AppError(message, status, code)` with codes such as `PORTAL_NOT_OPEN` / `PORTAL_CLOSED`; the error handler already forwards `code`.
+- Use `validate(z.strictObject({...}))` for new endpoints.
+- `verifyAdmin` still checks `User.role === "admin"` (unchanged). Step 1 replaces it with the `admin_users` allow-list.
+- Put new scripts in `asf-backend/scripts/` (tracked now). Run TypeScript scripts with `tsx`, as `check:step0` does.
+- `app.ts` must keep `app.use(errorHandler)` as the LAST `app.use`. Add new routers above it.
+- `env.ts` throws at import if `MONGODB_URI` or any `FIREBASE_*` var is missing; for offline scripts see how `scripts/step0-check.ts` sets throw-away values in memory.
+
+### Step 1: Admin identity, settings, portal control, audit (API) | status: DONE (backend only)
+
+**Files added** (all under `asf-backend/`)
+- `src/models/adminUser.model.ts` (collection `admin_users`: email unique, role super|editor|viewer, createdBy)
+- `src/models/settings.model.ts` (collection `settings`, ONE document, key `main`; portals, fest, contact, socials, crdr.photoRequired, selection targets; also stores `certificate`, `generalFee`, `media` blocks for Steps 9 and 14, not exposed yet)
+- `src/models/auditLog.model.ts` (collection `audit_logs`, indexes on `at` and `entityType`+`at`)
+- `src/utils/portalState.ts` (pure `getPortalState(portal, now)` and `computePortalChange(current, action, now)`)
+- `src/utils/audit.ts` (`audit(actorEmail, action, entityType, entityId, before, after)`; a failed log write is only logged to the console, it never fails the admin's change)
+- `src/middlewares/requirePortalOpen.ts`
+- `src/modules/admin/` : `adminAccess.ts` (bootstrap + role lookup), `admin.route.ts`, `admin.controller.ts`, `admin.validation.ts`
+- `src/modules/settings/` : `settings.service.ts`, `settings.validation.ts`, `public.route.ts`
+- `src/modules/me/me.route.ts`
+- `scripts/step1-check.ts` (offline, 24 checks), `scripts/set-portal.ts` (CLI to open/close/schedule a portal, see below)
+
+**Files changed**
+- `src/middlewares/verifyAdmin.ts`: now the `admin_users` allow-list; also accepts old `User.role === "admin"` as super (transition, removed in Step 15). Adds `requireRole(...roles)` (super always passes) and `createVerifyAdmin(resolver)` (for tests).
+- `src/app.ts`: mounts `/api/portals`, `/api/settings`, `/api/me`, `/api/admin` (above the error handler, which is still last).
+- `src/modules/users/users.route.ts`: `POST /api/users` now has `requirePortalOpen("participant")` after `verifyToken`.
+- `src/modules/registrations/registrations.route.ts`: `POST /api/registrations` same gate.
+- `src/config/env.ts`: `admin_bootstrap_emails` from `ADMIN_BOOTSTRAP_EMAILS`.
+- `.env.example`, `package.json` (scripts `check:step1`, `portal`).
+
+**New env vars (names only)**: `ADMIN_BOOTSTRAP_EMAILS` (comma separated Google emails of the first super admins; add it in Vercel, backend project).
+
+**New endpoints** (all JSON `{ success, message?, data? }`)
+- Public: `GET /api/portals` -> `data: { serverTime, portals: { crdr, club, participant } }`, each `{ state: coming_soon|open|closed, opensAt, closesAt, message }`. Header `s-maxage=30, stale-while-revalidate=30`.
+- Public: `GET /api/settings/public` -> v2 keys `registrationOpensAt`, `registrationClosesAt`, `registrationOpenGlobally` (= participant state is not `closed`), `festStartAt`, `festEndAt`, plus `title, venue, datesText, contact, socials`. Header exactly as the plan (`s-maxage=60, stale-while-revalidate=300`). The existing client hook `useFestSettings` already reads these keys.
+- Auth: `GET /api/me/portals` -> `{ participant: boolean, crdr: null, club: null, admin: role|null }` (crdr/club stay null until Steps 6 and 7).
+- Admin (every `/api/admin/*` route is behind `verifyToken` + `verifyAdmin` at router level, including unknown paths):
+  - `GET /api/admin/me` (any admin) -> `{ email, role, legacy }`
+  - `GET/POST /api/admin/admins`, `PATCH/DELETE /api/admin/admins/:id` [super]. Body `{ email, role }` / `{ role }`. Refuses removing yourself and removing or demoting the last super admin.
+  - `GET /api/admin/settings` (any admin), `PATCH /api/admin/settings` [super]. Patchable: `fest.{startAt,endAt,venue,datesText}`, `contact.{email,phone,whatsapp}`, `socials.{facebook,instagram,youtube,linkedin,website}`, `crdr.photoRequired`, `selection.{crdr,club}`. The festival `title` is deliberately NOT editable (plan: exact title everywhere). Start must be before end.
+  - `PATCH /api/admin/portals/:key` [super], `key` = `crdr|club|participant`. Body is one of (dates are ISO 8601 WITH offset, e.g. `2027-02-01T10:00:00+06:00`; `message` is optional on every action, max 200 chars):
+    - `{ action: "open", closesAt?: ISO|null }` omitted = keep a future end / clear a past one; `null` = no end date
+    - `{ action: "close" }`
+    - `{ action: "extend", closesAt: ISO }` later than now; while open it must also be later than the current end; a closed portal is reopened; refused (409 `PORTAL_ACTION_INVALID`) while still "soon" or open with no end date
+    - `{ action: "schedule", opensAt: ISO, closesAt?: ISO|null }` opensAt in the future; status stays `coming_soon`
+    - `{ action: "reset", confirm: true }` back to soon, dates cleared (message kept)
+    - `{ action: "message", message: string|null }`
+  - `GET /api/admin/audit?page&limit&entityType&actorEmail` [super, editor]. Lists are `data: { items, page, limit, total }` (limit max 100). Use this shape for every later list.
+- Gate errors: `403 { code: "PORTAL_NOT_OPEN" }` (still soon) or `403 { code: "PORTAL_CLOSED" }`. Admin errors: `ADMIN_REQUIRED`, `ADMIN_READ_ONLY`, `ADMIN_FORBIDDEN`, `LAST_SUPER_ADMIN`, `CANNOT_REMOVE_SELF`, `ADMIN_EXISTS`, `INVALID_DATE`, `PORTAL_ACTION_INVALID`.
+
+**Scripts or migrations to run**
+- No migration. The settings document is created automatically on the first request that needs it (all three portals `coming_soon`, festival 18 Mar 2027 00:00 to 20 Mar 2027 23:59:59 +06:00).
+- `npm run check:step1` (offline). `npm run portal -- participant open` etc. (needs the backend env in `.env` or your shell, never prints it; see the header of `scripts/set-portal.ts`).
+
+**Decisions or deviations**
+1. **Role rules also apply to the OLD admin routes.** `verifyAdmin` itself now makes `viewer` read-only (GET/HEAD only) and stops `editor` from calling DELETE, because old routes (registrations status, segments, payments, submissions...) use `verifyAdmin` alone and would otherwise let a viewer change data. Later steps: do not use DELETE for editor-allowed actions (use PATCH/POST for soft delete); hard delete is super only.
+2. **Settings PATCH is super only; settings GET is any admin; audit GET is super and editor.** The plan only fixed "super only" for portals. Change in `admin.route.ts` if wrong.
+3. **No in-process cache** for the portal gate. Each gated request reads the settings document once (cheap, by unique key) so a Close now takes effect immediately on the server. Public GET endpoints use HTTP cache headers only.
+4. **Bootstrap**: `ADMIN_BOOTSTRAP_EMAILS` are upserted as super with `$setOnInsert` on the first admin check of each server instance (never changes an existing role). Consequence: removing a bootstrap admin on screen while the email is still in the env variable brings them back on the next cold start. Remove the email from the env variable too.
+5. **`schedule` on an open or closed portal** puts it back to `coming_soon` (the plan says status stays coming_soon). The admin UI confirm dialog must say that the public sees "soon" again.
+6. **Handlers are plain async functions** (no try/catch): Express 5 forwards thrown errors to the central error handler.
+7. Old `/api/applications` router calls `verifyToken` for everything and was left untouched (Step 6 retires it).
+
+**Known issues**
+- Same 3 pre-existing `npm run typecheck` errors as Step 0 (no new ones). Both `npm run build` pass; `check:step0` (11) and `check:step1` (24) pass.
+- `check:step1` prints one "Something went wrong Error: db down" line on purpose (tests that the gate fails closed).
+- NOT tested here (no MongoDB, no Firebase project): real reads/writes of settings, admin_users, audit_logs; real token verification; the bootstrap upsert; the unique-index race on first settings creation. Only schemas, state logic, middleware order and role rules were tested offline.
+
+**IMPORTANT BEFORE DEPLOYING STEP 1**
+- All three portals start as "soon", so as soon as this backend is live, **new participant sign-ups (profile creation) and new event registrations are refused (403 PORTAL_NOT_OPEN)** until the participant portal is opened. Existing users can still log in and see their dashboard. The admin panel UI arrives in Step 2, so until then open it with: `cd asf-backend && npm run portal -- participant open` (run on your computer with the backend env set), or by `PATCH /api/admin/portals/participant` with an admin token.
+- Set `ADMIN_BOOTSTRAP_EMAILS` in Vercel before using any `/api/admin` route.
+
+**What a human must test** (after Step S1 to S3 and a deploy)
+1. With `ADMIN_BOOTSTRAP_EMAILS` set to your Google email: signed in, `GET /api/admin/me` returns `role: "super"`; a different Google account gets 403 `ADMIN_REQUIRED`.
+2. All portals soon: creating a profile and registering for an event answer 403 `PORTAL_NOT_OPEN`. After `participant open`: both work again.
+3. `GET /api/portals` shows the three states; after a change it follows within about a minute.
+4. Schedule a portal 2 minutes ahead: it flips to `open` by itself (no deploy, no script). Close it: submissions answer `PORTAL_CLOSED`. Extend it: it reopens.
+5. Every change appears in `GET /api/admin/audit` with who, before and after.
+6. Add an `editor` and a `viewer` via `POST /api/admin/admins`; the viewer cannot PATCH anything, the editor cannot DELETE or open/close a portal.
+
+**What the next step needs to know**
+- Step 2 (admin UI) calls exactly the endpoints above. `GET /api/admin/settings` returns portal views with `state` (effective, computed on the server) and `serverTime`; the UI should show `state`, not recompute it. Send dates as ISO with offset; show them in Asia/Dhaka.
+- Step 3 (mail) and later: use `audit()` for admin changes, `requireRole(...)` for role checks, `requirePortalOpen("crdr" | "club")` for the application endpoints in Steps 6 and 7, `res.locals.adminRole` for the current role.
+- `GET /api/me/portals` must be extended in Steps 6 and 7 to fill `crdr` and `club` (`{ status, code, type }`).
+- The client was not changed in this step.
+
+### Notes for later steps
+- (Step 1) Step 15: remove the `User.role === "admin"` fallback in `adminAccess.ts` and the Settings blocks nobody uses.
+- (Step 1) Step 5: `usePortals()` should read `GET /api/portals` (`data.portals`, plus `data.serverTime` to correct a wrong device clock for countdowns).
+- (Step 1) Step 9: `GET /api/referral-codes/validate/:code` and the old referral routes still use the plain `verifyAdmin`; add `requireRole` where needed.
+
+### Step 2: Admin panel shell, Portals and Settings screens | status: DONE (frontend), build and live test pending
+Added from the Step 2 branch (it was built without Step 1): asf-client/src/admin/**, src/styles/admin.css, public/robots.txt, scripts/, App.jsx, package.json, vercel.json. New env vars and endpoints: none.
+Checked against the real Step 1 API and fixed: Reset now sends confirm:true; contact "address" (rejected by the API) replaced by whatsapp; dates text limit 80 and phone limit 30. This replaces the old "Assumed API contract".
+Open: portal cards should be checked to show the server's effective `state`; Settings has no website, photoRequired or selection target fields.
+
+### Step 3: Mailer, templates, email queue and log | status: PARTIAL (3a to 3c written, 3d NOT done, builds NOT run)
+Added: asf-backend/src/mail/*, models/emailTemplate.model.ts, modules/internal/internal.route.ts, scripts/step3-check.ts (passed), .github/workflows/email-sweep.yml. Changed: app.ts (merged with Step 1), emailLog.model.ts, package.json, .env.example.
+Env vars: MAIL_PROVIDER, MAIL_FROM, MAIL_FROM_NAME, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, RESEND_API_KEY, APP_URL (unused), CRON_SECRET; GitHub secrets EMAIL_SWEEP_URL, CRON_SECRET.
+Endpoint: POST /api/internal/email-sweep. No migrations.
+Decisions: recipient field stays recipientEmail; message/emailType optional; templates seeded on first use; approval keys _cr/_dr/_club; retry delays 5, 10, 20, 40 minutes.
+Known issues: new packages not installed, package-lock not updated, type check and delivery untested. No email is hooked to any event.
+Next (3d, now unblocked): email log screen with filters and retry (attempts 0, status pending, nextAttemptAt now), template editor with preview, variable chips and "send test to me", sidebar "Communication" link. Use requireRole and audit(); sanitise edited bodyHtml on the server.
+
+### Step 3d: Email admin screens | status: CODE WRITTEN, builds NOT run (Step 3 not verified)
+Added: asf-backend/src/modules/admin/adminEmail.controller.ts, asf-client/src/admin/pages/Emails.jsx. Changed: admin.route.ts, mail/templates.ts, navItems.js, AdminApp.jsx.
+Endpoints (super and editor): GET /api/admin/emails; POST /api/admin/emails/retry-failed and /:id/retry; GET /api/admin/email-templates; PATCH /:key; POST /:key/preview and /:key/test.
+New env vars and migrations: none.
+Decisions: templates are edited as plain text and the server builds the HTML; test sends limited to 10 per admin per hour; test uses the saved template; the composer stays in Step 12.
+Known issues: npm install fails here (no network), so no build or type check; screens and delivery untested; template filter needs the exact key; screen styling is basic.
+Next: run both builds and fix errors before Step 4.
+
+### Step 4: Shared building blocks | status: PARTIAL (geography, validators, uploads, counters done; form kit NOT done; builds NOT run)
+Added: hostinger/{asf-upload.php, asf-config.example.php, README.txt}; backend utils/{bdGeo,validators,uploadRules}.ts, models/counter.model.ts, modules/uploads/uploads.route.ts, scripts/step4-check.ts; client data/bdGeo.js, lib/{validators,upload}.js.
+Changed: app.ts, package.json (check:step4), .env.example, client lib/api.js (request is now exported).
+Env vars: ASF_UPLOAD_SECRET, ASF_UPLOAD_ENDPOINT_URL, ASF_UPLOAD_BASE_URL. Endpoint: POST /api/uploads/ticket -> { endpoint, ticket }. No migrations.
+Decisions: the API returns the upload address, so the client needs no new env var; isStorageUrl is server-only; 20 tickets per account per hour; non-JPEG images are sent as WebP; photo/logo tickets need that portal open.
+Known issues: step4-check passed; PHP never executed (no PHP here); no type check or build (no packages, no network), also still pending from Step 3; a ticket can be reused until it expires (10 min); submission_file needs sign-in only (Step 12c should check the registration).
+Left: item 4, the form kit in asf-client/src/components/form/ (Field, TextField, SelectField, TextArea with counter, RadioField, CheckField, ImageField, FormSteps, ErrorSummary, SuccessCard) and its temporary demo route, removed afterwards.
+Next: run both builds, then finish the form kit before Step 6. Step 6 uses nextCode(), isStorageUrl(), normalizeBdPhone(), uploadImage().
+
+### Deployment fixes (live debugging, 9 December 2026) | status: DONE, live
+Changed (backend): emailLogs.service.ts, payments.service.ts, segments.service.ts (Vercel type errors; payment status "paid" corrected to "verified"); app.ts (every /api request awaits dbConnect), config/db.ts (serverSelectionTimeoutMS 8000), server.ts ("./app.js"; no process.exit on Vercel); package.json (firebase-admin pinned to 13.10.0).
+DO NOT upgrade firebase-admin to 14: it crashed on Vercel with ERR_REQUIRE_ESM (jwks-rsa / jose).
+Verified by the user: backend answers, Google sign-in works, /admin opens as super admin.
+Not yet tested: profile creation (participant portal still "soon"), email delivery, uploads.
+Missing from the GitHub repo (add from the Step 4 zip): hostinger/ (3 files), .github/workflows/email-sweep.yml, asf-backend/.env.example, both .gitignore files, this HANDOFF.md.
+To delete: asf-client/src/pages/Register.jsx, pages/Notifications.jsx, lib/registrations.js, asf-client/dist.
+Next: finish Step 4 item 4 (form kit), then Step 5. (Done below.)
+
+### Step 4 (completion): form kit + housekeeping | status: DONE (builds pass, browser-tested with a mocked API)
+Added (client): `src/components/form/` {Field, TextField, SelectField, TextArea (char or word counter), RadioField (chips), CheckField, ImageField, FormSteps + StepActions, ErrorSummary, SuccessCard, index.js}, `src/styles/form.css`, `src/lib/formErrors.js` (fieldId, errorsFromApi, countWords).
+Changed: `lib/api.js` (errors now carry `err.code` and `err.errors`; new `publicRequest`, `getPortals`, `getMyPortals`), `lib/upload.js` (exports `UPLOAD_LIMIT_MB`).
+Housekeeping: restored root + client + backend `.gitignore` (.env, dist, anchored /scripts), recreated `asf-backend/.env.example` (names only), deleted `Register.jsx`, `Notifications.jsx`, `lib/registrations.js`, `dist`. The temporary demo route was removed.
+How to use the kit (Step 6/7): `import { TextField, ... } from '../components/form/index.js'`. Controls call `onChange(value)`. Use `<form noValidate>`, validate per step, keep `errors = { fieldName: message }`, render `<ErrorSummary errors focusKey />` and bump `focusKey` after a failed Next/Submit. Server field errors: `setErrors(errorsFromApi(err))` (field `name` must equal the API path). `ImageField` uploads at once and gives the Hostinger URL; pass `onBusyChange` to disable Submit. Required = visible *, never the browser's `required`.
+Known: Hostinger files (`hostinger/`) and `.github/workflows/email-sweep.yml` were NOT in the zip received this time; they are not recreated here (the user's tested copies are the source of truth). Add them back to the repo if missing.
+
+### Step 5: Navbar menus, home registration section, login chooser, portal routes | status: DONE
+Added (client): `lib/portals.js` (pure helpers: state display rule, copy, dashboard list), `lib/usePortals.js` (one shared GET /api/portals, refresh every ~45 s while used, server-clock offset, re-render at the next opening/closing time, safe "unknown" fallback), `components/portal/{StatusTag,PortalGate,PortalCards (+PortalLinks),PortalRoute}.jsx`, `components/nav/NavMenu.jsx`, `pages/join/{JoinCrDr,JoinClub}.jsx` (TEMPORARY), `pages/portal/{LoginPortal,PortalDashboard}.jsx` (PortalDashboard is a PLACEHOLDER), `styles/portals.css`, `public/img/portals/{cr-dr,club-partner,participant}.jpg` (+README), `scripts/check-portals.mjs` (`npm run check:portals`).
+Changed: `App.jsx` (6 new routes), `Navbar.jsx`, `Home.jsx` (cards right after the hero, hero button = "Register now" scrolling to #join, compact links under the orbit), `Footer.jsx` (3 portal links), `Signup.jsx` (PortalGate), `HowToJoin.jsx`, `data/site.js` (FAQ), `lib/AuthContext.jsx` (adds `memberships`, `membershipsLoading`, `membershipsError`, `refreshMemberships`; `loading`/profile logic unchanged), `GoogleButton.jsx` (`redirectTo`, default /dashboard).
+Backend: no change (GET /api/portals and GET /api/me/portals from Step 1 are used as they are). New env vars: none. New endpoints: none.
+Behaviour: Sign up / Login are menus (3 items, Soon/Open/Closed tags, keyboard, Escape, outside click, route change, inline groups in the mobile hamburger). Signed in: one role = plain Dashboard button to that dashboard (none known = /dashboard as before), several = Dashboard menu. `/login/cr-dr` and `/login/club-partner` go to the portal dashboard; `PortalRoute` never sends anyone to /setup and shows "No CR & DR application found" + Apply button. `/signup` shows the gate card while the participant portal is soon/closed.
+Decisions: (1) the page shows the server's state but applies the same date rule to the dates it has, so a scheduled opening shows without reload; the server still decides every submission. (2) Unknown (API down) = neutral cards with working links. (3) Placeholder pictures are generated artwork, not photos: the club must replace them (same file names). (4) Times on cards are Asia/Dhaka.
+Notes for later steps: Step 6/7 replace `JoinCrDr`/`JoinClub` (keep `PortalGate` around the form, `id="apply"`) and fill `PortalDashboard`; `GET /api/me/portals` must return `crdr`/`club` as `{status, code, type}` (the placeholder reads `status`). `ProfileSetup` does not check the participant portal: someone with no profile who logs in while it is "soon" fills the form and then gets 403 PORTAL_NOT_OPEN. Consider a PortalGate there (Step 10).
+Known issues: `npm run check:step0` and `check:step1` now fail offline ("500 !== 401") because the live fix "every /api request awaits dbConnect" runs before auth; backend untouched in this step. Step 3, 3d and 4 checks pass.
+Tested here (headless Chrome, mocked API and Firebase stubs): cards in all states, menus (keyboard, touch, 360 px, no horizontal scroll), gates incl. countdown and clock skew, fallback, signed-in role cases, redirects, form kit (errors, focus, upload progress, 44 px targets). NOT tested: real Google sign-in, real API, 768 px layout by eye.
+What a human must test: sign in as a Google account with no profile and open /login/cr-dr (must show "No CR & DR application found", not /setup); open and close each portal in /admin and watch the home cards and menu tags change within about a minute; existing participant sign-up, profile and dashboard still work when the participant portal is open.
+
+### Step 6: CR & DR application | status: DONE (6a, 6b, 6c, 6d all coded; builds pass; NOT tested against a real database or real Google sign-in)
+
+**Files added (backend, `asf-backend/`)**: `src/modules/applications/{crdr.validation.ts, crdr.service.ts, crdr.route.ts}`, `src/utils/rateLimit.ts` (`limitPerAccount(name, max, windowMinutes)`, Mongo-backed, works on serverless), `scripts/step6-check.ts` (`npm run check:step6`, 24 schema checks).
+**Files changed (backend)**: `src/models/application.model.ts` (rewritten, see below), `applications.route.ts`, `applications.controller.ts`, `applications.service.ts`, `applications.interface.ts` (old create code removed), `src/modules/me/me.route.ts`, `package.json`.
+**Files added (client, `asf-client/src/`)**: `data/crdrContent.js` (Appendix A text, verbatim), `lib/crdrForm.js` (constants, validation, payload, sessionStorage draft; checked by `npm run check:crdr`, 15 checks), `components/crdr/{CrdrApply, CrdrForm, ApplicationCard, StickyApply, PageTitle}.jsx`, `components/crdr/scrollToApply.js`, `styles/crdr.css`, `scripts/check-crdr.mjs`.
+**Files changed (client)**: `pages/join/JoinCrDr.jsx` (full landing page), `pages/portal/PortalDashboard.jsx` (CR/DR application card; club is still a placeholder), `lib/api.js` (`submitCrdrApplication`, `getMyCrdrApplication`; removed `createApplication` and `getMyApplications`), `package.json` (`check:crdr`).
+**Files deleted**: `asf-client/src/pages/Apply.jsx` (old unrouted generic apply page).
+
+**New env vars**: none. **Migrations**: none (new indexes are created by Mongoose on first start; see known issues).
+
+**New endpoints**
+- `POST /api/applications/crdr` (verifyToken, requirePortalOpen("crdr"), 5 tries per account per hour, zod body). 201 -> `data: { applicationCode, name, position, institution, status: "pending" }`. Errors: 403 `PORTAL_NOT_OPEN` / `PORTAL_CLOSED`, 409 `ALREADY_APPLIED`, 400 `VALIDATION_FAILED` with `errors: [{path, message}]` (path = field name), 429 `RATE_LIMITED`.
+- `GET /api/applications/crdr/mine` (verifyToken, works in every portal state) -> `data: {...} | null`. Returns code, position, name, email, institution, division, district, status, photoUrl, submittedAt. Never returns notes, score or reason.
+- `POST /api/applications` now answers `410 GONE` (plan D9). The old `GET /api/applications/me`, admin list and `PATCH /:id/status` still exist until Step 8.
+- `GET /api/me/portals` now fills `crdr: { status, code, type }` (`code` = the APPLICATION ID such as CR-26-00001, not the promo code). `club` is still null (Step 7).
+
+**Request body (flat, strict: unknown fields are rejected)**: `position` cr|dr, `fullName`, `phone` (stored as 01XXXXXXXXX), `whatsapp|null`, `facebookUrl`, `photoUrl|null` (must pass `isStorageUrl(..., "crdr_photo")`; required unless `settings.crdr.photoRequired` is false), `institutionName`, `institutionType` School|College|University, `classLevel`, `group`, `district`, `hasVolunteered` (bool), `experienceDescription|null`, `hasEventExperience` (bool), `reachBand` (`below_50|50_100|100_200|200_500|500_plus`), `promotionPlan` 30-1500, `motivation` 20-1500, four `consent*` = true. DR only: `division` (7 divisions, never Dhaka), `drParticipationPlan` 20-1500. CR must send neither. A CR district must be in Dhaka Division; a DR district must belong to the chosen division.
+
+**Data model (Application)**: now has `portal` (crdr|club), `applicationCode` (unique), statuses `pending|shortlisted|waitlisted|approved|rejected`, top-level `division, district, institutionName, reachBand, photoUrl, logoUrl, clubEmail` (for filters), `profile` (everything else the person typed: phone, whatsapp, facebookUrl, institutionType, classLevel, group, hasVolunteered, experienceDescription, hasEventExperience, promotionPlan, motivation, drParticipationPlan), `consents` (four true flags + `acceptedAt`), `review { score, notes, reason, reviewedBy, reviewerEmail, reviewedAt, history[] }` (first history row = pending), `recognition {...}`. Indexes: unique (firebaseUid, portal), unique (email, portal) (both partial: only rows that have `portal`), unique `applicationCode`, partial unique `clubEmail` for the club portal, plus review filters. The old flat `reviewedBy/reviewerEmail/reviewedAt` fields were kept only because the old status route still writes them.
+
+**What happens on submit**: settings read (photo rule) -> duplicate check -> `nextCode("CR"|"DR")` -> save (a unique-index race also answers 409) -> in-app Notification (`type: "application"`) -> `enqueueEmail("crdr_submitted")` to the applicant. A notification or email failure is only logged, it never fails a saved application.
+
+**Client behaviour**: `/join/cr-dr` follows Appendix A in order: hero, CR/DR cards, distinction, five numbered benefits plus the performance box, duties in three separate groups (Common / DR only / CR only), eligibility columns, final CTA, then `#apply`. The form area (`CrdrApply`) checks in this order: already applied (summary + timeline, any portal state) -> `PortalGate` Soon/Closed card -> Google sign-in button (`redirectTo="/join/cr-dr#apply"`, never creates a participant profile) -> stepper form. Position is chosen first (changing it clears division/district/DR answer), then 4 steps: Personal, Academic, Experience and motivation, Commitment. Per-step validation, ErrorSummary with links, live word counter (100-150 recommended, soft), photo picker (10 MB chosen, shrunk by `lib/upload.js`), draft in sessionStorage (never the photo), double-submit guard, Submit disabled while the photo uploads, server field errors shown beside the fields (jumps to the right step). Confirmation = `SuccessCard` exactly as plan 5.3. Sticky bar is mobile only (<= 760 px), appears after the hero leaves the screen, hides while `#apply`, `#crdr-cta` or the footer is visible, and is hidden when the portal is closed. `/cr-dr/dashboard` shows the application card with the status timeline.
+
+**Decisions or deviations**
+1. `classLevel`: School must be `Class 1`..`Class 12`; College and University accept free text up to 40 characters (the plan says "Class 1 to 12, or University year/level (text)"; degree colleges need text).
+2. `reachBand` is stored as a key (see above), labels live in the client (`REACH_OPTIONS`). Step 8 filters use the keys.
+3. `motivation` and `drParticipationPlan` have a 20 character minimum and 1500 maximum (the plan only gives the hard limit); the word range 100-150 is a soft guide.
+4. Hero label "RECRUITMENT OPEN | NDSC 2026" is shown as the club wrote it even when the portal is still Soon; the gate card below explains the real state.
+5. Hero visual = the NDSC logo plus a grid of the eight divisions (Dhaka marked CR in red, the seven others marked DR in amber). The amber (#f7cf74) is the same one the "Soon" tag already uses. No stock imagery was added.
+6. Institution name is free text with suggestions from `GET /api/institutions?search=` (a datalist); it does NOT create institution rows.
+7. `photoUrl` and `profile.*` are plain values from the zod-parsed body, so the stored data is exactly what the schema allows.
+
+**Known issues / not tested**
+- Never run against a real MongoDB, Firebase or the Hostinger PHP: real submit, 409 on a second application, index creation, email delivery and the photo upload need a human test (list below). Offline only: zod schema (24 checks), form logic (15), builds, typecheck (0 errors), SSR render of the form and card, headless Chrome render of `/join/cr-dr` at 360 and 1280 px with a mocked `/api/portals` (no horizontal scroll, 2 role cards, 5 benefits, 3 duty groups, sign-in button). The signed-in form was NOT driven in a browser.
+- `check:step0` and `check:step1` still fail offline ("500 !== 401") because of the live "await dbConnect for every /api request" fix (unchanged since Step 5).
+- If an `applications` collection with old rows exists in the live database, the new unique `applicationCode` index cannot be built when old rows lack the field. Old creates always failed (defect 1), so it should be empty; if index creation errors in the Vercel logs, delete the old documents.
+- The hero heading is size-tuned with the real Big Shoulders font in mind; with the fallback font a very narrow window may break "REPRESENTATIVE" onto two lines.
+
+**What a human must test (portal crdr OPEN, Google account with no participant profile)**
+1. Open `/join/cr-dr`, sign in from the form area: you stay on the page, no `/setup` redirect. Submit a CR from a Dhaka district with a photo (try a 8-10 MB phone photo): confirmation shows CR-26-00001, and `email_logs` has a `crdr_submitted` row.
+2. Submit a DR from Sylhet: DR-26-00001. A DR can not pick Dhaka in the dropdown; forcing `division: "Dhaka"` with curl answers 400.
+3. Reload the page: the form is replaced by your application card; a second POST answers 409 `ALREADY_APPLIED`.
+4. Set the portal to soon/closed in /admin: no form, direct POST answers 403 `PORTAL_NOT_OPEN` / `PORTAL_CLOSED`; the applicant still sees their card and dashboard.
+5. `/login/cr-dr` -> `/cr-dr/dashboard` shows the card. `GET /api/me/portals` has `crdr: {status:"pending", code:"CR-26-00001", type:"cr"}`.
+6. Check the page at 360, 768 and 1280 px, keyboard only, and the sticky mobile bar.
+
+**What the next step needs to know**
+- Step 7 (club): copy the pattern in `crdr.{validation,service,route}.ts`; mount it in `applications.route.ts` next to `/crdr`; extend `me.route.ts` for `club` (same query with `portal: "club"`); reuse `CrdrApply` (already-applied -> gate -> sign-in -> form) and `ApplicationCard` (it says "Campus/Divisional Representative"; make the heading a prop) and fill the club branch of `PortalDashboard.jsx`. `ImageField purpose="club_logo"` already works.
+- Step 8 (review): new data lives in `profile`, `review`, `consents`; `review.history[0]` is the initial pending row. The old `updateApplicationStatusIntoDB` and `getAllApplicationsFromDB` (it still calls `.populate("reviewedBy")` on a plain string) must be replaced. `referralCode.service` still uses `referralType = applicationType` (`cr|dr|club_partner`); Step 9 adds `kind` (crdr|club).
+- `limitPerAccount` is ready for other endpoints (Step 15 wants it on promo validation, profile creation and email endpoints).
+
+### Step 7: Club Partner application | status: DONE (7a, 7b, 7c all coded; both builds pass; NOT tested against a real database, real Google sign-in or the Hostinger PHP)
+
+Note on the request: the prompt said "Step 7 (CR & DR application) ... sub-steps 6a to 6d". Step 6 was already DONE, and the plan's Step 7 is the Club Partner application (7a to 7c), so Step 7 as written in the plan was built. Nothing of Step 6 was redone.
+
+**Files added (backend, `asf-backend/`)**: `src/modules/applications/{club.validation.ts, club.service.ts, club.route.ts}`, `scripts/step7-check.ts` (`npm run check:step7`, 36 schema checks).
+**Files changed (backend)**: `src/modules/applications/applications.route.ts` (mounts `/club`), `src/modules/me/me.route.ts` (`club` filled), `src/models/application.model.ts` (new top-level `clubName`), `package.json` (script `check:step7`).
+**Files added (client, `asf-client/src/`)**: `data/clubContent.js` (Appendix B verbatim + hero, how it works, CTA, consent, done text), `lib/clubForm.js` (constants, validation, payload, sessionStorage draft; `npm run check:club`, 16 checks), `components/club/{ClubApply, ClubForm, ClubCard}.jsx`, `styles/club.css`, `scripts/check-club.mjs`.
+**Files changed (client)**: `pages/join/JoinClub.jsx` (full landing page, replaces the temporary one), `pages/portal/PortalDashboard.jsx` (club branch now shows the club application card; also shows "No application found" instead of an endless "Loading" when there is none), `components/crdr/StickyApply.jsx` (new props `heroId`, `ctaId`, `portal`; defaults keep the CR/DR page unchanged), `lib/api.js` (`submitClubApplication`, `getMyClubApplication`), `package.json` (`check:club`).
+
+**New env vars**: none. **Migrations**: none (the new `clubName` field needs no index).
+
+**New endpoints**
+- `POST /api/applications/club` (verifyToken, `requirePortalOpen("club")`, 5 tries per account per hour, strict zod body). 201 -> `data: { applicationCode, clubName, institution, representative, status: "pending" }`. Errors: 403 `PORTAL_NOT_OPEN` / `PORTAL_CLOSED`, 409 `ALREADY_APPLIED` (same Google account or email already has a club application), 400 `VALIDATION_FAILED` with `errors: [{path, message}]` (a repeated club email answers 400 with path `clubEmail` and the message "This club email is already used by another application"), 429 `RATE_LIMITED`.
+- `GET /api/applications/club/mine` (verifyToken, works in every portal state) -> `data: {...} | null` with applicationCode, clubName, institution, clubCategory, categoryOther, location, clubEmail, representative, designation, repEmail, logoUrl, status, submittedAt, recognition (only when approved). Never returns notes, score, reason, phone or the promotion answers.
+- `GET /api/me/portals` now returns `club: { status, code, type: "club_partner" }` (`code` = the APPLICATION ID such as CP-26-00001, not the promo code).
+
+**Request body (flat, strict: unknown fields are rejected)**: `clubName` 2-100, `instituteName` 2-120, `clubCategory` (the 7 options), `categoryOther` (required when category is Other, must be null/empty otherwise, max 60), `logoUrl` (must pass `isStorageUrl(..., "club_logo")`, required), `facebookPageUrl` (facebook host check), `clubEmail` (valid email, lowercased, unique for the club portal), `location` 2-120, `websiteUrl|null` (http/https), `repName` 2-80, `repDesignation` 2-60, `repEmail` (valid email), `repPhone` (stored as 01XXXXXXXXX), `participantsCount` (integer 1-10000, a NUMBER), `promotionPlan` 30-1500, `offlineBooth` (bool), `socialPostsCount` (integer 0-100), `establishedYear|null` (1900-2026), `memberCount|null` (0-100000), `previousExperience|null` (max 1000), `consentAccurate` (= true).
+
+**Data model (Application, club rows)**: `portal: "club"`, `applicationType: "club_partner"`, `applicationCode` CP-26-00001, `name` = the REPRESENTATIVE's name (the model's required `name`), `email` = the Google account email, `clubName`, `institutionName` = institute, `logoUrl`, `clubEmail`, `profile { repName, repDesignation, repEmail, repPhone, clubCategory, categoryOther, facebookPageUrl, location, websiteUrl, participantsCount, promotionPlan, offlineBooth, socialPostsCount, establishedYear, memberCount, previousExperience }`, `consents { consentAccurate: true, acceptedAt }`, `review.history[0]` = pending. `division`, `district` and `reachBand` are NOT set for clubs (Step 8 filters on them must allow null for the club list).
+
+**What happens on submit**: duplicate check (Google account/email) -> club email check -> `nextCode("CP")` -> save (a unique-index race also answers 409 / the clubEmail field error) -> in-app Notification to the applying Google account -> `enqueueEmail("club_submitted")` to the club's official email with the representative's email in `cc` (no cc when both are the same). Notification or email failures are only logged.
+
+**Client behaviour**: `/join/club-partner`: hero, "Why partner with NDSC" with the club's text exactly (heading, festival line, intro, "Confirmed Benefits" as five numbered cards, "Performance-Based Recognition & Rewards" box with its three bullets and note, then the closing sentence), "How it works" (4 steps), final CTA, then `#apply`. The form area (`ClubApply`) checks, in order: already applied (card + dashboard button, any portal state) -> `PortalGate` Soon/Closed -> Google sign-in (`redirectTo="/join/club-partner#apply"`, never a participant profile) -> stepper form with sections A (club), B (representative), C (participation and promotion, with the confirmation checkbox). Per-step validation, ErrorSummary, conditional "Please specify" for Other, logo upload with preview (2 MB chosen, no SVG), representative email prefilled from the Google email but editable, draft in sessionStorage (never the logo), double-submit guard, Submit disabled while the logo uploads, server field errors beside fields with a jump to the right step. Confirmation = `SuccessCard` (ID, club, institute, representative, status Pending Review). `/club/dashboard` shows the club card with the status timeline.
+
+**Decisions or deviations**
+1. `name` on a club application is the representative's name (keeps the model's required `name`; Step 8 should show `clubName` as the main label for the club list and search both).
+2. The Google account that applies owns the dashboard (plan 6.2); the representative's email can differ and is only used for cc.
+3. Section C numbers must be whole numbers; the form sends numbers, the API refuses strings.
+4. "Why partner with NDSC" shows only the club's own benefits text (Appendix B). No eligibility rules were invented. The hero side panel lists four of the confirmed benefits as a short summary (same words as the benefit titles).
+5. Club email uniqueness is one-time: a rejected club cannot reuse the email (same rule as no re-apply, D5).
+6. `StickyApply` got props instead of a copy; the CR/DR page passes nothing and behaves as before.
+7. Institute name suggestions use `GET /api/institutions?search=` as in CR/DR; free text still allowed.
+
+**Known issues / not tested**
+- Never run against a real MongoDB, Firebase or the Hostinger PHP: real submit, 409s, index behaviour, email delivery and the logo upload need a human test (list below). Offline only: zod schema (36 checks), form logic (16), existing check:crdr (15), check:step6, check:portals pass; both `npm run build` pass; backend `npm run typecheck` has 0 errors; the form and card were rendered on the server (SSR) without errors.
+- The whole `JoinClub` page was NOT rendered in a browser here (the page's `usePortals` hook cannot render in the SSR smoke test, and no headless browser run was done this time). The layout reuses the `crdr.css` classes that Step 6 tested at 360 and 1280 px, plus a small `club.css`. Check it at 360, 768 and 1280 px by eye.
+- `check:step0` and `check:step1` still fail offline ("500 !== 401") because of the live "await dbConnect for every /api request" fix (unchanged).
+- If an old `applications` collection has documents without `applicationCode` the unique index may fail to build (see Step 6 note).
+
+**What a human must test (portal club OPEN, Google account with no participant profile)**
+1. Open `/join/club-partner`: the benefits text matches the club's wording; sign in from the form area and stay on the page (no `/setup`).
+2. Fill all three sections (try "Other" without text: blocked; try an SVG logo: blocked; upload a PNG). Submit: confirmation shows CP-26-00001, and `email_logs` has a `club_submitted` row with the club email as recipient and the representative in cc.
+3. Reload: the form is replaced by the club card. A second POST answers 409 `ALREADY_APPLIED`. Another Google account using the same club email is refused with the field error on Club email.
+4. Set the club portal to soon/closed in /admin: no form, direct POST answers 403 `PORTAL_NOT_OPEN` / `PORTAL_CLOSED`; the applicant still sees the card and the dashboard.
+5. `/login/club-partner` -> `/club/dashboard` shows the card. `GET /api/me/portals` has `club: {status:"pending", code:"CP-26-00001", type:"club_partner"}`.
+6. Check the page at 360, 768 and 1280 px, keyboard only, and the sticky mobile bar (it uses the club CTA and hides over the form and footer).
+
+**What the next step needs to know (Step 8: admin review)**
+- Both portals now write to the same `applications` collection; filter by `portal` ("crdr" | "club"). Club rows have `clubName`, `clubEmail`, `logoUrl`, `profile.participantsCount`, `profile.offlineBooth`, `profile.socialPostsCount`, no `division`/`district`/`reachBand`. The review list for clubs (plan 9.3) shows offline booth and the club's participants number instead of reach band.
+- Approval emails for clubs: send `application_approved_club` to `clubEmail` with `profile.repEmail` in cc (when different). Template vars used by that template: `name`, `clubName`, `applicationCode`, `promoCode`, `dashboardUrl`. The `club_submitted` template was queued with `name` = club name.
+- The old `getAllApplicationsFromDB` (populates `reviewedBy` on a plain string) and `updateApplicationStatusIntoDB` must still be replaced in Step 8 (unchanged from the Step 6 note). `referralCode.service` still uses `referralType = applicationType` (`cr|dr|club_partner`); Step 9 adds `kind` (crdr|club).
+- `ClubCard` / `ApplicationCard` are status-only; Step 9c adds the promo code, credits and certificate to both dashboards (`PortalDashboard.jsx`).
+
+### Step 8: Admin review of applications | status: PARTIAL. BACKEND 8a-8d DONE and tested on a real MongoDB; ALL ADMIN SCREENS (client) NOT BUILT
+
+**What is DONE (backend, `asf-backend/`)**
+- 8a API: `GET /api/admin/applications` (filters: portal*, status, position, division, district, institutionType, reachBand, hasExperience yes|no, offlineBooth yes|no, scoreMin, scoreMax, unscored yes, q; sort submittedAt|reach|score|name; dir; page; limit max 50 default 50), `GET /api/admin/applications/stats?portal=` (total, byStatus, byType, byDivision with per-status counts, target from settings.selection, approved, overTarget, testCount).
+- 8b API: `GET /api/admin/applications/:id` (all fields, profile, consents, review history, recognition, promoCode, `duplicates[]` with reasons: same phone / Facebook / institution+position, or club+institute), `PATCH /api/admin/applications/:id/review` body `{status?, reason?, score? (1-5|null), notes?, sendEmail?}` (reject needs reason >= 3 chars).
+- 8c: approve creates ONE promo code per application (kind crdr|club), is idempotent (6 parallel approves = 1 code, 1 change), queues `application_approved_cr|dr|club` (club: to clubEmail, cc repEmail), in-app notification, audit entry. Reject/waitlist queue email unless `sendEmail:false`. Leaving "approved" deactivates the code (not deleted); re-approve reactivates the SAME code. Shortlist/pending send no email. Approve always emails (sendEmail is ignored for approve).
+- 8d: `POST /api/admin/applications/bulk-status` body `{portal, status, ids[] XOR filter{}, reason?, sendEmail?, dryRun?, confirmCount}`. Use `dryRun:true` first: returns `{total, willChange, alreadyInStatus, emails}` for the confirm dialog; the real call must send `confirmCount = willChange` (else 409 `COUNT_MISMATCH`). Max 200 per call (`BULK_TOO_LARGE`). Repeating it changes nothing and sends no second email. `GET /api/admin/applications/export.csv?<same filters>` (editor/super only, max 5000 rows, UTF-8 BOM, formula-injection safe, audit entry). Roles: list/stats/detail any admin; review, bulk, export editor+super.
+- Test data: `isTestData` flag on Application. Test rows NEVER queue email and appear with `isTestData:true` in list/detail (UI must show a TEST badge).
+
+**Files added**: `src/modules/applications/{review.validation.ts, review.service.ts, promoCode.ts}`, `src/modules/admin/adminApplications.controller.ts`, `scripts/{seed-test-applications.ts, fix-referral-indexes.ts, step8-check.ts}`.
+**Files changed**: `src/modules/admin/admin.route.ts` (6 routes, fixed paths before `/:id`), `src/models/application.model.ts` (`isTestData`, 2 indexes), `src/models/referralCode.model.ts` (`kind`; unique index is now `(userEmail, kind)` instead of `userEmail` alone, so one Google account can hold a crdr code and a club code), `src/mail/queue.ts` (`enqueueEmail` option `immediate:false`, used by bulk, then one `processQueue(60)`), `package.json` (scripts `check:step8`, `seed:test`, `fix:referral-indexes`).
+**New env vars**: none (`APP_URL` from Step 3 is now USED for the dashboard link in approval emails; set it in Vercel to the client address, else the first `CLIENT_URL` is used).
+
+**Scripts to run (human)**
+1. `cd asf-backend && npm run fix:referral-indexes` ONCE (drops the old `userEmail_1` unique index on `referral_codes` if it exists, builds the new ones). Without it, a Google account that is both CR/DR and club will get error `CODE_EXISTS` on the second approval.
+2. `npm run seed:test -- --yes` adds 60 CR/DR + 12 club fake applications ("[TEST]" names, `@seed.test` emails, codes `TEST-CR-00001`). `npm run seed:test -- --clear` removes ALL test rows, their promo codes and notifications. Needs backend env (.env or shell); prints only the DB name.
+
+**Tested here** (real MongoDB 8 in the build sandbox, `npm run check:step8` with `STEP8_MONGO_URI=mongodb://127.0.0.1:PORT`, it refuses mongodb+srv): 115 checks pass: seed script, validation, every filter, sort (reach band order), pagination, stats, duplicates, approve/idempotency/parallel approve, code deactivate/reactivate, one-code-per-kind, email rows (template, recipient, cc, no duplicates on repeat), bulk dry run/mismatch/repeat/12 real emails, CSV, route order, `--clear`. `npm run typecheck` 0 errors, `npm run build` passes (backend). Client was NOT changed (no client build needed yet).
+**NOT tested**: real Firebase token + `verifyAdmin` roles on these routes (HTTP level), real email delivery, anything in a browser.
+
+**What is LEFT (give to the next Claude account: "Continue Step 8 from the client screens")**
+Client only, under `asf-client/src/admin/`; reuse DataTable, Drawer, FilterBar, ConfirmDialog, StatusBadge (already has pending/shortlisted/waitlisted/approved/rejected), Toast, `useAdminApi` (`api.get/post/patch`), `normalizePage`, `useAdmin()` (`canEdit`), `fmtDhakaDateTime`.
+1. `pages/Applications.jsx` used for both portals (props `portal="crdr"|"club"`), routes `/admin/applications/crdr` and `/admin/applications/club` in `AdminApp.jsx`, and set `to:` for "CR & DR applications" / "Club applications" in `layout/navItems.js`.
+   - Columns (plan 9.3): thumbnail (`thumb`, neutral placeholder when null or image fails), code, name (club: `clubName` main, rep name second), position, institution, division/district, reach (club: `participantsCount` + `offlineBooth`), experience yes/no, score, status, submitted time, TEST badge when `isTestData`.
+   - Filters from the list above (server-side), search box (debounce), sort, 50 per page, row selection, summary strip from `/stats` (counts per status and per division), "Approved: X of target" with soft warning when `overTarget`, per-division approved counts. Selection target is stored in `settings.selection.{crdr,club}` (Settings screen has no field for it yet: add it, PATCH `/api/admin/settings` `selection`, super only).
+2. Detail drawer (wide): every field from `/applications/:id` (reach label keys: below_50, 50_100, 100_200, 200_500, 500_plus), large photo/logo with placeholder, Facebook link `target="_blank" rel="noopener noreferrer"`, WhatsApp link `https://wa.me/88<number>`, duplicate warnings, notes box, score 1-5, status history, promo code (when approved), Previous/Next through the CURRENT filtered list (load the adjacent page at the page edge). Actions: Shortlist, Approve, Waitlist, Reject (reason dialog), Back to Pending; each button says whether an email will be sent (approve: yes; reject/waitlist: switch, default on; shortlist/pending: no; test rows: never). Hide actions when `!admin.canEdit`.
+3. Bulk bar on selected rows AND "all matching the filter": call `bulk-status` with `dryRun:true`, show the exact counts (willChange, alreadyInStatus, emails) in a ConfirmDialog, then call again with `confirmCount`. Handle 409 `COUNT_MISMATCH` (re-run the dry run) and `BULK_TOO_LARGE`. Show `failed[]` if any.
+4. Export CSV button (editor/super): fetch with the token (`adminRequest` returns JSON, so add a small blob download helper that sends the Authorization header) and save the file.
+5. Dashboard: replace the "Step 8" placeholder text with application counts per status (`/stats` for both portals).
+6. Check at 360 px, keyboard only. Run `npm run build` in asf-client.
+
+**Known issues / notes for later steps**
+- The old routes `GET /api/applications` (admin list, populates a plain string) and `PATCH /api/applications/:applicationId/status` still exist. They bypass the new review rules (no code kind, no email). Do NOT use them; remove in Step 15 (or now, once the new screens exist).
+- Step 9: the validate endpoint and `createReferralCodeIntoDB` still use `referralType`; use the new `kind` (`crdr|club`) on `referral_codes`. `recomputeCredit` should key by code. Promo codes are created by `ensurePromoCode()` in `modules/applications/promoCode.ts`.
+- "Experience yes/no" filter = volunteered before OR took part in/organised events. Duplicate check compares Facebook links as stored (exact match), phone as stored (01XXXXXXXXX).
+- Rejection reason is internal and is never put in the email or returned to the applicant by this step.
+- Bulk is capped at 200 per call; approving 100 sends mail through the queue (`processQueue(60)` once, the 10-minute sweeper sends the rest).
+
+**What a human must test BEFORE starting Step 9** (backend is deployed, no screens yet; use a tool such as the browser console with your admin token, or wait for the screens)
+1. Run `npm run fix:referral-indexes` once, then `npm run seed:test -- --yes`.
+2. Non-admin account: `GET /api/admin/applications?portal=crdr` must answer 403. A `viewer` admin: GET works, PATCH/POST answer 403 (`ADMIN_READ_ONLY`). Editor: PATCH works, export works.
+3. With the screens built: approve one TEST application: a promo code appears, NO email is sent, the audit log shows it. Approve a REAL application you submitted yourself with your own Google account: exactly ONE `application_approved_*` row in the email log, mail arrives (check spam), the dashboard link opens. Click approve again: no second email, same code.
+4. Bulk: select 20 pending, dry run numbers match, confirm; repeat: nothing changes.
+5. Reject needs a reason; the rejection email does not show the reason.
+6. Remove test data with `npm run seed:test -- --clear` before real applications open.
+
+### Step 8 (continued): client screens | status: PARTIAL (main screens written, `npm run build` NOT run)
+**Done**: routes `/admin/applications/crdr` and `/club` + sidebar links; list with filters, search, sort, pagination, thumbnails, status/division summary, target warning; review drawer (all fields, photo, duplicates, score, notes, history, Previous/Next, decisions, reject reason); bulk (dry run, confirm count, selected or all matching, max 200); CSV export.
+**Files**: added `admin/lib/applicationsLogic.js`, `admin/pages/applications/{Applications,ApplicationReview,parts}.jsx`; changed `AdminApp.jsx`, `layout/navItems.js`, `lib/adminApi.js`, `styles/admin.css`. No backend change, no new env vars or endpoints.
+**Left to do**
+1. `npm run build` in asf-client and asf-backend, fix any error (this session had no network, so packages could not be installed).
+2. Editing the selection target (super, PATCH `/api/admin/settings` `selection`).
+3. Dashboard: application counts per status from `/api/admin/applications/stats`.
+4. Check at 360 px and keyboard only; search has no debounce (one request per keystroke); add `scripts/check-applications-ui.mjs` if wanted.
+**Human test**: the "BEFORE starting Step 9" list above, using the new screens. Do not start Step 9 until the build passes.
+
+### Step 8 (client screens, completion) | status: DONE in code. `npm run build` could NOT be run here (no network, `npm install` failed), so a human must run both builds
+**Done in this session**
+1. Selection target editor: Settings screen has a new "Selection targets" card (CR & DR, Club Partner; whole number 0-10000, 0 = no target; super only). It PATCHes `/api/admin/settings` with `selection: { crdr, club }` (the API already accepted it). Review screens already show "Approved: X of target" and the soft warning.
+2. Dashboard: "Applications" table with counts per status, total and approved/target for CR & DR and Clubs (from `/api/admin/applications/stats`, one error does not hide the other). Shows a note when test data is counted.
+3. Search box in both application screens waits 400 ms after the last key (one request per pause, not per letter).
+**Files changed (client only)**: `admin/lib/adminSettings.js` (selection read/patch), `admin/pages/Settings.jsx`, `admin/pages/Dashboard.jsx`, `admin/pages/applications/Applications.jsx`, `admin/ui/Fields.jsx` (TextField now passes `min`, `max`, `inputMode`). No backend change, no new env vars, no new endpoints.
+**Checked here (offline)**: esbuild compiles every file under `src/admin`; a full esbuild bundle from `AdminApp.jsx` resolves every import and named export with no error; the settings helpers were run in Node (selection read and patch correct). NOT run: `vite build`, anything in a browser, 360 px and keyboard checks, real API.
+**What a human must do (in this order)**
+1. `cd asf-client && npm install && npm run build`, then `cd ../asf-backend && npm run build`. Fix any error and tell the next account.
+2. `npm run fix:referral-indexes` once, then `npm run seed:test -- --yes` in asf-backend.
+3. Open /admin: Settings, set the CR & DR target (e.g. 100), save; the Dashboard and the review screen show "of 100".
+4. Run the 6-point "BEFORE starting Step 9" list in the Step 8 backend entry above using the screens (viewer is read-only, bulk dry run matches, repeat changes nothing, reject needs a reason and the mail never shows it, approve a real application: exactly one email).
+5. Check the review screens at 360 px and with keyboard only (open a row with Enter, Previous/Next, Escape closes the drawer, Tab order in the bulk dialog).
+6. `npm run seed:test -- --clear` before real applications open.
+**Left (small, optional)**: `scripts/check-applications-ui.mjs` for `applicationsLogic.js`; per-division minimum selection is not built (Q2 asks if one exists); old routes `GET /api/applications` and `PATCH /api/applications/:id/status` still exist, remove in Step 15.
+**Next**: after the human tests above pass, do Step 9 ("Promoter dashboards, two promo codes, credits, certificates"). Do not start Step 9 while the builds fail.
+
+### Step 8 (verification session, 10 December 2026) | status: BLOCKED, NOTHING VERIFIED YET, no code changed
+**Goal of this session**: run `vite build` (client), `npm run build` and `npm run typecheck` (backend), then browser checks at 360 px, keyboard-only, and the real API.
+**What happened**
+- The sandbox has NO network (bash network setting is disabled: `registry.npmjs.org` does not resolve). `npm install` in asf-client created only empty folders, so `vite build` cannot run. Backend packages are not installed either.
+- Therefore NOT done: `vite build`, backend build/typecheck, `npm run check:step8`, any browser test (Playwright is present globally but the app cannot be served without vite), 360 px, keyboard-only, real API.
+- No source file was changed in this session. The only change is this entry. The zip is identical to ASF26-step8-complete.zip apart from HANDOFF.md.
+**What a human must do to unblock the next session**: in Claude settings turn on network access for the code sandbox and allow `registry.npmjs.org` (and `cdn.jsdelivr.net` / `playwright.azureedge.net` only if browser binaries are missing). Then say "Continue Step 8 verification".
+**Plan for the next session (in this order)**
+1. `cd asf-client && npm ci && npm run build`; `cd ../asf-backend && npm ci && npm run typecheck && npm run build`. Fix errors.
+2. Start a local MongoDB (as in `check:step8`), run `npm run check:step8`, seed with `npm run seed:test -- --yes`.
+3. Serve the client (`vite preview`), mock or stub Firebase auth for /admin, then with Playwright check /admin/applications/crdr and /club at 360 px (no horizontal scroll, buttons >= 44 px), keyboard only (Enter opens a row, Previous/Next, Escape closes the drawer, Tab order in the bulk dialog), and the bulk dry run / confirm flow.
+4. Real API with a real Firebase admin token cannot be done by the AI: the human runs the 6-point list in "Step 8 (client screens, completion)".
+**SESSION-LIMIT RULE (from the club)**: before a session limit ends, the account MUST deliver a new zip and write in HANDOFF.md what was done and what is left. Do this in every session.
+
+### Step 8 (final verification and merge session, 10 December 2026) | status: DONE in code; builds + browser checks PASS; real MongoDB / Firebase / email NOT tested by this account
+**Base**: this zip is the other account's Step 8 (`ASF26-step8-verify-pending`), chosen over a parallel version because it already had the Dashboard counts, the Settings "Selection targets" card, test rows that never queue email, and the bulk `immediate:false` email path.
+**Changed in this session**
+1. Retired old routes: `GET /api/applications`, `GET /api/applications/me` and `PATCH /api/applications/:applicationId/status` now answer `410 GONE` (`POST /api/applications` already did). This also closes a leak: the old `/me` could return private score and notes. Deleted dead files `applications.controller.ts`, `applications.service.ts`, `applications.interface.ts`. `/crdr` and `/club` routers are unchanged. (The earlier "remove in Step 15" item is therefore done.)
+2. `styles/admin.css`: table row checkboxes 24 px with margin (44 px tap area), sort header buttons min-height 44 px.
+No new env vars, no new endpoints, no migrations beyond those already listed.
+**Verified here**
+- Backend: `npx tsc --noEmit` 0 errors, `npm run build` OK. Client: `npm run build` OK (AdminApp chunk about 66 kB).
+- Browser (headless Chromium, Firebase stubbed, API mocked): `/admin/applications/crdr` at 360 px and 1280 px: no horizontal scroll (list and drawer), Enter on a name opens the drawer, Next/Previous work, Escape closes it, bulk dialog: dry run request then confirm with `confirmCount`, Tab stays inside the dialog.
+- Not verifiable here: `check:step8` (115 checks) needs a real MongoDB with TTL indexes; the sandbox only had FerretDB, which rejects `expireAfterSeconds`. So the "tested on real MongoDB 8" claim of the earlier account is NOT re-checked by this session.
+**Known issues / caveats**
+- Approval email is queued by the request that wins the status change. A crash between the change and the queue write could lose that one email (rare). Check the Emails screen after the first real approvals.
+- Bulk is capped at 200 per request (Vercel time limit); for more, run it again.
+- Viewer role can read applicants' personal data (read-only by design). The `/club` screen was not driven in the browser, only `/crdr` (same component).
+- Optional leftovers: `scripts/check-applications-ui.mjs`; per-division minimum selection (Q2 in the plan).
+**What a human must do (in this order)**
+1. `cd asf-backend && npm run fix:referral-indexes` once. Then `npm run check:step8` with `STEP8_MONGO_URI` pointing at a throw-away MongoDB.
+2. `npm run seed:test -- --yes`; open /admin/applications/crdr and /club with a real admin login.
+3. Viewer is read-only; editor can change; approve one real application: exactly one email, promo code created; repeat changes nothing; bulk dry run counts match; reject reason is never emailed.
+4. Settings: set selection target, see "of N" on Dashboard and review screens.
+5. `npm run seed:test -- --clear` before real applications open.
+**Next**: Step 9 only after the list above passes.
+**SESSION-LIMIT RULE kept**: final zip delivered with this entry.
+
+### Step 9: Promoter dashboards, two promo codes, credits, certificates | status: PARTIAL (CHECKPOINT 1). BACKEND 9a-9d DONE and tested on a real MongoDB 8 (111 checks); CLIENT NOT YET DONE
+(If this is the last entry, the next account says: "Continue Step 9 from the client screens". Section "LEFT" below is the exact list.)
+
+**DONE (backend, `asf-backend/`)**
+- 9a codes on the participant side. `User.referredBy = { crdr, club }` (upper-case, null when empty). `POST /api/users` accepts optional `crdrCode` and `clubCode`; new `PATCH /api/users/me/promo-codes` body `{ crdrCode?, clubCode? }` (both fields are replaced together). Server rules: format `ASF-XXXXXXXX`; the code must exist and be active (keeping an unchanged code is always allowed); kind must match the field (error code `PROMO_WRONG_FIELD`, message "This is a Club Partner code. Enter it in the Club Partner promo code field." / "This is a CR/DR code. Enter it in the CR/DR promo code field."); own code refused (`PROMO_OWN_CODE`: the code of the Google account that applied, and for a club also the representative's contact email and the club email); unknown/bad format `PROMO_INVALID`; changing after the first registration `PROMO_LOCKED` (409). Locked = the person has ANY registration as leader or team member (cancelling the last one unlocks again). `GET /api/users/me` now also returns `promoLocked: boolean`.
+- `GET /api/referral-codes/validate/:code` now returns `data: { valid, kind }` ONLY (`kind` = `crdr` | `club`), per-IP rate limit 30 per 10 minutes (`limitPerIp` in `utils/rateLimit.ts`, Mongo-backed), `Cache-Control: no-store`. The old `isValid`/`referralType` keys are gone (the client EventForm still reads them: fix in the client part).
+- `Registration` has `referralCodeCrdr` and `referralCodeClub` (copied from the leader's profile at creation, for audit) plus indexes on both, `(subSegment, registrationStatus)` and `email`.
+- 9b credits: `modules/promoters/credits.service.ts` -> `recomputeCredit(email)` (up to two records per participant, one per kind, independent), `recomputeCreditsSafe(emails[])` (logs and swallows errors), `recomputeAllCredits()`, `resolvePromoCodes`, `hasAnyRegistration`, `countsForCode`. It is called after registration create (leader and teammates), admin confirm/reject, and cancel. A credit exists only while the participant has at least one CONFIRMED registration (leader or member). `ReferralRecord` now has `kind`, `status` (counted|void), `voidReason`, `voidedBy`, `voidedAt`; unique index `(referralCodeId, participantEmail)`. System void leaves `voidedBy` empty (comes back by itself on re-confirmation); an ADMIN void sets `voidedBy` and recompute never restores it (only the admin "restore" does). Script: `npm run recompute:credits` (safe to repeat).
+- 9c promoter API (`/api/promoters`, signed in): `GET /me` -> `{ crdr: block|null, club: block|null }`, block = `{ portal, applicationCode, type, status, name, promo: {code,isActive,kind,shareLink,signedUp,credited}|null, recognition: {certificateIssued,tshirt,shoutout,note}|null, certificateAvailable }` (promo and recognition only when status is approved; `shareLink` = `<APP_URL>/signup?code=ASF-...`); `GET /me/credits?portal=crdr|club&page=` -> `{ items:[{name,institution,studentClass,date}], total, page, limit }` (never email or phone); `GET /me/certificate.pdf?portal=` (403 `CERT_NOT_ISSUED` before the admin flag; 20 per hour per account).
+- 9d admin API (all under `/api/admin`, viewer read-only, editor+super can change/export): `GET /promoters?kind&division&q&minCredits&certificate&sort=credited|signedUp|name|code&page&limit` (rows + `totals`), `GET /promoters/export.csv`, `GET /promoters/:applicationId/credits` (all records incl. void, with participant email, admin only), `PATCH /promoters/:applicationId/recognition` body `{certificateIssued?, tshirt?, shoutout?, note?, sendEmail?}`, `POST /promoters/bulk-recognition` body `{ ids[] XOR filter{kind,division,minCredits,certificate}, ...same fields, dryRun? }` (max 300; repeat changes nothing), `POST /credits/:id/void` body `{reason}` (>= 3 chars), `POST /credits/:id/restore`, `GET /certificate/preview.pdf?name=` (draws a sample name to tune positions). Recognition: the `certificate_ready` email is sent ONCE per promoter (claimed with a conditional update, test rows never get email); an in-app notification is created.
+- Certificate (`modules/promoters/certificate.ts`, pdf-lib): template must be a JPG or a PDF in the `admin_content` folder (pdf-lib cannot embed WebP; `PATCH /api/admin/settings` refuses other URLs). Settings `certificate = { templateUrl, nameX, nameY, fontSize, color, idX, idY }`: nameX/nameY/idX/idY are PERCENT of the page (nameX centre from left, nameY baseline from top, default 50 / 55; ID default 50 / 95), fontSize is points on an 842 pt wide page and scales with the page (default 32), color `#rrggbb`. ID text = `Certificate ID: NDSC-ASF26-<applicationCode>`. The certificate shows the CR/DR name or the CLUB name. Fonts: standard Helvetica Bold only, so a name with no Latin letters (for example only Bangla) is refused with `CERT_NAME_UNSUPPORTED`; Bangla would need an embedded font file (fontkit), not done.
+- Retired: `POST /api/referral-codes` (410 GONE; codes are created only by approval, Step 8) and the whole `/api/referral-records` router (410; it leaked participant emails to promoters).
+- `GET/PATCH /api/admin/settings` now include the `certificate` block.
+
+**Files added**: `src/modules/promoters/{credits.service,promoters.service,promoters.controller,promoters.route,promoters.validation,certificate}.ts`, `scripts/{step9-check,recompute-credits}.ts`. **Changed**: models `user`, `registration`, `referralRecord`, `application` (`recognition.certificateNotifiedAt`), `settings` (certificate defaults + idX/idY); `users.{service,controller,route,interface}`, `registrations.service`, `referralCode.{service,controller,route,interface}`, `referralRecords.route`, `admin.route`, `settings.{service,validation}`, `utils/rateLimit.ts`, `app.ts`, `package.json` (pdf-lib, scripts `check:step9`, `recompute:credits`). Deleted: `referralRecord.{controller,service}.ts`, `referralRecords.interface.ts`.
+**New env vars**: none. **New dependency**: pdf-lib. **Migrations**: none (indexes build on start). The old `userEmail_1` index issue from Step 8 still needs `npm run fix:referral-indexes` once.
+**Tested**: `npm run check:step9` (111 checks, real MongoDB 8.3 started from conda-forge in the sandbox): validate output, profile creation with codes (wrong field, own code, own club rep email, bad format, switched-off), edit until first registration then lock/unlock, registration copies both codes, free event credit, one record per code, cancel one of two, cancel last, paid pending/confirm/reject/re-confirm, team member credited to their own code, 8 parallel recomputes = 1 record, admin void/restore + audit, privacy of the promoter list (no "@"), list/filters/CSV, recognition idempotent and one email, 5 parallel issues = 1 email, club email to clubEmail with rep in cc, real PDF built from a template and the name and ID found in its text, unsupported name, settings validation, recompute-all. `npx tsc --noEmit` 0 errors.
+**NOT tested**: real Firebase token on the new routes, real email delivery, the real Hostinger template URL.
+
+**LEFT (client, `asf-client/`) in this order**
+1. `lib/api.js`: add `updatePromoCodes(body)` (PATCH /api/users/me/promo-codes), `getMyPromoter()`, `getMyCredits(portal,page)`, a blob download helper `downloadMyCertificate(portal)` (fetch with the Authorization header, save as file); remove `getMyPromoCodes`/`getMyReferralRecords`. `validatePromoCode` now answers `data.valid` and `data.kind`.
+2. Participant: `ProfileSetup.jsx` two fields (CR/DR promo code, Club Partner promo code), prefilled from `?code=` (capture `?code=` on `/signup` and any page into sessionStorage `ndsc26.promo`; after sign-in validate it and put it in the field that matches `kind`). Dashboard: delete the "Promoter" tab and `components/PromoterPanel.jsx`; add a small "Promo codes" card (edit until `promoLocked`, then read-only). `EventForm.jsx`: remove the old single promo input (and `referralCode` in the request); show a note when the profile has codes.
+3. `/cr-dr/dashboard` and `/club/dashboard` (`pages/portal/PortalDashboard.jsx`): code with Copy and share link, signed-up and credited numbers, credited participants list (name, institution, class, date), recognition status, certificate Download button (only when `certificateAvailable`), announcements.
+4. Admin screens: "Promoters" page (sidebar item) with leaderboard filters (kind, division, search, min credits), CSV export, per-row drawer with credits and Void/Restore (reason dialog), recognition toggles singly and in bulk (dry run first); Settings: certificate card (upload JPG/PDF with purpose `admin_content`, nameX/nameY/fontSize/color/idX/idY, "Preview PDF" button using `/api/admin/certificate/preview.pdf`). Images for the template must be converted to JPG in the browser before upload (`lib/upload.js` currently turns PNG into WebP: add an option `format: 'jpeg'`).
+5. `npm run build` in asf-client and asf-backend, 360 px check, update this entry to DONE.
+
+### Step 10: Participant upgrade, profile and registration rules | status: PARTIAL (CHECKPOINT 1). BACKEND 10a-10c DONE and tested on a real MongoDB 8 (51 checks + Step 9's 111 still pass); CLIENT (10d) NOT YET DONE
+(If this is the last Step 10 entry, the next account says: "Continue Step 10 from the client part (10d)". The list "LEFT" below is exact.)
+
+**IMPORTANT, base of this step**: this zip is `ASF26-step9-checkpoint1`. **Step 9's client part is still NOT done** (see the Step 9 entry, "LEFT (client)"). Step 10 was started on top of it as the club asked. Step 9 client and Step 10 client both touch `pages/ProfileSetup.jsx`, `pages/Dashboard.jsx`, `components/EventForm.jsx` and `lib/api.js`. If another account is finishing Step 9 client in parallel, MERGE by hand (do not overwrite one zip with the other). The Step 10 backend does not need Step 9 client.
+
+**DONE (backend, `asf-backend/`)**
+- 10a Profile. `User` gets `division`, `district`, `whatsapp`, `facebookUrl` (all optional in the schema, so old profiles still load). `POST /api/users` now validates its body with zod (`z.strictObject`, unknown fields rejected; accepts name, phone, studentClass, institution, gender, bloodGroup, address, division, district, whatsapp?, facebookUrl?, profilePicture?, crdrCode?, clubCode?). NEW profiles must send `division` + `district` (district must belong to the division, Appendix C, `utils/bdGeo.ts`). Phone is now a Bangladesh mobile, stored as `01XXXXXXXXX` (+880 / 88 accepted, `normalizeBdPhone`); WhatsApp optional, same format; Facebook optional, must be a facebook.com / fb.com link. Error code `VALIDATION_FAILED` with a plain message.
+- NEW `PATCH /api/users/me/profile` (signed in, NOT portal-gated) body `{ division, district, whatsapp?, facebookUrl?, phone? }` for existing users to complete / edit those fields (empty whatsapp/facebook removes them). Name, class, institution and gender are not editable here. Returns the same shape as `GET /api/users/me`.
+- `GET /api/users/me` adds `profileIncomplete: boolean` (true when division or district is missing) for the gentle prompt.
+- 10b Event structure. `SubSegment` gets the Appendix E structural fields: `slug` (unique when set, partial index), `segment` (ref), `kind` (event|group), `groupName` (fixes defect 5), `registrationMode` (web|invite|onspot), `mode` (online|onsite), `teamScope` (institution|none), `categories[{key,label,range,classes[]}]`, `prizeType`, `prizeAmounts{first,second,third}`, `prizePlaces`, `podiums`, `feeExempt`, `isVisible`, `deletedAt`, `submissionKind` (file|link|none), `rounds[{key,label,mode,requiresSubmission,eligibility}]`. All have defaults; `segmentName` stays. The existing admin routes `POST/PATCH /api/segments/sub-segments...` now also accept these fields (`modules/segments/structuralFields.ts`, strict checks); the real admin screen is Step 11.
+- Backfill script `npm run backfill:events` (DRY RUN by default, prints a diff) and `npm run backfill:events -- --apply`. Reads `asf-client/src/data/events.js`, matches sub-segments BY NAME (normalised; also "Name: sub", the Fr. Timm track names and the old names Structifex / Solid Forge), sets slug, segment ref, team rules (max-N events get teamMin 1), fee, feeMode, sameGender, mode, registrationMode, categories, applicabilityTags (union of the category classes; empty = no limit), prizes, podiums, submissionKind (Appendix D proposal; Volumetria set to `file` until Q13), rounds (Hunt the Hidden preliminary+final, Project Expo Online Divisional Round). Hides Columna Altis / Aerovolare / Hydro-Thrust (isVisible+isActive false). Prints MISSING (in events.js, no sub-segment) and UNMATCHED (in DB, not in events.js). Idempotent (tested: second run = 0 changes). Logic lives in `scripts/lib/eventStructurePlan.ts` (pure, 35 sub-segments: 31 pages, Fr. Timm = 5 tracks).
+- 10c Registration rules (`registrations.service.ts`, `utils/eventRules.ts`): soft-deleted event = 404; `kind: group` refused (`EVENT_IS_GROUP`); `registrationMode` invite refused (`EVENT_INVITE_ONLY`), onspot refused (`EVENT_ONSPOT_ONLY`); class check now `CLASS_NOT_ELIGIBLE` and uses `eligibleClasses()` = applicabilityTags, else the union of category classes, else no limit (same check for teammates); uniqueness stays per sub-segment, so Fr. Timm is per track; team events may have teamMin 1 (a team of one; `resolveTeamRules` now allows teamMin >= 1, teamMax >= 2); `teamScope: none` skips the same-institution rule (default institution); `feeCharged` stored on every new registration (Hunt the Hidden team of 2 = 200); `groupName` copied onto the registration. Portal gate and both promo codes were already there (Steps 1 and 9).
+- `GET /api/segments` (public) now hides `isVisible: false` and soft-deleted events; `registrationOpen` is false for invite / on-spot / group events. `GET /api/registrations/me` populates `groupName feeMode slug mode submissionKind` too.
+
+**Files added**: `src/modules/segments/structuralFields.ts`, `scripts/lib/eventStructurePlan.ts`, `scripts/backfill-event-structure.ts`, `scripts/step10-check.ts`. **Changed**: models `user`, `subSegment`, `registration`; `utils/eventRules.ts`; `modules/users/{users.service,users.controller,users.route,users.interface}.ts`; `modules/registrations/registrations.service.ts`; `modules/segments/segments.service.ts`; `scripts/step9-check.ts` (profiles now send division/district); `package.json` (scripts `backfill:events`, `check:step10`).
+**New env vars**: none. **New dependency**: none.
+**Scripts to run (human, in order)**: 1) deploy backend; 2) `cd asf-backend && npm run backfill:events` against the real DB, read the output, fix names it reports as UNMATCHED/MISSING in the admin panel if needed; 3) `npm run backfill:events -- --apply`. Until this runs, old sub-segments have no categories/tags, so class limits are only those already typed by the admin.
+**Tested**: `npx tsc --noEmit` 0 errors, `npm run build` OK. `npm run check:step10` part 1 offline 25 checks; with `STEP10_MONGO_URI=mongodb://127.0.0.1:27017` part 2 on a real MongoDB 8 (conda-forge) 26 checks: Class 3 profile, phone normalising, wrong district/phone/Facebook refused, division required, old profile incomplete then completed, Class 11 refused for General Science by the service, Class 3 registers General Science, Physics does not block Chemistry, invite/on-spot/group/soft-deleted refused, Old School Quiz open to "Other", Hunt the Hidden size/gender/institution rules and feeCharged 200, team of one for max-2 events, hidden events not public, admin can set teamMin 1, duplicate slug refused. `npm run check:step9` still 111/111.
+**Known issues**: `npm run check:step0` already fails on the received zip (its Application fixture predates Steps 6-8; NOT caused by Step 10). Fix or delete it in Step 15. Mongoose prints a harmless deprecation warning for `new: true` in `updateSubSegmentIntoDB`.
+
+**LEFT (client, `asf-client/`, sub-step 10d) in this order**
+1. `lib/api.js`: add `updateMyProfile(body)` -> `PATCH /api/users/me/profile`.
+2. `pages/ProfileSetup.jsx`: Division + dependent District dropdowns (`data/bdGeo.js`), WhatsApp (optional, "same as phone" checkbox), Facebook profile (optional), phone hint "01XXXXXXXXX" with client normalising (`lib/validators.js`), send `division`, `district`, `whatsapp`, `facebookUrl`. Show server field errors. (The two promo code fields are Step 9 client work.)
+3. Dashboard: gentle "Complete your profile" card when `profile.profileIncomplete` (inline division/district/WhatsApp/Facebook form calling `updateMyProfile`, then `refreshProfile()`); Fr. Timm tracks grouped (Dashboard already groups by `groupName`, which the API now returns: check it shows); fee line uses `feeCharged` when present.
+4. Event form/cards: hide the Register button for `registrationMode` invite/onspot (cards already rely on `registrationOpen`); client eligibility helper in `components/EventCard.jsx` should also fall back to category classes; show server `CLASS_NOT_ELIGIBLE` message as is; allow a team of one when `teamMin` is 1.
+5. `npm run build` in both apps, 360 px check, update this entry to DONE.
+
+### Step 10 (client, sub-step 10d) | status: DONE in code (CHECKPOINT 2). `npm run build` in asf-client PASSES. Backend untouched in this session. NOT tested in a browser against the real API / Firebase
+(If this is the last entry for Step 10, Step 10 is finished. The next account says: "Step 10 is finished. Do Step 9 client (see the Step 9 entry, LEFT list)" or the next step the club names.)
+
+**DONE (client, `asf-client/src/`)**
+1. `lib/api.js`: `updateMyProfile(body)` -> `PATCH /api/users/me/profile`.
+2. NEW `components/ProfileExtraFields.jsx`: Division + dependent District dropdowns (from `data/bdGeo.js`, district resets when the division changes), WhatsApp (optional, "Same as my phone number" checkbox, placeholder 01XXXXXXXXX), Facebook link (optional). Also exports `checkExtraFields()` (client check that mirrors the server; the server stays the judge). Shared by ProfileSetup and the dashboard card.
+3. `pages/ProfileSetup.jsx`: uses the shared fields; phone is normalised with `normalizeBdPhone` before sending (hint 01XXXXXXXXX); sends `division`, `district` and, only when filled, `whatsapp` and `facebookUrl`; server field errors (`err.errors`) are joined into the message. The two promo code fields are NOT here (Step 9 client).
+4. NEW `components/CompleteProfileCard.jsx`, shown at the top of `pages/Dashboard.jsx` ONLY while `profile.profileIncomplete` is true: gentle "Complete your profile" card with an "Add details" button, inline form, `updateMyProfile`, then `refreshProfile()`. It never blocks the dashboard. Empty WhatsApp/Facebook send an empty string (server removes them).
+5. `pages/Dashboard.jsx`: "My registrations" shows `Fee: N BDT` from `feeCharged` when it is > 0. Fr. Timm grouping already reads `groupName`, which the API now returns (no code change needed; check it visually).
+6. `components/EventCard.jsx`: client eligibility now mirrors the server (`applicabilityTags`, else union of category classes, else no class limit, so Old School Quiz is open to everyone). `registrationMode` invite / onspot show a clear note and a badge ("Invitation only" / "On the spot") instead of the form. Server `CLASS_NOT_ELIGIBLE` text is shown unchanged (EventForm already prints `x.message`).
+7. `components/EventForm.jsx`: a team of one is allowed when `teamMin` is 1 (size text reads "1 (alone) up to N"); a team smaller than `teamMin` is stopped on the client with a plain message (the server also checks). Fee line already multiplies per-head fees (Hunt the Hidden team of 2 = 200 BDT).
+
+**DEVIATION (small, on purpose)**: `EventForm.jsx` still has the OLD single promo input (Step 9 client will remove it). I changed ONE thing in it: it now reads `data.valid` instead of `data.isValid`, because Step 9a changed the validate endpoint; without this any visitor with a saved promo code in sessionStorage could not register. `referralCode` in the request is ignored by the server.
+
+**Files added**: `components/ProfileExtraFields.jsx`, `components/CompleteProfileCard.jsx`. **Changed**: `lib/api.js`, `pages/ProfileSetup.jsx`, `pages/Dashboard.jsx`, `components/EventCard.jsx`, `components/EventForm.jsx`. **New env vars / endpoints / migrations**: none.
+
+**A human must test (browser, real API)**: (a) new Class 3 account: profile with division/district/WhatsApp/Facebook saves, then Dashboard shows only events open to Primary; (b) an old profile (no division) sees the "Complete your profile" card, saves, and the card disappears; (c) Paradox Forum and Public Quiz show no form; (d) Hunt the Hidden team of 2 shows 200 BDT; (e) a Class 11 student sees "Not for your class" on Fr. Timm General Science; (f) 360 px width has no sideways scroll on /setup and /dashboard. Backend one-time steps from the Step 10 backend entry (`npm run backfill:events`, then `-- --apply`) must run first, otherwise old events have no categories/tags.
+
+**Notes for later steps**: Step 9 client is STILL NOT DONE (promo fields in ProfileSetup, Promo codes card, promoter dashboards, admin Promoters screen, certificate settings). When it is done it must edit `ProfileSetup.jsx`, `Dashboard.jsx`, `EventForm.jsx`, `lib/api.js` on top of THIS version (do not overwrite them from an older zip). `npm run check:step0` fails (old fixture), fix or delete in Step 15.
+
+### Step 9 (client) | status: DONE in code. Both `npm run build` PASS (asf-client and asf-backend). Browser smoke test with a mocked API: `?code=` capture, 360 px no sideways scroll, no JS errors. NOT tested with real Firebase sign-in or the real API
+(Step 9 is now complete: backend 9a-9d in the Step 9 entry above, client here. Step 10 is complete too, see "Step 10 (client, sub-step 10d)".)
+
+**DONE (client, `asf-client/src/`)**
+- `lib/api.js`: `updatePromoCodes`, `getMyPromoter`, `getMyCredits`, `downloadMyCertificate` (blob download with the token); removed `getMyPromoCodes`, `getMyReferralRecords`. `validatePromoCode` reads `data.valid` and `data.kind`.
+- Participant: NEW `lib/promo.js` (`?code=ASF-XXXXXXXX` on ANY page is kept in sessionStorage `ndsc26.promo` by `App.jsx`; bad formats are ignored; `placeSavedCode()` asks the server and returns `{code, kind}`), NEW `components/PromoCodeFields.jsx` (CR/DR field + Club Partner field), used by `pages/ProfileSetup.jsx` (prefilled by kind, sends `crdrCode` / `clubCode`, clears the saved code after success); NEW `components/PromoCodesCard.jsx` on the Dashboard (edit until `profile.promoLocked`, then read-only, server messages such as wrong-field / own-code shown as they come). The old "Promoter" tab and `components/PromoterPanel.jsx` are deleted. `components/EventForm.jsx`: old single promo input removed (only a note when the profile has codes; the registration copies the codes on the server).
+- Promoters: NEW `components/portal/PromoterBlocks.jsx` (PromoCard: Copy code, Copy share link, signed up and credited; CreditsList: paginated, name / institution / class / date only; RecognitionCard: certificate Download only when `certificateAvailable`; announcements). `pages/portal/PortalDashboard.jsx` shows them for approved applications and a "will appear after approval" note otherwise.
+- Admin: NEW `admin/pages/Promoters.jsx` (sidebar item + route `/admin/promoters`): leaderboard with filters (kind, division, search, certificate, minimum credits, sort), CSV export, row drawer with recognition form and credits list (Void with reason, Restore for admin-voided only), bulk recognition with a dry-run count before Apply (max 300). Viewer = read-only. NEW `admin/pages/CertificateCard.jsx` inside Settings (super saves, editor can preview): template upload (JPG/PNG converted to JPG in the browser, or PDF), name/ID positions in percent, font size, colour, "Download preview PDF". `lib/upload.js` got `format: 'jpeg'`. `admin/lib/adminSettings.js` reads the `certificate` block.
+
+**Files added**: `lib/promo.js`, `components/PromoCodeFields.jsx`, `components/PromoCodesCard.jsx`, `components/portal/PromoterBlocks.jsx`, `admin/pages/Promoters.jsx`, `admin/pages/CertificateCard.jsx`. **Changed**: `lib/api.js`, `lib/upload.js`, `App.jsx`, `pages/ProfileSetup.jsx`, `pages/Dashboard.jsx`, `pages/portal/PortalDashboard.jsx`, `components/EventForm.jsx`, `admin/AdminApp.jsx`, `admin/layout/navItems.js`, `admin/pages/Settings.jsx`, `admin/lib/adminSettings.js`. **Deleted**: `components/PromoterPanel.jsx`. **New env vars / endpoints / migrations**: none.
+
+**A human must test (real Firebase + API)**: (1) open `/signup?code=<a real CR/DR code>`, sign in, the code lands in the CR/DR box; a club code lands in the club box; a club code typed in the CR/DR box shows the server message; (2) after the first registration both boxes on the Dashboard are locked; (3) an approved CR/DR and club see code, share link, counts and credited list; (4) upload a certificate template in Admin, Settings, Save, then "Download preview PDF"; tune X/Y; (5) in Admin, Promoters: flag a promoter, they can Download the PDF, others get no button; void and restore a credit; bulk dry run shows counts; (6) 360 px check of `/admin/promoters`, `/cr-dr/dashboard`, `/club/dashboard` while signed in.
+**Known issues / notes**: certificate names with no Latin letters are refused by the server (`CERT_NAME_UNSUPPORTED`, Bangla needs an embedded font, not done): tell promoters with Bangla-only names to use an English name in the application. The one-time `npm run fix:referral-indexes` from Step 8 still applies. `npm run check:step0` fails (old fixture): fix or delete in Step 15.
+**What the next step needs to know**: Milestone B (Step 9) and the participant part of Milestone C (Step 10) are complete in code. Next in the plan: Step 11 (admin content: segments and events, public content API), needs Step 10 backfill run first (`npm run backfill:events`, then `-- --apply`).
+
+### Step 11: Admin content: segments and events, public content API | status: PARTIAL (CHECKPOINT 1). BACKEND for 11a, 11b, 11c DONE and tested on a real MongoDB 8 (82 checks); CLIENT (11b/11c screens and 11d switch) NOT YET DONE
+(If this is the last Step 11 entry, the next account says: "Continue Step 11 from the client part (11b, 11c screens, then 11d)". The list "LEFT" below is exact.)
+
+**DONE (backend, `asf-backend/`)**
+- 11a model. `SubSegment` got the Appendix E content fields: `subtitle, order, about, roundsText, stages[{name,text}], language, notice, policy, note, syllabus[], submissionProcess[], submissionDeadline, submissionLinks[], bring, prohibited, provided, judging, rules[]` (all optional with empty defaults; old events keep working). `Segment`: `subtitle`, `tagline`, `logoUrl` are no longer required (36th GKC has no tagline; empty logo = placeholder circle on the site), `order` may be 1 to 50 (was 9).
+- 11a seed. `npm run seed:content` (DRY RUN) and `npm run seed:content -- --apply`. Reads `asf-client/src/data/events.js`, upserts 9 segments and 36 events (31 pages: Fr. Timm is ONE group event `kind: group` + its 5 track sub-segments with `groupName`). Matches by slug, then by name like the Step 10 backfill, and sets the structural fields for events that have no slug yet, so it also works if `backfill:events` was never run. By default it only creates what is missing and fills EMPTY fields, so it never discards admin edits; `--force-content` overwrites content text with events.js (reset only). Prints events in the database that are not in events.js and leaves them alone. Never touches registrations.
+- 11a public API. `GET /api/segments` is now content mode: visible segments sorted by `order`; each has `events` (ordered content tree; a group event has `children` = its tracks; tracks of a group are not top-level) and `subSegments` (the flat list the dashboard registers against: active, visible, not deleted, not a group; same as before). Every event carries a server-computed `registrationOpen` (participant portal open AND web mode AND `isActive` AND window AND not full) and, when false, `registrationReason`: `group | invite | onspot | portal_soon | portal_closed | event_closed | full`. `capacity`, `deletedAt`, `segment`, timestamps are not public. Header `Cache-Control: public, max-age=0, s-maxage=60, stale-while-revalidate=120`.
+- 11b/11c admin API, all under `/api/admin/content` (verifyToken + verifyAdmin at router level; viewer read-only; editor and super change; every change writes an audit entry):
+  - `GET /segments` (all, with `eventCount`), `POST /segments` (name, slug?, subtitle, tagline, logoUrl, generalPolicy, isVisible; placed last), `PATCH /segments/:id` (renaming also renames `segmentName` of its events; slug locked `SLUG_LOCKED`), `POST /segments/reorder {ids[]}` (every segment exactly once), `POST /segments/:id/delete` [super] (409 `SEGMENT_HAS_EVENTS` if any event doc, deleted ones too, exists).
+  - `GET /events?segmentId&q&state=active|visible|hidden|deleted|all&page&limit` (items carry `registrations {total, confirmed, pending}`, `crestCount`), `GET /events/:id`, `POST /events` (body: `segmentId`, `name`, `registrationFee`, plus any structural and content field; slug generated from the name when absent), `PATCH /events/:id` (slug locked; `segmentId` moves it; a track cannot move out of its group `TRACK_CANNOT_MOVE`; kind cannot change once it has registrations; renaming or moving a group event carries its tracks), `POST /events/:id/duplicate` (hidden copy), `POST /events/:id/remove {mode: "soft"|"delete"}`, `POST /events/:id/restore`, `POST /events/reorder {segmentId, ids[]}`.
+  - Delete rules: a REAL delete happens only for a super admin, `mode: "delete"` and zero registrations; everything else is a soft delete (`deletedAt`, hidden everywhere, registrations kept) and the answer says how many registrations are affected. A group event with live tracks cannot be removed (409 `GROUP_HAS_TRACKS`); hide it instead.
+  - Crest count = `podiums x prizePlaces` for crest events, 0 for money events (Hunt the Hidden) and for group events (the five tracks carry it: 5 x 2 = 10 for Fr. Timm). Stable error codes: `SLUG_EXISTS, NAME_EXISTS, SLUG_LOCKED, TRACK_CANNOT_MOVE, EVENT_HAS_REGISTRATIONS, EVENT_DELETED, GROUP_HAS_TRACKS, SEGMENT_HAS_EVENTS, VALIDATION_FAILED, NOT_FOUND`.
+- The old routes `POST/PATCH/DELETE /api/segments...` still exist (Step 15 may remove them); the new screens use `/api/admin/content`. Their validation errors now carry `code: VALIDATION_FAILED`; order limit is 50.
+
+**Files added**: `src/modules/segments/{contentFields.ts, content.service.ts}`, `src/modules/admin/adminContent.controller.ts`, `scripts/{seed-content.ts, step11-check.ts}`, `scripts/lib/eventContentPlan.ts`. **Changed**: models `subSegment`, `segment`; `modules/segments/{segments.service.ts (exports parseSubSegment, resolveTeamRules; parses content fields), segments.controller.ts (getSegments uses getPublicContent + cache header)}`; `modules/admin/admin.route.ts`; `package.json` (scripts `seed:content`, `check:step11`).
+**New env vars / dependencies / migrations**: none. (Run the seed once, see below.)
+
+**Tested** (real MongoDB 8.3 from conda-forge): `npm run check:step11` 82 checks (offline 17 + database 65): seed dry run/apply/idempotent/force, admin edits survive re-seed, tree order, Fr. Timm children, flat registration list, internal fields hidden, portal soon/open, invite/on-spot/group/full/inactive reasons, hide event and hide group, segment create/duplicate/logo rule/slug lock/rename cascade/reorder/delete rules, event create/duplicate/rename/move/track lock/group rename/delete rules (soft vs real, editor vs super)/restore/reorder, crest counts, audit actions. `npm run check:step10` (51) and `npm run check:step9` (111) still pass. `npx tsc --noEmit` 0 errors, `npm run build` OK.
+**NOT tested**: real Firebase token on the new routes, anything in a browser.
+
+**Scripts to run (human)**: after deploying the backend: `cd asf-backend && npm run seed:content` (read the output), then `npm run seed:content -- --apply`. Run `npm run backfill:events -- --apply` first if you have not (Step 10), though the seed also covers it.
+
+**LEFT (client, `asf-client/`)**
+1. 11b `admin/pages/content/Segments.jsx`: list in order, drag to reorder AND Up/Down buttons (keyboard and mobile), edit name, subtitle, tagline, general policy, visibility, logo upload (square, preview, dashed placeholder when empty; `uploadImage(file, 'admin_content')`), create, delete with the guard message (offer Hide as the safer choice).
+2. 11c `admin/pages/content/Events.jsx` (+ form): list grouped by segment with filters (segment, state, search), edit form in labelled groups (Basics, Participation, Categories, Details, Rules, Submission, Registration and fee, Prize), duplicate, hide, soft delete with the registration count in the dialog, restore, reorder inside a segment, "live preview link" to `/events/<slug>`, crest count per event and a grand total with a spare percentage, one-click "Hunt the Hidden preset" (registrationType team, teamMin 2, teamMax 2, registrationFee 100, feeMode per_head, sameGender true, prizeType money). Sidebar item "Segments and Events" in `layout/navItems.js` and routes in `AdminApp.jsx`.
+3. 11d: `lib/mergeSegments.js` (use `events`, `children`, `registrationReason`; derive the team shape from `registrationType/teamMin/teamMax`; keep events.js as offline fallback), `EventDetail.jsx` reads the API by slug, `Segments.jsx`, Home orbit and `SegmentLogo` use `logoUrl` with the dashed placeholder, `Cta` in `EventInfo.jsx` shows a clear message per `registrationReason`.
+4. `npm run build` in asf-client, 360 px check, update this entry to DONE.
+
+### Step 11 (client, completion: 11b, 11c, 11d) | status: DONE in code. `npm run build` PASSES in asf-client and asf-backend, `npx tsc --noEmit` 0 errors, `npm run check:content` passes. NOT tested in a real browser against the real API / Firebase
+(Step 11 is now complete in code. The backend part is in the Step 11 entry above. Next in the plan: Step 12, or Step 13 / 14 as the club names.)
+
+**DONE (client, `asf-client/src/`)**
+- 11b `admin/pages/content/Segments.jsx` (route `/admin/segments`): ordered list, drag AND Up/Down buttons (saved at once through `POST /api/admin/content/segments/reorder`, rolled back on error), edit drawer (name, subtitle, tagline, general policy, visibility, logo), create (optional slug), delete (super only; the dialog offers "Hide it instead"; 409 `SEGMENT_HAS_EVENTS` is shown and Delete is disabled). Viewer = read-only. `admin/pages/content/LogoField.jsx`: upload with `uploadImage(file, 'admin_content')`, preview, dashed placeholder, Replace/Remove.
+- 11c `admin/pages/content/Events.jsx` (route `/admin/events`, `?segment=<id>`): events grouped by segment; filters (segment, state, search); crest count per event and a grand total with a spare-percentage box (counts events that are on the website; money events and group pages count 0); Preview link (`/events/<slug>`); Edit/View drawer; Hide/Show; Duplicate (hidden copy); Delete dialog (shows the registration count; normal delete keeps registrations; super may erase for good only when there are 0 registrations); Restore; Up/Down reorder inside a segment (only while the filter is "Not deleted" and the search box is empty). `EventForm.jsx` groups: Basics, Participation, Categories, Details (+ rounds explained), Rules, Submission (+ rounds), Registration and fee (+ "Hunt the Hidden preset" button), Prize. `eventModel.js` converts form <-> API. An update sends ONLY the changed fields; changing categories also sends `applicabilityTags` (union of the category classes). Client checks mirror the server; server errors are shown on the form.
+- 11d public switch: `lib/mergeSegments.js` rewritten for content mode (API wins over events.js for every content field, `registrationType/teamMin/teamMax/teamScope` give the team shape, categories objects become keys, group events build `tracks` and `liveTracks` from `children`, `syllabus / submissionProcess / submissionDeadline / submissionKind` map to the page fields, `feePer` follows `feeMode`). `pages/EventDetail.jsx` now uses `useFestSegments` and finds the event BY SLUG (`/events/<slug>`); a hidden or deleted event shows "Event not found"; a short "Loading event" shows while the API has not answered and the event is not in events.js. `components/EventInfo.jsx` `Cta` shows a clear message per `registrationReason` (portal_soon, portal_closed, event_closed with opening date, full, invite, onspot). Segments page, Home orbit and `SegmentLogo` need no change (they already use the merged list and `logoUrl`, with the dashed placeholder when the logo is missing). events.js stays as the offline fallback.
+- BACKEND (tiny, needed by the form): `modules/segments/segments.service.ts` `parseSubSegment` accepts `null` or `""` for `registrationStart`, `registrationEnd` and `capacity` to CLEAR them (before, a date or a limit could never be removed).
+- Also: `ui/Fields.jsx` (+`TextAreaField`, `SelectField`, `CheckField`), `layout/navItems.js` ("Segments" and "Events" are live), `AdminApp.jsx` (routes), `styles/admin.css` (`.cnt-*` block), `package.json` (script `check:content`), NEW `scripts/check-content-merge.mjs` (offline check of the merge layer: round trip of all events.js events, admin edits win, hidden event and hidden segment disappear, new admin-made event, API down).
+
+**Files added**: `admin/pages/content/{Segments,Events,EventForm,LogoField}.jsx`, `admin/pages/content/eventModel.js`, `scripts/check-content-merge.mjs`. **Changed**: `admin/AdminApp.jsx`, `admin/layout/navItems.js`, `admin/ui/Fields.jsx`, `styles/admin.css`, `lib/mergeSegments.js`, `pages/EventDetail.jsx`, `components/EventInfo.jsx`, `package.json` (client); `modules/segments/segments.service.ts` (backend). **New env vars / endpoints / dependencies**: none.
+
+**A human must do / test (needs the real database, Firebase and a browser)**
+1. FIRST, once, after deploying the backend: `cd asf-backend && npm run seed:content` (read the output), then `npm run seed:content -- --apply`. Without it the API has no slugs, so the website keeps showing events.js (nothing breaks).
+2. Admin, Segments: reorder with the buttons and by drag; edit a name; upload a logo (needs the Hostinger upload working, purpose `admin_content`); hide a segment and see it leave the home orbit within a minute; try Delete on a segment that has events (must be refused).
+3. Admin, Events: edit a rule, a fee and the registration window of one event, clear the capacity and a date, save, and see it on `/events/<slug>` within a minute; Duplicate then Hide/Show; Delete an event that has registrations (must only hide it, registrations kept) and Restore it; press the Hunt the Hidden preset and check it shows 200 BDT for a team of 2 on the dashboard; the crest total and spare percentage.
+4. Public: `/events/<slug>` for a normal event and for `fr-timm-memorial-science-olympiad` (five tracks, each with its own button); an event with the participant portal in "soon" shows "Registration will start soon."; a hidden event shows "Event not found".
+5. 360 px width check of `/admin/segments`, `/admin/events` (drawer form) and `/events/<slug>`. The drawer form and rows were written to wrap, but a phone check was NOT done here.
+
+**Known issues / notes for later steps**
+- No browser test was possible in this session (the headless browser run timed out), so the screens are checked only by `npm run build`, a server-side render of `EventForm` and the merge-layer script. The Step 11 backend checks (`npm run check:step11`, 82) were NOT re-run after the tiny `null`-clearing change because no MongoDB was available; the change is 3 small `if`s, please run `STEP11_MONGO_URI=... npm run check:step11` once.
+- A group event (Fr. Timm) has no crest count of its own; its tracks carry 5 x 2 = 10 (Appendix E rule). The Events screen shows this per row.
+- FAQ and some counts still read `ALL_EVENTS` from events.js (static). Step 14 or 15 can switch them to the API list.
+- Admin-made categories are limited to the six known bands (Primary, Junior, Secondary, Higher Secondary, Junior 6-10, Senior 11-12). A custom class range needs a developer.
+- `Segments.jsx` page `oldLink` redirect and the band filter still use the static list; harmless.
+- Step 12 (registrations, submissions, stats, emails) is the next step in the plan.
+
+### Step 12: Admin registrations, submissions, stats, participant emails | status: PARTIAL (CHECKPOINT 1). 12a BACKEND written; build NOT run, NOT tested
+
+**Done (12a, backend only)**
+- Added `asf-backend/src/modules/admin/adminRegistrations.ts`; changed `admin.route.ts`, `registrations.service.ts`.
+- New endpoints: `GET /api/admin/registrations` (filters: segment, event, status, paymentStatus, institution id, crdrCode, clubCode, groupName, from, to, q, page, limit; each row has `payment` with transactionId and amount), `GET /api/admin/registrations/export.csv` (editor, max 5000 rows), `POST /api/admin/registrations/bulk-status` `{ids (max 100), status, rejectionReason}` (editor, audited).
+- Emails queued to leader and teammates: `registration_received` (paid), `registration_confirmed` (free or admin confirm), `registration_rejected` (with reason). The old `PATCH /api/registrations/:id/status` does the same.
+- Review now claims the pending row atomically. `recomputeCreditsSafe` was already called on status change.
+- New env vars: none. Scripts or migrations: none.
+
+**Not verified**
+- `npm install` failed in this session (no network), so `npm run build` did NOT run in asf-backend. Run it first. asf-client was not changed.
+
+**Known issues**
+- Bulk emails wait for the email sweeper, so it must be scheduled.
+- If a payment update fails after the claim, that row keeps the new status; check it by hand.
+
+**Remaining (older list, see Checkpoint 2 below)**
+- 12a: admin Registrations screen with payment verification view (asf-client).
+- 12b: `GET /api/admin/stats`, Dashboard screen, participants list + CSV.
+- 12c: submissions (participant form by submissionKind, admin list, unique index (registrationId, roundKey), links[]).
+- 12d: announcements edit/delete, email composer, round selection screens and emails.
+
+### Step 12 (checkpoint 2) | status: PARTIAL. 12a screen and part of 12b written; builds NOT run, NOT tested
+- Added `asf-client/src/admin/pages/Registrations.jsx`, `RegistrationStats.jsx`; changed `AdminApp.jsx`, `navItems.js`, `adminRegistrations.ts`, `admin.route.ts`.
+- New endpoint: `GET /api/admin/stats`. New env vars, migrations: none.
+- Stats show under the Dashboard. Event filter: click an event name in the table. No institution filter on the screen yet.
+- Bulk acts on selected rows of the current page (max 50).
+- **Remaining:** 12b participants list + CSV, online vs on-site totals; 12c submissions; 12d announcements, composer, round selection.
+
+### Step 12 (checkpoint 3) | status: PARTIAL. 12c admin side done. Builds of BOTH apps PASS and backend `tsc --noEmit` is clean (this covers checkpoints 1 and 2). NOT tested with a database or browser
+- Added `adminSubmissions.ts`, `Submissions.jsx`; fixed one type error in `adminRegistrations.ts`.
+- New endpoints: `GET /api/admin/submissions?event=`, `GET /api/admin/submissions/events`, `PATCH /api/admin/submissions/:id/status`. No env vars or migrations.
+- **Remaining:** 12c participant side (form by submissionKind, file upload, links[], unique index (registrationId, roundKey) with an index migration); 12b participants list + CSV, online vs on-site totals; 12d announcements edit/delete, email composer, round selection and round emails.
+
+### Step 12 (checkpoint 4) | status: PARTIAL. Participant file submission added; both builds pass; NOT tested with Hostinger, a database or a browser
+- Added `middlewares/checkSubmissionKind.ts`; changed `submissions.route.ts`, `SubmissionsPanel.jsx`. No new endpoints, env vars or migrations.
+- Events with submissionKind `file` now require an uploaded file (server-checked). Run the Step 11 seed so events have the right kind.
+- Old link submissions on `file` events stay readable; a new link on them is refused.
+- **Remaining:** 12c links[] (several links are still packed into the note), unique index (registrationId, roundKey) + migration, server rule "Drive only for video"; 12b participants list + CSV, online vs on-site totals; 12d announcements edit/delete, email composer, round selection and round emails.
+
+### Step 12 (checkpoint 5) | status: PARTIAL. 12d round selection added; both builds pass; NOT tested with a database or browser
+- Added `adminRounds.ts`, `Rounds.jsx`; `registrations.roundStatus.final` added to the model (no migration).
+- New endpoints: `GET /api/admin/rounds/events`, `POST /api/admin/rounds/final` `{ids, result}`. Sends in-app message + round_selected / round_not_selected email (needs the sweeper).
+- Project Expo selection does not check that a video was submitted: check on the Submissions screen first.
+- **Remaining:** 12d announcements edit/delete, email composer with audience filter; 12b participants list + CSV, online vs on-site totals; 12c links[], unique index (registrationId, roundKey) + migration, Drive only for video.
+
+### Step 12 (checkpoint 6) | status: PARTIAL. 12d composer + announcement edit/delete; NOT tested with a database, mail or browser
+- Added `adminCompose.ts`, `Compose.jsx` (Communication > Compose).
+- New endpoints: `POST /api/admin/compose/count`, `/compose/test`, `POST /api/admin/emails`, `PATCH|DELETE /api/admin/announcements/:id`.
+- Composer takes exact event / segment names. Queued only: the sweeper sends (50 per run). No rate limit yet (Step 15).
+- **Remaining:** 12b participants list + CSV, online vs on-site totals; 12c links[], unique index (registrationId, roundKey) + migration, Drive only for video; creating announcements from this screen.
+
+### Step 12 (checkpoint 7) | status: PARTIAL. 12b DONE (builds pass); 12c links[] / unique index and 12d leftovers still to do
+- Added `asf-backend/src/modules/admin/adminParticipants.ts`, `asf-client/src/admin/pages/Participants.jsx`, `InstitutionFilter.jsx`. Changed `adminRegistrations.ts` (stats), `admin.route.ts`, `Registrations.jsx` (institution filter), `RegistrationStats.jsx`, `AdminApp.jsx`, `layout/navItems.js`.
+- New endpoints: `GET /api/admin/participants` (filters q, institution, studentClass, gender, division, registered yes/no; page/limit), `GET /api/admin/participants/export.csv` (editor+), `GET /api/admin/institutions?q=` (20 matches). `GET /api/admin/stats` now also returns `segments[]`, `totals {registrations, all, online, onsite}`, `funnel.promoShare`; totals include deleted events so they equal the unfiltered Registrations table.
+- No new env vars, no migrations.
+- **Remaining:** 12c links[] + roundKey + unique index (registrationId, roundKey) + migration script + "Drive only for video" + Project Expo divisional submission slot + admin Drive access check; 12d creating announcements from the composer, "refuse to send with 0 confirmed recipients" check; final verification and HANDOFF cleanup.
+
+### Step 13: Club offline bulk registration | status: DONE in code (CHECKPOINT 1). **`npm run build` was NOT run (this session had no npm network, node_modules could not be installed). NOT tested with a database or browser.**
+(If the next account is told "Step 13 is finished", it must FIRST run both builds and `npm run check:step13`, see "A human must do" below.)
+
+**What was built**
+- Backend `asf-backend/src/`
+  - NEW `models/bulkBatch.model.ts` (collection `bulk_batches`): batch code `BB-26-00001` (via `nextCode("BB")`), club application id, club name/email, club promo code, status `pending | approving | approved | rejected`, up to 500 `rows[]` (each with its check result `valid|error`, `errors[]`, and after approval `result created|failed`, `resultMessage`, `registrationsCreated`), `counts`, note, reject reason, reviewer, lease `processingUntil`.
+  - NEW `modules/bulk/bulk.service.ts`: `getClubContext` (needs an APPROVED club application with an ACTIVE `club` promo code; derived from the application record, not `User.role`), `checkRows` (same function for preview and submit; the server never trusts the browser), `submitBatch`, `previewRows`, club list/detail, admin list/detail/errors CSV/reject, and `adminApproveStep` (approval in small steps, see below).
+  - NEW `modules/bulk/bulk.route.ts` mounted at `/api/club-bulk` (verifyToken; rate limits `bulk-preview` 30/h, `bulk-submit` 10/h per account). NEW `modules/admin/adminBulk.ts` + routes in `admin.route.ts`.
+  - `models/user.model.ts`: new `preRegistered` (bool) and `preRegisteredBy` (club promo code). `bloodGroup` and `address` are required only when `preRegistered` is false.
+  - `modules/users/users.service.ts` + `users.controller.ts`: claim flow (below). `mail/templates.ts`: default text of `bulk_invite` now uses `{{clubName}}`, `{{eventNames}}`, `{{dashboardUrl}}` (an already-seeded template in the database keeps its old text, edit it in Admin, Communication, Templates if you want the new wording). `models/counter.model.ts`: `nextCode` accepts `"BB"`. `app.ts`: mounts the router.
+  - NEW `scripts/step13-check.ts` + `npm run check:step13` (needs a local throw-away MongoDB, see below).
+- Client `asf-client/src/`
+  - NEW `lib/csv.js` (own small CSV reader, template, download), `components/portal/BulkTool.jsx` (club dashboard tool, shown only for an approved club whose promo code is active), `admin/pages/BulkBatches.jsx` (sidebar item "Bulk batches" is live, route `/admin/bulk-batches`).
+  - Changed: `lib/api.js` (5 new calls), `pages/portal/PortalDashboard.jsx`, `components/CompleteProfileCard.jsx` (blood group + address for a claimed account), `admin/AdminApp.jsx`, `admin/layout/navItems.js`, `admin/ui/StatusBadge.jsx` (`approving`), `styles/club.css` (`.bulk*`).
+
+**How it works**
+1. Club (approved, code active) downloads the CSV template (columns `name,email,phone,class,gender,institution,division,district,events`; events = names or slugs separated by `;`), uploads it. The browser reads the CSV, the server checks EVERY row (name, email, Bangladesh phone, class, gender, institution must exist in the institutions list, division/district pair, events by slug or name, class eligibility via `eventProblem`, duplicates inside the file, the club's own emails, an email that already has an account, an already pre-registered email of another club, an event already registered). Nothing is saved at preview.
+2. "Send valid rows" saves a `pending` batch (invalid rows are stored with their errors but never processed). Max 500 rows per batch, max 10 open batches per club.
+3. Admin, Bulk batches: list with filters, drawer with every row, "Show only rows with problems", errors CSV, Approve, Reject (reason, the club sees it). Viewer is read-only; editor and super can approve/reject/export.
+4. Approve = per row: create a pre-registered User (`firebaseUid` = placeholder `preregistered:<email>`, `referredBy.club` = the club code, `referredBy.crdr` = null, only the club field as the plan says), create the confirmed registrations (free events: `registrationStatus: confirmed`, `paymentStatus: not_required`, `feeCharged: 0`, `referralCodeClub` copied), call `recomputeCreditsSafe([email])` (credit = one per student, club kind), queue ONE `bulk_invite` email for a new account and an in-app notification. A failed row never blocks the others; if no registration can be saved for a row the account it just created is removed and the row is `failed` with the reason.
+5. Approval runs in steps of about 6 seconds (Vercel time limit): `POST /api/admin/bulk-batches/:id/approve` returns `{done, processed, remaining, batch}`; the admin screen repeats the call until `done`. Rows that already have a result are skipped, so repeating (or pressing Approve again after a closed tab) never creates duplicates. A lease (`processingUntil`, 20 s) lets only one worker run; a second call gets 409 `BATCH_BUSY`. The batch becomes `approved` only when no valid row is left.
+6. Claim: the first verified Google sign-in with the same email calls `GET /api/users/me`, which now claims the placeholder account (`claimPreRegistered`), then the dashboard shows the "Complete your profile" card (division, district already filled; the student adds blood group, address, optional WhatsApp/Facebook). `PATCH /api/users/me/profile` then sets `preRegistered: false`. If the student instead goes through `/setup` (`POST /api/users`) the pre-registered account is finished in place (no duplicate email error); codes typed there are ignored, the club code stays (locked because registrations exist).
+
+**New endpoints**: club (Auth, approved club): `GET /api/club-bulk/events`, `POST /api/club-bulk/preview {rows}`, `POST /api/club-bulk/batches {rows, note?}`, `GET /api/club-bulk/batches`, `GET /api/club-bulk/batches/:id`. Admin: `GET /api/admin/bulk-batches` (status, q, page, limit), `GET /api/admin/bulk-batches/:id`, `GET .../:id/errors.csv` [editor], `POST .../:id/approve` [editor], `POST .../:id/reject {reason}` [editor]. Stable codes: `NO_APPLICATION, CLUB_NOT_APPROVED, PROMO_INACTIVE, NO_VALID_ROWS, TOO_MANY_BATCHES, BATCH_NOT_PENDING, BATCH_BUSY, BATCH_ALREADY_APPROVED, BATCH_REJECTED, VALIDATION_FAILED, NOT_FOUND`. Audit actions: `bulk_batch.approve.start`, `bulk_batch.approve`, `bulk_batch.reject`.
+**New env vars**: none. **Migrations**: none (no index change on `users`; see deviation 1). `bulk_batches` indexes are created by Mongoose on first use.
+
+**Decisions / deviations (change if wrong)**
+1. The plan says "`firebaseUid` optional with a sparse unique index". I did NOT change the `users` index (a live database already has the non-sparse unique `firebaseUid_1`, changing it would need a risky migration). Instead an unclaimed account gets the unique placeholder `preregistered:<email>`. Every existing query by `firebaseUid` keeps working. Real Firebase uids never start with `preregistered:`.
+2. Scope limit on purpose: ONLY free, single-person events. Paid events (for example Hunt the Hidden), team events that need 2 or more members, events with required extra form questions, invite-only / on-the-spot / switched-off / deleted events are refused per row with a clear message ("register on the website"). Team events with `teamMin` 1 are registered as a team of one (team name = student name). Reason: a CSV row has no teammates, payment method or transaction ID. If the club needs teams or paid events through a batch, that is a new design (Q7 follow-up).
+3. The per-event registration WINDOW (`registrationStart/End`) and the participant portal state are NOT checked for a batch (offline booth registration may happen before the website opens). `isActive`, visibility mode, class eligibility, capacity and duplicates ARE checked at preview and again at approval.
+4. A student who already has a real account is refused (they should register on the website, so promo-code locking rules are not bypassed). A student pre-registered earlier by THIS club can appear in a later batch (extra events); by ANOTHER club is refused.
+5. Institution must already exist in the institutions list (exact name after lower-casing and removing punctuation). A club cannot create institutions.
+6. The admin-side CSV import fallback (plan 8.4, "if the club does not want this tool") is NOT built. Open question Q7 is still open.
+7. `bulk_invite` is sent right after the last approval step (first 50) and the rest by the email sweeper, so the sweeper must be scheduled.
+
+**Known issues / not verified**
+- `npm run build` and `npx tsc --noEmit` could not run (no node_modules). I only checked syntax: the client files with TypeScript `transpileModule` (all OK) and the backend with `tsc` filtered to my files (no syntax errors; the remaining output was only "cannot find module" noise from the missing install). EXPECT possible small type errors in `bulk.service.ts` (mongoose `lean()` types, `findOneAndUpdate` options) and fix them first.
+- `scripts/step13-check.ts` was written but never run. It covers who may use the tool, every row rule, the 50-row batch with 5 bad rows (45 created, 5 errors), no writes before approval, club code only, confirmed free registrations, 45 credits, one invite email per student, repeat approval changes nothing, reject, and the claim + profile completion flow.
+- The pre-registered student's phone is stored from the CSV, so Step 12 stats and CSV exports show it; their blood group and address are empty until they claim (exports use empty values).
+
+**A human must do / test**
+1. `cd asf-backend && npm install && npm run build` and `cd ../asf-client && npm install && npm run build`. Fix any error first.
+2. With a local throw-away MongoDB: `STEP13_MONGO_URI=mongodb://127.0.0.1:27017 npm run check:step13` (also re-run `check:step9`, `check:step10`, `check:step11`).
+3. Real test: approved club signs in, `/club/dashboard`, download template, upload a 50-row file with 5 bad rows, see the errors, send, then Admin, Bulk batches, Approve (watch the progress), check 45 registrations (Admin, Registrations) and the club credits. Sign in with one of the student emails: the account is claimed and the "Complete your profile" card asks for blood group and address.
+4. 360 px width check of `/club/dashboard` (bulk tool and tables scroll inside their own box) and `/admin/bulk-batches`.
+
+**Notes for later steps**
+- STEP 12 IS NOT FULLY FINISHED even though the club said so. The checkpoint 7 entry above still lists: 12c `links[]` + `roundKey` + unique index (registrationId, roundKey) + migration script + "Drive only for video" rule + Project Expo divisional submission slot; 12d creating announcements from the composer and "refuse to send with 0 confirmed recipients". Do these next ("Continue Step 12 from the 12c leftovers") or confirm the club accepts them as known gaps.
+- Step 14 (schedule, committee, About, general-fee switch) and Step 15 (hardening) are still open. Step 15 should also: add a rate limit review for `/api/club-bulk`, run `check:step13`, and decide the Q7 admin-import fallback.
+- `npm run check:step0` still fails (old fixture): fix or delete in Step 15.
+
+### Step 12c leftovers + Step 14 | status: PARTIAL (CHECKPOINT 1). Both builds pass; NOT tested with a database or browser
+- Changed: `models/submission.model.ts` (`roundKey` default "main", `links[]`, unique index (registrationId, roundKey)), `app.ts`, `modules/admin/admin.route.ts`.
+- Added: `modules/schedule/schedule.ts`, `asf-backend/scripts/migrate-submission-index.mjs`.
+- New endpoints: `GET /api/schedule` (flat list sorted by day, order, time); `GET/POST /api/admin/schedule`, `PUT/DELETE /api/admin/schedule/:id` (writes: editor+).
+- No new env vars. **Run once:** `node --env-file=.env scripts/migrate-submission-index.mjs` (in asf-backend, back up first).
+- Known gaps: `roundKey` and `links[]` exist in the model only; the API and form do not write them yet, so a second-round submission is not possible yet. Schedule changes are not written to the audit log yet.
+
+**LEFT, in order** (next account: "Continue from this checkpoint")
+1. 12c: accept `roundKey` + `links[]` in submissions API and participant form; Drive links only for video; Project Expo divisional slot; admin Drive access warning.
+2. 12d: create announcements from the composer; refuse to send to 0 recipients.
+3. 14 schedule: audit log, admin screen (tab per day, reorder, event link), public Schedule page from API with static fallback.
+4. 14 committee: `people` model, `GET /api/committee`, admin screen with photo upload, About contacts.
+5. 14 About: promo video, poster, previous festivals.
+6. 14 general fee switch (off by default), per-event `feeExempt`, `feeCharged`.
+
+### Step 14 (checkpoint 2) | status: PARTIAL. Schedule screen and public page added; NOT tested with a database or browser
+- Added `asf-client/src/admin/pages/Schedule.jsx`. Changed `pages/Schedule.jsx` (API, static fallback), `AdminApp.jsx`, `navItems.js`, `admin.route.ts`.
+- Endpoint change: schedule update is `PATCH /api/admin/schedule/:id` (was PUT).
+- No new env vars or migrations (the checkpoint 1 migration still has to be run once).
+- 12d "refuse to send to 0 recipients" is already enforced (`sendSchema.expectedCount` min 1).
+- Deviation: reorder is by an order number, not drag.
+**LEFT:** 12c (`roundKey` + `links[]` in API and form, Drive only for video, divisional slot, Drive warning); 12d create announcements from composer; schedule audit log; committee; About content; general-fee switch.
+
+### Step 12c (follow-up, after Step 14 checkpoint 2) | status: PARTIAL. links[] and Drive rule done; NOT tested with a database or browser
+- Changed `checkSubmissionKind.ts` (validates `links[]`, Drive only for video on multi-link events), `submissions.service.ts`, `submissions.interface.ts`, `SubmissionsPanel.jsx` (sends `links[]`, keeps them when editing).
+- The links are still also written into the note, so the admin screen needs no change.
+- Needs the event's `submissionLinks` labels to be set (video label must contain "video"); without them the Drive rule does not apply. Single-link events are not restricted.
+- No new env vars, endpoints or migrations.
+**LEFT:** 12c `roundKey` / Project Expo divisional slot and admin Drive warning; 12d create announcements from composer; schedule audit log; committee; About content; general-fee switch.
+
+### Step 14 (checkpoint 4): committee | status: committee written; NOT tested with a database, Hostinger or a browser
+- Added `modules/committee/committee.ts`, `scripts/import-committee.mjs`, `lib/useCommittee.js`, `admin/pages/Committee.jsx`. Changed `app.ts`, `admin.route.ts`, `pages/Committee.jsx`, `ContactSection.jsx`, `AdminApp.jsx`, `navItems.js`.
+- New endpoints: `GET /api/committee`; `GET/POST /api/admin/committee`, `PATCH/DELETE /api/admin/committee/:id` (editor+).
+- Phone, WhatsApp and email are public only when `showInContacts` is on.
+- Import once: `node --env-file=.env scripts/import-committee.mjs <committee-import.json>` (file is NOT in the repo; it holds personal data).
+- Known gaps: photos start empty after import; no audit log entries; Committee page title session still comes from `data/committee.js`.
+**LEFT:** About content (video, poster, previous fests); general-fee switch; audit log for schedule and committee; 12c `roundKey`/divisional slot and Drive warning; 12d create announcements from composer.
+
+### Step 14 (checkpoint 5): About content | status: written; NOT tested with a database, Hostinger or a browser
+- Added `modules/about/about.ts`, `lib/useAbout.js`, `admin/pages/About.jsx`. Changed `app.ts`, `admin.route.ts`, `MediaBlock.jsx`, `PreviousFests.jsx`, `AdminApp.jsx`, `navItems.js`.
+- New endpoints: `GET /api/about`; `GET/PATCH /api/admin/about` (editor+, PATCH replaces the whole content).
+- New collection `about_content` (one document). No env vars or migrations. Order = list order. The About intro, history and rules stay static.
+**LEFT:** general-fee switch (+ per-event `feeExempt`, `feeCharged`); audit log for schedule, committee and About; 12c `roundKey`/divisional slot and Drive warning; 12d create announcements from composer.
+
+### Step 14 (checkpoint 6): general-fee switch | status: written, off by default; NOT tested with a database or browser
+- Added `modules/settings/generalFee.ts`, `admin/pages/GeneralFeeCard.jsx`. Changed settings validation/service, `content.service.ts`, `registrations.service.ts`, `bulk.service.ts`, `EventForm.jsx`, `Settings.jsx`.
+- `PATCH /api/admin/settings` accepts `generalFee` (super only). Public `/api/segments` returns the effective `registrationFee` and `feeIncludes`.
+- Decision (Q8 open): general fee follows the event's `feeMode` (default per registration, i.e. once per team per event). It is charged per event, not once per participant.
+- Bulk upload treats fee-charged events as paid events (must register on the website).
+- Known gaps: segment exemption needs the event's `segment` reference; hidden segments are not listed in the exempt list; the payment number is still "to be announced" (Q5), so do not turn the fee on before it is set.
+**LEFT:** audit log for schedule, committee, About; 12c `roundKey`/divisional slot and Drive warning; 12d create announcements from composer. Then Step 15.
+
+### Step 14 (checkpoint 7): leftovers | status: written; NOT tested with a database or browser
+- Audit entries for schedule, committee and About writes (`middlewares/auditWrite.ts`; no "before" value; committee logs name, post, contact flag only).
+- 12c: divisional round submission slot (`roundKey`, checked against the event's `rounds`). Admin Drive warning was already present.
+- 12d: "Post as announcement" in the composer (uses existing `POST /api/announcements`). Removed the outdated note in Settings.
+- Needs: the checkpoint 1 index migration, and Project Expo events carrying the `divisional` round (`backfill-event-structure` script).
+- Decision (Q4 open): every registered Expo team leader sees the divisional slot; no division or date restriction.
+**LEFT:** no known unwritten Step 12/14 items. Everything since Step 13 is untested against a real database and browser. Next: Step 15.

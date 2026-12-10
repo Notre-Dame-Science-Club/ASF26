@@ -1,0 +1,36 @@
+node_modules
+.next
+*.zip
+*.7z
+*.tsbuildinfo
+*.claude
+*.venv
+.claude
+.venv
+.astra
+.dont_touch
+.hashmaps
+.atr_keys
+
+# Environment files: never commit them (keep the .env.example files)
+.env
+.env.*
+!.env.example
+
+# Build output
+dist
+
+# Anchored to the repo root so asf-backend/scripts/ and asf-client/scripts/ stay tracked
+/dev
+/scripts
+/test
+
+# scripts/ migration tooling output & its own deps, not source
+scripts/node_modules
+scripts/supabase-export
+scripts/storage-export
+scripts/auth_id_mapping.json
+
+# Local dev stack: generated JWTs and Docker artifacts
+.env.local.localstack
+.env.local

@@ -1,0 +1,17 @@
+import assert from "node:assert/strict";
+import { DIVISIONS, DR_DIVISIONS, DISTRICTS_BY_DIVISION, divisionOfDistrict } from "../src/utils/bdGeo.js";
+import { normalizeBdPhone, isFacebookUrl } from "../src/utils/validators.js";
+import { isStorageUrl, maxBytesFor } from "../src/utils/uploadRules.js";
+assert.equal(DIVISIONS.length, 8);
+assert.equal(DR_DIVISIONS.length, 7);
+assert.equal(new Set(Object.values(DISTRICTS_BY_DIVISION).flat()).size, 64);
+assert.equal(divisionOfDistrict("Sylhet"), "Sylhet");
+for (const p of ["01712345678", "+880 1712-345678", "8801712345678"]) assert.equal(normalizeBdPhone(p), "01712345678");
+assert.equal(normalizeBdPhone("12345"), null);
+assert.ok(isFacebookUrl("https://m.facebook.com/x"));
+assert.ok(!isFacebookUrl("https://facebook.com.evil.test/x"));
+const base = "https://u.test/asf";
+assert.ok(isStorageUrl(`${base}/club-logos/${"a".repeat(32)}.png`, "club_logo", base));
+assert.ok(!isStorageUrl(`${base}/club-logos/../x.png`, "club_logo", base));
+assert.equal(maxBytesFor("club_logo", "image/svg+xml"), 0);
+console.log("step4 checks passed");

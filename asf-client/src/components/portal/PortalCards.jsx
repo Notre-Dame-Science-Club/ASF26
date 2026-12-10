@@ -1,0 +1,61 @@
+import '../../styles/portals.css'
+import { Link } from 'react-router-dom'
+import StatusTag from './StatusTag.jsx'
+import usePortals from '../../lib/usePortals.js'
+import { PORTAL_INFO, portalCopy } from '../../lib/portals.js'
+import { fmtDhaka } from '../../lib/festTimer.js'
+
+const CARDS = [
+  { key: 'crdr', text: 'Represent your institution or division and promote the festival.', photo: '/img/portals/cr-dr.jpg' },
+  { key: 'club', text: 'Join as an Official Club Partner.', photo: '/img/portals/club-partner.jpg' },
+  { key: 'participant', text: 'Register for competitions, events and festival activities.', photo: '/img/portals/participant.jpg', main: true },
+]
+
+/* Home page, directly below the hero: the three ways in. Every card follows its portal's live state. */
+export default function PortalCards() {
+  const { portals, stateOf } = usePortals()
+  return (
+    <section className="wrap section portals" id="join" data-shape="dust" aria-labelledby="join-h">
+      <p className="kicker">Join the festival</p>
+      <h2 className="h2" id="join-h">Registration &amp; Applications</h2>
+      <p className="lede">Be a part of the biggest celebration of science and innovation.</p>
+      <ul className="pcards">
+        {CARDS.map((c) => {
+          const info = PORTAL_INFO[c.key]
+          const state = stateOf(c.key)
+          const copy = portalCopy(c.key, state, portals[c.key], fmtDhaka)
+          return (
+            <li key={c.key} className={`pcard${c.main ? ' pcard--main' : ''}`}>
+              <div className="pcard__pic"><img src={c.photo} alt="" loading="lazy" width="600" height="400" onError={(e) => { e.currentTarget.style.display = 'none' }} /></div>
+              <div className="pcard__body">
+                <p className="pcard__chip">{info.chip}</p>
+                <h3 className="pcard__t">{info.title}</h3>
+                <p className="pcard__text">{c.text}</p>
+                <p className="pcard__state"><StatusTag state={state} /> <span>{copy.line}</span></p>
+                {portals[c.key].message && state !== 'unknown' && <p className="pcard__msg">{portals[c.key].message}</p>}
+                {copy.disabled
+                  ? <button type="button" className="btn pcard__btn" disabled>{copy.button}</button>
+                  : <Link to={info.join} className="btn pcard__btn">{copy.button}</Link>}
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}
+
+/* Compact repeat of the three links (under "Choose your orbit"). Always clickable: the target page explains the state. */
+export function PortalLinks() {
+  const { stateOf } = usePortals()
+  return (
+    <nav className="wrap plinks" aria-label="Registration and applications">
+      <p className="plinks__t">Ready to take part?</p>
+      <ul>
+        {['crdr', 'club', 'participant'].map((k) => (
+          <li key={k}><Link to={PORTAL_INFO[k].join} className="btn btn--ghost btn--sm">{PORTAL_INFO[k].applyLabel} <StatusTag state={stateOf(k)} /></Link></li>
+        ))}
+      </ul>
+    </nav>
+  )
+}

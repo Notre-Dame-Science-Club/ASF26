@@ -1,0 +1,19 @@
+/* Club Partner page (Step 7). Builds on crdr.css (same layout classes) and the site tokens. */
+.club__glance { display: grid; gap: .5rem; width: 100%; }
+.club__glance li { padding: .55rem .8rem; border: 1px solid var(--line); border-left: 3px solid var(--red); background: var(--bg); font-weight: 600; }
+.club__sub { margin-top: 1.6rem; }
+.club__perf { border-left: 4px solid var(--dr); }
+.club__closing { margin-top: 1.4rem; }
+.club__steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 1rem; margin-top: 1.6rem; }
+.club__steps li { display: grid; gap: .5rem; align-content: start; padding: 1.3rem; background: var(--surface); border: 1px solid var(--line); }
+.club__steps h3 { font: 800 1.3rem/1.05 var(--display); text-transform: uppercase; letter-spacing: .03em; }
+.clubcard__logo { width: 96px; height: 96px; object-fit: contain; background: var(--bg); border: 1px solid var(--line); padding: .4rem; }
+
+/* Step 13: club offline bulk registration tool */
+.bulk { display: grid; gap: 1rem; }
+.bulk__scroll { overflow-x: auto; max-width: 100%; border: 1px solid var(--line); }
+.bulk__table { border-collapse: collapse; width: 100%; min-width: 520px; font-size: .9rem; }
+.bulk__table th, .bulk__table td { text-align: left; vertical-align: top; padding: .5rem .7rem; border-bottom: 1px solid var(--line); }
+.bulk__table th { font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.bulk__errs { margin: 0; padding-left: 1.1rem; }
+.bulk__help summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
