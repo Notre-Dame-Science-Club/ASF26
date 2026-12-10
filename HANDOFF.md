@@ -764,5 +764,5 @@ No new env vars, no new endpoints, no migrations beyond those already listed.
 ### Hero follow-up (alignment, video motions, favicon)
 - Logo no longer touches the right screen edge (stage margin in `hero.css`, `.hx__stage`). Tagline removed from logo and JS.
 - Added motions taken from `ASF26_Full_Reveal.jsx`: hazard stripes on the slab march, dashed lines on the tower arms flow, the "O" eye blinks (single and double), the ring on the C wobbles and a comet runs along it.
-- Favicon: `public/favicon.svg` (A with rocket on crimson) plus `favicon-32.png`, `favicon-192.png`, `apple-touch-icon.png`; linked in `index.html`.
+- Favicon: the full festival logo (`public/img/fest-logo.svg`) on a crimson rounded square, as `favicon-32.png`, `favicon-192.png`, `apple-touch-icon.png` in `public/`; linked in `index.html`. If the logo changes, re-render these PNGs.
 - Still not run through Vite or the real app; checked only in a Chromium test page. **LEFT:** view in a real browser at 1366/1920/phone; hard refresh to see the new favicon.
