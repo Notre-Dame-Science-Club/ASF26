@@ -24,7 +24,9 @@
   position: relative; isolation: isolate; overflow: clip;
 }
 .hx.scene { align-items: stretch; }
-.hx.scene > .wrap.hx__grid { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); align-items: center; gap: clamp(20px, 4vw, 72px); pointer-events: none; }
+/* no tall empty band above and below the content: the hero is as tall as the logo plus a small margin */
+.hx.scene.hero { min-height: 0; padding-block: clamp(20px, 3vw, 40px) clamp(28px, 4vw, 52px); }
+.hx.scene > .wrap.hx__grid { padding-block: 0; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: center; gap: clamp(20px, 4vw, 72px); pointer-events: none; }
 .hx.scene .copy { width: auto; align-self: center; }
 .hx .hx__grid a, .hx .hx__grid button, .hx .hx__logo { pointer-events: auto; }
 
@@ -72,7 +74,7 @@
 
 /* ---------- logo stage ---------- */
 .hx__stage { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-items: center; perspective: 1400px; min-width: 0; }
-.hx__logo { position: relative; z-index: 2; width: 100%; max-width: 720px; aspect-ratio: 806 / 600;
+.hx__logo { position: relative; z-index: 2; width: 100%; max-width: 780px; aspect-ratio: 806 / 600;
   transform: rotateY(calc(var(--px) * 4deg)) rotateX(calc(var(--py) * -3deg)) translate3d(calc(var(--px) * 4px), calc(var(--py) * 3px), 0);
   transform-style: preserve-3d; will-change: transform; }
 .hx__logo svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 18px 34px rgba(0, 0, 0, .45)); }
@@ -111,9 +113,7 @@
 .hero-logo .rb-tooth:nth-of-type(2) { animation-delay: 2.8s; }
 .hero-logo .rb-tooth:nth-of-type(3) { animation-delay: 3s; }
 
-/* the hand and its "Hi!" bubble are switched off: the hero stays formal. The robot still blinks, bobs and follows the pointer. */
-.hx .hero-logo .hand-pos, .hx .hero-logo .hi { display: none; }
-/* (kept for reference) the hand: out from behind the right ear, wave, back in */
+/* the hand: out from behind the right ear, wave, back in */
 .hero-logo .hand-pos { animation: hxFade .01s 4s both; }
 .hero-logo .hi { animation: hxFade .01s 4s both; }
 .hero-logo .hand-slide { transform-origin: 0 0; animation: handCycle var(--cyc) var(--intro) infinite both; }
