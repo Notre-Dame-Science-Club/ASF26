@@ -20,23 +20,26 @@ export default function PortalCards() {
       <h2 className="h2" id="join-h">Registration &amp; Applications</h2>
       <p className="lede">Be a part of the biggest celebration of science and innovation.</p>
       <ul className="pcards">
-        {CARDS.map((c) => {
+        {CARDS.map((c, i) => {
           const info = PORTAL_INFO[c.key]
           const state = stateOf(c.key)
           const copy = portalCopy(c.key, state, portals[c.key], fmtDhaka)
           return (
-            <li key={c.key} className={`pcard${c.main ? ' pcard--main' : ''}`}>
-              <div className="pcard__pic"><img src={c.photo} alt="" loading="lazy" width="600" height="400" onError={(e) => { e.currentTarget.style.display = 'none' }} /></div>
-              <div className="pcard__body">
+            <li key={c.key} className={`pcard${c.main ? ' pcard--main' : ''}`} style={{ '--i': i }}>
+              <div className="pcard__pic">
+                <img src={c.photo} alt="" loading="lazy" width="600" height="400" onError={(e) => { e.currentTarget.style.display = 'none' }} />
+                <span className="pcard__no" aria-hidden="true">0{i + 1}</span>
                 <p className="pcard__chip">{info.chip}</p>
-                <h3 className="pcard__t">{info.title}</h3>
-                <p className="pcard__text">{c.text}</p>
-                <p className="pcard__state"><StatusTag state={state} /> <span>{copy.line}</span></p>
-                {portals[c.key].message && state !== 'unknown' && <p className="pcard__msg">{portals[c.key].message}</p>}
-                {copy.disabled
-                  ? <button type="button" className="btn pcard__btn" disabled>{copy.button}</button>
-                  : <Link to={info.join} className="btn pcard__btn">{copy.button}</Link>}
               </div>
+              <h3 className="pcard__t">{info.title}</h3>
+              <p className="pcard__text">{c.text}</p>
+              <div className="pcard__state">
+                <p><StatusTag state={state} /> <span>{copy.line}</span></p>
+                {portals[c.key].message && state !== 'unknown' && <p className="pcard__msg">{portals[c.key].message}</p>}
+              </div>
+              {copy.disabled
+                ? <button type="button" className="btn pcard__btn" disabled>{copy.button}</button>
+                : <Link to={info.join} className="btn pcard__btn">{copy.button}</Link>}
             </li>
           )
         })}

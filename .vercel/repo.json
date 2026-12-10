@@ -1,0 +1,11 @@
+{
+  "remoteName": "origin",
+  "projects": [
+    {
+      "id": "prj_RoYwuKWtCGWoKeuhPnGwwxtFZVJz",
+      "name": "asf-26",
+      "directory": "asf-backend",
+      "orgId": "team_TElOqG1DEuCs3EPIitGhdsgl"
+    }
+  ]
+}

@@ -1,38 +1,19 @@
 import { useEffect } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link } from 'react-router-dom'
+import Hero from '../components/hero/Hero.jsx'
 import PortalCards, { PortalLinks } from '../components/portal/PortalCards.jsx'
 import RegistrationTimer from '../components/home/RegistrationTimer.jsx'
 import OrbitSection from '../components/orbit/OrbitSection.jsx'
 import useFestSegments from '../lib/useFestSegments.js'
-import { CLUB, FEST, FEST_TITLE, tba, SPONSORS } from '../data/site.js'
+import { FEST_TITLE, SPONSORS } from '../data/site.js'
 import { FEST_SINCE, LEGACY_YEARS } from '../data/fest.js'
 
 export default function Home() {
   const { segments, count } = useFestSegments()
-  const { hash } = useLocation()
   useEffect(() => { document.title = FEST_TITLE }, [])
-  // The hero button goes to the three registrations. Clicking it again while the address already ends in #join must still scroll.
-  const toJoin = (e) => { if (hash === '#join') { e.preventDefault(); document.getElementById('join')?.scrollIntoView() } }
   return (
     <>
-      <section className="scene hero" id="home" data-shape="logo">
-        <div className="wrap hero__in">
-          <div className="copy">
-            <p className="kicker">{CLUB.name} presents</p>
-            <h1 className="hero__title" aria-label={FEST_TITLE}>Notre Dame<br />Annual Science<br />Festival 2026<br /><span className="hero__year">&amp; 36th GKC</span></h1>
-            <dl className="facts">
-              <div><dt>Date</dt><dd>{tba(FEST.date)}</dd></div>
-              <div><dt>Venue</dt><dd>{tba(FEST.venue)}</dd></div>
-              <div><dt>Fee</dt><dd>{tba(FEST.fee)}</dd></div>
-            </dl>
-            <div className="row">
-              <Link to="/#join" className="btn" onClick={toJoin}>Register now</Link>
-              <Link to="/#orbit" className="btn btn--ghost">Choose your orbit</Link>
-            </div>
-            <p className="hint">Move your cursor or tap through the dots. Click to set off a reaction.</p>
-          </div>
-        </div>
-      </section>
+      <Hero />
 
       <PortalCards />
 
