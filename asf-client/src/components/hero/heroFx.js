@@ -144,13 +144,6 @@ export default function initHeroFx(root) {
     draw(t)
   }
 
-  /* ---------- tagline types itself after the reveal ---------- */
-  const tg = svg && svg.querySelector('.tg-txt')
-  if (tg) {
-    const full = tg.textContent; tg.textContent = ''
-    later(() => { let i = 0; const tick = () => { tg.textContent = full.slice(0, ++i); if (i < full.length) later(tick, 75) }; tick() }, 4300)
-  }
-
   /* ---------- glitch ---------- */
   function glitchLoop() {
     later(() => {

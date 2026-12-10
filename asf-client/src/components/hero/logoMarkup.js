@@ -1,5 +1,5 @@
 /* Generated from FInal_Logo.svg. Parts are tagged for animation (see styles/hero.css). */
-export default `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" viewBox="0 0 806 642" class="hero-logo" role="img" aria-label="Notre Dame Annual Science Festival 2026 and 36th GKC" preserveAspectRatio="xMidYMid meet">
+export default `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" viewBox="0 0 806 600" class="hero-logo" role="img" aria-label="Notre Dame Annual Science Festival 2026 and 36th GKC" preserveAspectRatio="xMidYMid meet">
   <defs>
     <style>
       .st0 {
@@ -647,7 +647,7 @@ export default `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.
     <clipPath id="clippath-2">
       <rect class="st121" x="653.92" y="375.11" width="62.49" height="84.44"/>
     </clipPath>
-  <linearGradient id="scanV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><linearGradient id="exh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6e8"/><stop offset=".35" stop-color="#ff8a92" stop-opacity=".8"/><stop offset="1" stop-color="#e11d2e" stop-opacity="0"/></linearGradient><linearGradient id="shineG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff9aa6" stop-opacity="0"/><stop offset=".5" stop-color="#ffffff" stop-opacity=".95"/><stop offset="1" stop-color="#ff9aa6" stop-opacity="0"/></linearGradient><mask id="lgMask" maskUnits="userSpaceOnUse" x="142" y="258" width="806" height="642"><use xlink:href="#lgSrc"/></mask><g id="lgSrc"><path class="st103" d="M399.5,787.69c0,.39-.32.71-.71.71s-.71-.32-.71-.71.32-.71.71-.71.71.32.71.71"/>
+  <clipPath id="eyeClip"><circle cx="540.9" cy="512.6" r="21.5"/></clipPath><clipPath id="stripeClip"><rect x="159" y="806" width="763" height="10"/></clipPath><linearGradient id="scanV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><linearGradient id="exh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6e8"/><stop offset=".35" stop-color="#ff8a92" stop-opacity=".8"/><stop offset="1" stop-color="#e11d2e" stop-opacity="0"/></linearGradient><linearGradient id="shineG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff9aa6" stop-opacity="0"/><stop offset=".5" stop-color="#ffffff" stop-opacity=".95"/><stop offset="1" stop-color="#ff9aa6" stop-opacity="0"/></linearGradient><mask id="lgMask" maskUnits="userSpaceOnUse" x="142" y="258" width="806" height="600"><use xlink:href="#lgSrc"/></mask><g id="lgSrc"><path class="st103" d="M399.5,787.69c0,.39-.32.71-.71.71s-.71-.32-.71-.71.32-.71.71-.71.71.32.71.71"/>
     <path class="st75" d="M831.07,788.16c0,.39-.32.71-.71.71s-.71-.32-.71-.71.32-.71.71-.71.71.32.71.71"/>
     <path class="st110" d="M360.33,784.08c0,.36-.29.66-.66.66s-.66-.29-.66-.66.29-.66.66-.66.66.29.66.66"/>
     <path class="st74" d="M242.39,783.75c0,.39-.32.71-.71.71s-.71-.32-.71-.71.32-.71.71-.71.71.32.71.71"/>
@@ -778,9 +778,9 @@ export default `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.
  </g>
 </g><polygon class="st136" points="663.28 470.65 606.01 470.65 623.88 513.98 605.46 553.71 663.28 553.71 663.28 539.05 625.95 539.05 637.39 514.39 625.4 485.31 663.28 485.31 663.28 470.65"/>
       <path class="st136" d="M794.65,538.4c-2.12,0-4.24-.32-6.32-.9-8.08,7.73-15.22,11.51-18.71,9.11-3.63-2.49-2.44-11.07,2.34-21.99-2.1-3.68-3.36-7.92-3.36-12.47,0-14.55,12.74-26.41,26.1-26.41,1.24,0,2.47.11,3.68.31,6.89-6.86,13.2-10.98,17.33-11.06-6.44-4.07-13.35-6.16-20.85-6.27-23.42,0-43.17,19.86-43.17,43.33s19.5,43.12,43.48,43.12c12.59,0,21.51-5.47,28.83-12.74l-9.59-13.51c-5.52,5.42-12.12,9.49-19.76,9.49Z"/>
-      <g class=""><ellipse class="st126" cx="794.44" cy="511.43" rx="39.7" ry="10.95" transform="translate(-86.45 853.1) rotate(-53.97)"/>
-      </g><ellipse class="ringc-run" cx="794.44" cy="511.43" rx="39.7" ry="10.95" transform="translate(-86.45 853.1) rotate(-53.97)"/>
-      <g class="eyeO">
+      <g class="ringc-wob"><g class=""><ellipse class="st126" cx="794.44" cy="511.43" rx="39.7" ry="10.95" transform="translate(-86.45 853.1) rotate(-53.97)"/>
+      </g><ellipse class="ringc-run" cx="794.44" cy="511.43" rx="39.7" ry="10.95" transform="translate(-86.45 853.1) rotate(-53.97)" pathLength="100"/>
+      </g><g class="eyeO">
         <ellipse class="st145" cx="535.24" cy="512.4" rx="39.01" ry="39.88"/>
         <circle class="st144" cx="540.88" cy="512.6" r="33.37"/>
         <circle class="st145" cx="540.88" cy="512.6" r="20.1"/>
@@ -908,7 +908,7 @@ export default `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.
         <ellipse class="st129" cx="845.33" cy="708.06" rx="1.8" ry="1.09"/>
         <ellipse class="st129" cx="845.33" cy="789.95" rx="1.8" ry="1.09"/>
         <rect class="st85" x="158.75" y="797.47" width="762.86" height=".58"/>
-        <path class="st102" d="M158.75,814.19l5.55-5.85h6.24l-5.55,5.85h-6.24Z"/>
+        <g class="stripes" clip-path="url(#stripeClip)"><g class="stripes-run"><path class="st102" d="M158.75,814.19l5.55-5.85h6.24l-5.55,5.85h-6.24Z"/>
         <path class="st102" d="M176.78,814.19l5.55-5.85h6.24l-5.55,5.85h-6.24Z"/>
         <path class="st102" d="M194.82,814.19l5.55-5.85h6.24l-5.55,5.85h-6.24Z"/>
         <path class="st102" d="M212.85,814.19l5.55-5.85h6.24l-5.55,5.85h-6.24Z"/>
@@ -950,7 +950,7 @@ export default `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.
         <path class="st102" d="M861.97,814.19l5.55-5.85h6.24l-5.55,5.85h-6.24Z"/>
         <path class="st102" d="M880,814.19l5.55-5.85h6.24l-5.55,5.85h-6.24Z"/>
         <path class="st102" d="M898.03,814.19l5.55-5.85h6.24l-5.55,5.85h-6.24Z"/>
-        <rect class="st56" x="158.75" y="826.72" width="762.86" height="1.25"/>
+        </g></g><rect class="st56" x="158.75" y="826.72" width="762.86" height="1.25"/>
       </g>
       <g id="GROUND">
         <rect id="ground_line" class="st70" x="158.75" y="701.38" width="762.86" height="1.91"/>
@@ -1060,13 +1060,13 @@ export default `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.
       <g id="catch_arms">
         <g id="arm_upper">
           <path class="st61" d="M225.81,425.15h94.56v9.53h-94.56v-9.53Z"/>
-          <path class="st139" d="M225.81,429.91h94.56"/>
+          <path class="st139 armdash" d="M225.81,429.91h94.56"/>
           <path class="st130" d="M225.81,437.85l46.88-4.76"/>
           <path class="st22" d="M322.3,417.42l9.72,5.39-10.01,18.05-9.72-5.39,10.01-18.05Z"/>
         </g>
         <g id="arm_lower">
           <path class="st61" d="M225.81,452.13h79.54v9.53h-79.54v-9.53Z"/>
-          <path class="st139" d="M225.81,456.9h79.54"/>
+          <path class="st139 armdash" d="M225.81,456.9h79.54"/>
           <path class="st130" d="M225.81,464.83l39.37-4.76"/>
           <path class="st22" d="M307.28,444.41l9.72,5.39-10.01,18.05-9.72-5.39,10.01-18.05Z"/>
         </g>
@@ -1190,9 +1190,9 @@ export default `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.
  </g>
 </g><polygon class="st136 lg-part" points="663.28 470.65 606.01 470.65 623.88 513.98 605.46 553.71 663.28 553.71 663.28 539.05 625.95 539.05 637.39 514.39 625.4 485.31 663.28 485.31 663.28 470.65" style="--d:2.235s"/>
       <path class="st136 lg-part" d="M794.65,538.4c-2.12,0-4.24-.32-6.32-.9-8.08,7.73-15.22,11.51-18.71,9.11-3.63-2.49-2.44-11.07,2.34-21.99-2.1-3.68-3.36-7.92-3.36-12.47,0-14.55,12.74-26.41,26.1-26.41,1.24,0,2.47.11,3.68.31,6.89-6.86,13.2-10.98,17.33-11.06-6.44-4.07-13.35-6.16-20.85-6.27-23.42,0-43.17,19.86-43.17,43.33s19.5,43.12,43.48,43.12c12.59,0,21.51-5.47,28.83-12.74l-9.59-13.51c-5.52,5.42-12.12,9.49-19.76,9.49Z" style="--d:2.427s"/>
-      <g class="lg-part" style="--d:2.435s"><ellipse class="st126" cx="794.44" cy="511.43" rx="39.7" ry="10.95" transform="translate(-86.45 853.1) rotate(-53.97)"/>
-      </g><ellipse class="ringc-run" cx="794.44" cy="511.43" rx="39.7" ry="10.95" transform="translate(-86.45 853.1) rotate(-53.97)"/>
-      <g class="planet"><g class="lg-part" style="--d:2.164s"><ellipse class="st122" cx="589.37" cy="484.31" rx="4.16" ry="17.24" transform="translate(-92.96 825.4) rotate(-65.97)"/>
+      <g class="ringc-wob"><g class="lg-part" style="--d:2.435s"><ellipse class="st126" cx="794.44" cy="511.43" rx="39.7" ry="10.95" transform="translate(-86.45 853.1) rotate(-53.97)"/>
+      </g><ellipse class="ringc-run" cx="794.44" cy="511.43" rx="39.7" ry="10.95" transform="translate(-86.45 853.1) rotate(-53.97)" pathLength="100"/>
+      </g><g class="planet"><g class="lg-part" style="--d:2.164s"><ellipse class="st122" cx="589.37" cy="484.31" rx="4.16" ry="17.24" transform="translate(-92.96 825.4) rotate(-65.97)"/>
       </g><circle class="st136 lg-part" cx="588.02" cy="483.95" r="6.42" style="--d:2.162s"/>
       </g><g class="lg-part eyeO" style="--d:2.111s">
         <ellipse class="st145" cx="535.24" cy="512.4" rx="39.01" ry="39.88"/>
@@ -1239,7 +1239,8 @@ export default `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.
   <circle class="sp s1" r="1.6" fill="#fef4e6"/><circle class="sp s2" r="1.2" fill="#fef4e6"/><circle class="sp s3" r="1.4" fill="#fef4e6"/><circle class="sp s4" r="1" fill="#fef4e6"/>
  </g>
  <g transform="translate(341 536)"><rect class="exhaust" x="-10" y="0" width="20" height="150" fill="url(#exh)"/></g>
- <g class="tagline"><line class="tg-dash" x1="158" x2="925" y1="896" y2="896" stroke="#fef4e6" stroke-width="1.4" stroke-dasharray="8 7"/><text class="tg-t" x="158" y="876"><tspan class="tg-txt">Create_Compete_Conquer</tspan><tspan class="tg-cur">&#9612;</tspan></text></g>
+
+ <g clip-path="url(#eyeClip)" class="eyelids"><rect class="lid lid-t" x="518" y="490" width="46" height="23.2" fill="#fff6e7"/><rect class="lid lid-b" x="518" y="512.6" width="46" height="23.2" fill="#fff6e7"/><rect class="lid-line" x="526" y="511.9" width="30" height="1.8" rx=".9" fill="#7f011f"/></g>
  <rect class="tower-scan" x="188" y="270" width="36" height="46" fill="url(#scanV)"/>
  <g class="stars">
   <path class="st-a" d="M760 332l2.2 5.8 5.8 2.2-5.8 2.2-2.2 5.8-2.2-5.8-5.8-2.2 5.8-2.2z" fill="#fef4e6"/>
