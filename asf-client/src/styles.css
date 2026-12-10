@@ -369,3 +369,8 @@ fieldset legend { color: var(--red-text); text-transform: uppercase; letter-spac
 .subgroup { display: grid; gap: .6rem; margin-top: .8rem; padding-left: .8rem; border-left: 2px solid var(--line); }
 .oev__prize { margin: .4rem 0 0; font-size: .9rem; }
 .evp__note { font-size: .9rem; font-weight: 400; }
+
+/* Home page FAQ preview */
+.faqhome__head { max-width: 820px; margin-bottom: 1.4rem; }
+.faqhome__head .h2 { margin-top: .6rem; }
+.faqhome__more { max-width: 820px; margin-top: 1.4rem; }

@@ -8,9 +8,8 @@
     - The robot turns its head toward the pointer and the "O" in SCIENCE follows it with its iris.
       With no pointer (phones, or an idle desktop) both wander on their own.
     - Optional particle canvas (.hx__fx). The home page leaves it out, the page already has its own dots.
-    - Click anywhere: a ripple and a shockwave. Click the robot: it jumps and waves right away.
-    - Now and then the logo glitches for a third of a second.
     - Buttons lean toward the pointer a little.
+    (The click ripple, the "Hi!" wave and the glitch flicker were removed: the hero is kept formal.)
   Stops when the hero is off screen or the tab is hidden. Reduced motion: only a still frame.
 */
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
@@ -94,12 +93,6 @@ export default function initHeroFx(root) {
     spotDirty = true
   }
   function onLeave() { ptr.cx = ptr.cy = -9999; ptr.last = performance.now() - 2500 }
-  function onDown(e) {
-    const r = root.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top
-    shocks.push({ x, y, t: 0 })
-    const rip = document.createElement('i'); rip.className = 'hx__ripple'; rip.style.left = x + 'px'; rip.style.top = y + 'px'
-    root.appendChild(rip); later(() => rip.remove(), 950)
-  }
   let spotDirty = false, spotX = 0, spotY = 0
 
   /* ---------- robot ---------- */
@@ -144,14 +137,6 @@ export default function initHeroFx(root) {
     draw(t)
   }
 
-  /* ---------- glitch ---------- */
-  function glitchLoop() {
-    later(() => {
-      if (logo) { logo.classList.add('is-glitch'); later(() => logo.classList.remove('is-glitch'), 360) }
-      glitchLoop()
-    }, 6000 + Math.random() * 5000)
-  }
-
   /* ---------- magnetic buttons ---------- */
   const btns = [...root.querySelectorAll('.hx__cta .btn')]
   const mag = btns.map((b) => {
@@ -165,13 +150,12 @@ export default function initHeroFx(root) {
   resize()
   const ro = new ResizeObserver(resize); ro.observe(root)
   const io = new IntersectionObserver(([en]) => { onscreen = en.isIntersecting }, { threshold: 0 }); io.observe(root)
-  root.addEventListener('pointermove', onMove); root.addEventListener('pointerleave', onLeave); root.addEventListener('pointerdown', onDown)
+  root.addEventListener('pointermove', onMove); root.addEventListener('pointerleave', onLeave)
   raf = requestAnimationFrame(frame)
-  glitchLoop()
 
   return () => {
     cancelAnimationFrame(raf); ro.disconnect(); io.disconnect()
-    root.removeEventListener('pointermove', onMove); root.removeEventListener('pointerleave', onLeave); root.removeEventListener('pointerdown', onDown)
+    root.removeEventListener('pointermove', onMove); root.removeEventListener('pointerleave', onLeave); 
     if (robot) robot.removeEventListener('click', hello)
     mag.forEach((off) => off())
     timers.forEach(clearTimeout); timers.clear()

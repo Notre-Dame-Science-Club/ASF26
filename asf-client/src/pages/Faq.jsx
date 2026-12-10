@@ -1,5 +1,6 @@
 import PageHead from '../components/PageHead.jsx'
-import { FAQ, FEST, tba } from '../data/site.js'
+import { FAQ } from '../data/site.js'
+import { faqAnswer } from '../components/faq/FaqPreview.jsx'
 
 export default function Faq() {
   return (
@@ -9,7 +10,7 @@ export default function Faq() {
         {FAQ.map((f) => (
           <details key={f.q}>
             <summary>{f.q}</summary>
-            <p className="muted">{f.a || `Date: ${tba(FEST.date)}. Venue: ${tba(FEST.venue)}.`}</p>
+            <p className="muted">{faqAnswer(f)}</p>
           </details>
         ))}
       </section>

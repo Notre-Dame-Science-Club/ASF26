@@ -1,9 +1,10 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import Hero from '../components/hero/Hero.jsx'
-import PortalCards, { PortalLinks } from '../components/portal/PortalCards.jsx'
+import PortalCards from '../components/portal/PortalCards.jsx'
 import RegistrationTimer from '../components/home/RegistrationTimer.jsx'
 import OrbitSection from '../components/orbit/OrbitSection.jsx'
+import FaqPreview from '../components/faq/FaqPreview.jsx'
 import useFestSegments from '../lib/useFestSegments.js'
 import { FEST_TITLE, SPONSORS } from '../data/site.js'
 import { FEST_SINCE, LEGACY_YEARS } from '../data/fest.js'
@@ -36,7 +37,7 @@ export default function Home() {
 
       <RegistrationTimer />
       <OrbitSection />
-      <PortalLinks />
+      <FaqPreview />
 
       {SPONSORS.length > 0 && (
         <section className="wrap section" data-shape="dust" aria-labelledby="sponsors-h">

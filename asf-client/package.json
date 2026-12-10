@@ -13,6 +13,7 @@
     "preview": "vite preview",
     "check:admin": "node scripts/check-admin-logic.mjs",
     "check:portals": "node scripts/check-portals.mjs",
+    "check:timer": "node scripts/check-timer.mjs",
     "check:crdr": "node scripts/check-crdr.mjs",
     "check:club": "node scripts/check-club.mjs",
     "check:content": "node scripts/check-content-merge.mjs"
