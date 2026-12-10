@@ -18,6 +18,19 @@ export default function Hero() {
   const root = useRef(null)
   const { hash } = useLocation()
   useEffect(() => initHeroFx(root.current), [])
+  // The hero is exactly one screen tall: the window height minus the sticky header. The header's real height depends on the
+  // screen, zoom and fonts, so measure it and publish it as --nav-h (hero.css uses it). Re-measured on every resize.
+  useEffect(() => {
+    const nav = document.querySelector('header.nav')
+    if (!nav) return
+    const set = () => document.documentElement.style.setProperty('--nav-h', `${Math.round(nav.getBoundingClientRect().height)}px`)
+    set()
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(set) : null
+    ro?.observe(nav)
+    window.addEventListener('resize', set)
+    if (document.fonts?.ready) document.fonts.ready.then(set)
+    return () => { ro?.disconnect(); window.removeEventListener('resize', set) }
+  }, [])
   // The hero button goes to the three registrations. Clicking it again while the address already ends in #join must still scroll.
   const toJoin = (e) => { if (hash === '#join') { e.preventDefault(); document.getElementById('join')?.scrollIntoView() } }
 

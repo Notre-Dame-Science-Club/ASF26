@@ -24,14 +24,15 @@
   /* One scale for the whole hero on a desktop screen. 1 unit = 1px at a 1536px wide window (what the design was tuned on).
      A bigger window, or a browser zoomed out, makes every size grow with it, so the picture keeps the same proportions on any
      screen. --r is the old "1rem" of the hero. On phones and tablets (max-width 900px) the scale is back to 1 unit = 1px. */
-  --u: calc(min(100vw, 2400px) / 1536);
+  --u: min(calc(min(100vw, 2400px) / 1536), calc((100svh - var(--nav-h, 88px)) / 700));
   --r: max(10.5px, calc(var(--u) * 16));
   font-size: var(--r);
   position: relative; isolation: isolate; overflow: clip;
 }
-.hx.scene { align-items: stretch; }
-/* no tall empty band above and below the content: the hero is as tall as the logo plus a small margin */
-.hx.scene.hero { min-height: 0; padding-block: calc(var(--r) * 2) calc(var(--r) * 1.25); }
+.hx.scene { align-items: center; }
+/* the hero fills the whole first screen, exactly: window height minus the header (--nav-h, measured in Hero.jsx).
+   The banner behind it always covers this box, and the content sits in the middle of it. */
+.hx.scene.hero { min-height: calc(100vh - var(--nav-h, 88px)); min-height: calc(100svh - var(--nav-h, 88px)); padding-block: calc(var(--r) * 1.25); }
 .hx.scene > .wrap.hx__grid { width: calc(var(--r) * 72.5); max-width: 100%; padding-inline: calc(var(--r) * 3); padding-block: 0; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: center; gap: calc(var(--r) * 3.8); pointer-events: none; }
 .hx.scene .copy { width: auto; align-self: center; }
 .hx .hx__grid a, .hx .hx__grid button, .hx .hx__logo { pointer-events: auto; }
@@ -278,7 +279,7 @@
 /* ---------- phones and tablets: stacked, and the banner is composed for a tall screen ---------- */
 @media (max-width: 900px) {
   .hx { --u: 1px; --r: 16px; }
-  .hx.scene.hero { padding-block: 22px 24px; }
+  .hx.scene.hero { display: flex; padding-block: 22px 24px; }
   .hx.scene > .wrap.hx__grid { width: min(1160px, 100%); padding-inline: var(--gutter); grid-template-columns: 1fr; gap: 10px; }
   .hx .copy { order: 2; }
   .hx__stage { order: 1; }
