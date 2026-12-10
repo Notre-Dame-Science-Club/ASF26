@@ -61,7 +61,7 @@ export default function ProfileSetup() {
 
   return (
     <>
-      <PageHead kicker="Profile" title="Tell us about yourself" lede="Your institution cannot be changed later, so choose it carefully." />
+      <PageHead kicker="Profile" title="Tell us about yourself" lede="Your institution cannot be changed later, so choose it carefully." noindex />
       <section className="wrap narrow">
         <form className="panel form" onSubmit={submit}>
           <label>Full name<input value={f.name} onChange={set('name')} autoComplete="name" required /></label>

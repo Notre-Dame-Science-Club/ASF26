@@ -11,7 +11,7 @@ import PreviousFests from '../components/about/PreviousFests.jsx'
 export default function About() {
   return (
     <>
-      <PageHead kicker="About" title="About the festival" />
+      <PageHead kicker="About" title="About the festival" description="About the Notre Dame Annual Science Festival & GKC, organized by the Notre Dame Science Club (NDSC) at Notre Dame College, Dhaka: our history, rules and previous festivals." />
       <MediaBlock />
       <section className="wrap about">
         <div className="about__main">

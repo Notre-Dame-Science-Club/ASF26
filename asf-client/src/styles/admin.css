@@ -164,6 +164,19 @@ a.adm-nav__link:hover { background: var(--surface-2); }
 .adm-check { display: flex; gap: .5rem; align-items: center; min-height: 44px; }
 .adm-link { background: none; border: 0; color: inherit; font: inherit; text-align: left; text-decoration: underline; cursor: pointer; padding: 0; }
 
+/* CR/DR applicant gallery (Table/Gallery toggle on Applications.jsx): plain photo grid, not styled like the public site. */
+.adm-viewtoggle { display: flex; gap: .5rem; margin: .4rem 0 .8rem; }
+.adm-gallery-wrap { display: grid; gap: 1rem; }
+.adm-gallery { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 1rem; }
+.adm-gcard { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); overflow: hidden; }
+.adm-gcard__btn { display: grid; gap: .3rem; width: 100%; padding: 0 0 .7rem; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.adm-gcard__btn:hover, .adm-gcard__btn:focus-visible { background: var(--surface-2); }
+.adm-gcard__photo { display: block; aspect-ratio: 4 / 5; background: var(--surface-2); }
+.adm-gcard__photo .adm-thumb, .adm-gcard__photo .adm-thumb--lg { width: 100%; height: 100%; max-width: none; min-height: 0; object-fit: cover; border-radius: 0; border: 0; }
+.adm-gcard__name { font-weight: 700; padding: .5rem .7rem 0; }
+.adm-gcard__meta { display: grid; gap: .15rem; padding: 0 .7rem; font-size: .82rem; color: var(--muted); }
+.adm-gcard__code { font-size: .75rem; opacity: .8; }
+
 /* ---- Step 11: Segments and Events screens ---- */
 .cnt-list { list-style: none; margin: 1rem 0; padding: 0; display: grid; gap: .5rem; }
 .cnt-row { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; padding: .7rem .9rem; background: var(--surface); border: 1px solid var(--line); }

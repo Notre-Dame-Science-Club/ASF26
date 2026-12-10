@@ -16,6 +16,8 @@ export const filterShape = {
   division: opt(z.string().trim().max(30)),
   district: opt(z.string().trim().max(40)),
   institutionType: opt(z.enum(["School", "College", "University"])),
+  institution: opt(z.string().trim().max(120)),
+  classLevel: opt(z.string().trim().max(40)),
   reachBand: opt(z.enum(REACH_BANDS)),
   hasExperience: opt(yesNo),
   offlineBooth: opt(yesNo),
@@ -38,6 +40,8 @@ export const listQuerySchema = z.object({
 export type ApplicationListQuery = z.infer<typeof listQuerySchema>;
 
 export const statsQuerySchema = z.object({ portal: z.enum(["crdr", "club"]) });
+// Distinct values for the "College" and "Class" filter dropdowns (Applications.jsx).
+export const filterOptionsQuerySchema = z.object({ portal: z.enum(["crdr", "club"]) });
 
 export const reviewSchema = z
   .strictObject({

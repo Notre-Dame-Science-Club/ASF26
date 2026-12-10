@@ -31,7 +31,7 @@ export default function PortalDashboard({ portal }) {
 
   return (
     <>
-      <PageHead kicker={info.short} title={`${info.short} dashboard`} />
+      <PageHead kicker={info.short} title={`${info.short} dashboard`} noindex />
       <section className="wrap narrow crdr__dash">
         {err && <p className="err" role="alert">{err}</p>}
         {!loaded && !err && <p className="panel muted" role="status">Loading</p>}

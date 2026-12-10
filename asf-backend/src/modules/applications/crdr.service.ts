@@ -116,6 +116,12 @@ export const getMyCrdrApplication = async (who: Identity) => {
     district: a.district,
     status: a.applicationStatus,
     photoUrl: a.photoUrl ?? null,
+    // The applicant's own answers, shown on their dashboard. Consent ticks and anything internal are left out.
+    profile: Object.fromEntries(
+      ["phone", "whatsapp", "facebookUrl", "classLevel", "group", "hasVolunteered", "experienceDescription", "hasEventExperience", "reachBand", "promotionPlan", "motivation", "drParticipationPlan"]
+        .filter((k) => profile[k] !== undefined && profile[k] !== null && profile[k] !== "")
+        .map((k) => [k, profile[k]])
+    ),
     submittedAt: (a as { createdAt?: Date }).createdAt ?? null,
     // The reason is shown only for a rejection and only if the admin wrote one for the applicant.
     recognition: a.applicationStatus === "approved" ? a.recognition ?? null : null,

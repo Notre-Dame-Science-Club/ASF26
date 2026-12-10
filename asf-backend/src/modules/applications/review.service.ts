@@ -32,6 +32,9 @@ export const buildFilter = (f: ApplicationFilter): Rec => {
   if (f.division) m.division = f.division;
   if (f.district) m.district = f.district;
   if (f.institutionType) m["profile.institutionType"] = f.institutionType;
+  // Exact, case-insensitive: the admin picks these from a dropdown of the real stored values (see listFilterOptions).
+  if (f.institution) m.institutionName = new RegExp(`^${escapeRegExp(f.institution)}$`, "i");
+  if (f.classLevel) m["profile.classLevel"] = new RegExp(`^${escapeRegExp(f.classLevel)}$`, "i");
   if (f.reachBand) m.reachBand = f.reachBand;
   // "Experience" = previously a volunteer/organiser/representative OR took part in / organised similar events.
   if (f.hasExperience === "yes") and.push({ $or: [{ "profile.hasVolunteered": true }, { "profile.hasEventExperience": true }] });
@@ -71,6 +74,8 @@ const rowOf = (a: Rec) => {
     division: a.division ?? null,
     district: a.district ?? null,
     reachBand: a.reachBand ?? null,
+    institutionType: a.portal === "crdr" ? (profile.institutionType ?? null) : null,
+    classLevel: a.portal === "crdr" ? (profile.classLevel ?? null) : null,
     participantsCount: profile.participantsCount ?? null,
     offlineBooth: typeof profile.offlineBooth === "boolean" ? profile.offlineBooth : null,
     experience: a.portal === "crdr" ? profile.hasVolunteered === true || profile.hasEventExperience === true : null,
@@ -128,6 +133,21 @@ export const applicationStats = async (portal: "crdr" | "club") => {
     portal, total, byStatus, byType, testCount,
     byDivision: [...divs.entries()].map(([division, v]) => ({ division, ...v } as Record<string, number | string>)).sort((a, b) => Number(b.total ?? 0) - Number(a.total ?? 0)),
     target, approved: byStatus.approved ?? 0, overTarget: target > 0 && (byStatus.approved ?? 0) > target,
+  };
+};
+
+// ---- filter dropdown options --------------------------------------------------
+
+/** Distinct colleges/schools and (for crdr) distinct class/level values, for the "College" and "Class" filters. */
+export const listFilterOptions = async (portal: "crdr" | "club") => {
+  const [institutionsRaw, classLevelsRaw] = await Promise.all([
+    Application.distinct("institutionName", { portal }),
+    portal === "crdr" ? Application.distinct("profile.classLevel", { portal }) : Promise.resolve([]),
+  ]);
+  const clean = (list: unknown[]) => [...new Set(list.filter((v): v is string => typeof v === "string" && v.trim().length > 0))];
+  return {
+    institutions: clean(institutionsRaw).sort((a, b) => a.localeCompare(b)),
+    classLevels: clean(classLevelsRaw).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })),
   };
 };
 

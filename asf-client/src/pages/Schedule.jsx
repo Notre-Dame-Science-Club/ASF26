@@ -17,7 +17,8 @@ export default function Schedule() {
   const day = days.find((d) => d.id === dayId) || days[0]
   return (
     <>
-      <PageHead kicker="Schedule" title="Three days, one festival" lede={`${FEST.date} at ${FEST.venue}.`} />
+      <PageHead kicker="Schedule" title="Three days, one festival" lede={`${FEST.date} at ${FEST.venue}.`}
+        description={`Full schedule of the Notre Dame Annual Science Festival & GKC: ${FEST.date} at ${FEST.venue}.`} />
       <section className="wrap">
         <div className="tabs" role="tablist" aria-label="Festival days">
           {SCHEDULE_DAYS.map((d) => (

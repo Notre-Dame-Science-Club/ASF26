@@ -3,7 +3,6 @@ import PageTitle from '../../components/crdr/PageTitle.jsx'
 import CrdrApply from '../../components/crdr/CrdrApply.jsx'
 import StickyApply from '../../components/crdr/StickyApply.jsx'
 import { scrollToApply } from '../../components/crdr/scrollToApply.js'
-import { DIVISIONS } from '../../data/bdGeo.js'
 import {
   CRDR_HERO, CRDR_ROLES, CRDR_DISTINCTION, CRDR_BENEFITS, CRDR_DUTIES, CRDR_ELIGIBILITY, CRDR_CTA,
 } from '../../data/crdrContent.js'
@@ -20,7 +19,7 @@ const Icon = ({ n }) => <svg className="crdr__icon" width="28" height="28" viewB
 export default function JoinCrDr() {
   return (
     <div className="crdr">
-      <PageTitle title={CRDR_HERO.title} />
+      <PageTitle title={CRDR_HERO.title} description={`${CRDR_HERO.subtitle} Apply to become a Campus/Divisional Representative for the Notre Dame Annual Science Festival & GKC, organized by the Notre Dame Science Club (NDSC).`} />
 
       {/* 1. Hero */}
       <section className="wrap crdr__hero" id="crdr-hero" aria-labelledby="crdr-h1">
@@ -30,13 +29,6 @@ export default function JoinCrDr() {
           <p className="lede">{CRDR_HERO.subtitle}</p>
           <div className="row"><a href="#apply" className="btn" onClick={scrollToApply}>{CRDR_HERO.cta}</a></div>
         </div>
-        <figure className="crdr__map" aria-label="Eight divisions: Dhaka for CR, seven others for DR">
-          <img src="/img/ndsc-logo.svg" alt="" width="72" height="72" />
-          <ul className="crdr__divs">
-            {DIVISIONS.map((d) => <li key={d} className={d === 'Dhaka' ? 'is-cr' : 'is-dr'}><b>{d === 'Dhaka' ? 'CR' : 'DR'}</b>{d}</li>)}
-          </ul>
-          <figcaption className="muted">One festival, eight divisions. Representatives link every campus and division to it.</figcaption>
-        </figure>
       </section>
 
       {/* 2. What is a CR / What is a DR */}

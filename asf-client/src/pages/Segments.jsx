@@ -29,7 +29,8 @@ export default function Segments() {
   return (
     <>
       <PageHead kicker="Segments" title="Choose your orbit"
-        lede={`${total} events across ${SEGMENTS.length} segments. Categories follow your ${CLASS_NOTE.toLowerCase()}.`} />
+        lede={`${total} events across ${SEGMENTS.length} segments. Categories follow your ${CLASS_NOTE.toLowerCase()}.`}
+        description="All segments and events at the Notre Dame Annual Science Festival & GKC: quizzes, project shows, workshops and more, by category and class." />
 
       <section className="wrap filters" aria-label="Filter events">
         <div className="filters__group" role="group" aria-label="Category">

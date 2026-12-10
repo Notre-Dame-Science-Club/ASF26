@@ -75,6 +75,7 @@ adminRouter.post("/email-templates/:key/test", requireRole("editor"), mail.testT
 // Personal data in exports: editor and super only. Fixed paths come before /:id.
 adminRouter.get("/applications", apps.list);
 adminRouter.get("/applications/stats", apps.stats);
+adminRouter.get("/applications/options", apps.filterOptions);
 adminRouter.get("/applications/export.csv", requireRole("editor"), apps.exportCsv);
 adminRouter.post("/applications/bulk-status", requireRole("editor"), validate(bulkSchema), apps.bulk);
 adminRouter.get("/applications/:id", apps.detail);

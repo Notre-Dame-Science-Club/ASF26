@@ -10,7 +10,7 @@ export default function JoinClub() {
   const b = CLUB_BENEFITS
   return (
     <div className="crdr club">
-      <PageTitle title={CLUB_HERO.title} />
+      <PageTitle title={CLUB_HERO.title} description={`${CLUB_HERO.subtitle} Become an official club partner for the Notre Dame Annual Science Festival & GKC, organized by the Notre Dame Science Club (NDSC).`} />
 
       {/* 1. Hero */}
       <section className="wrap crdr__hero" id="club-hero" aria-labelledby="club-h1">
@@ -20,16 +20,6 @@ export default function JoinClub() {
           <p className="lede">{CLUB_HERO.subtitle}</p>
           <div className="row"><a href="#apply" className="btn" onClick={scrollToApply}>{CLUB_HERO.cta}</a></div>
         </div>
-        <figure className="crdr__map" aria-label="Where your club logo appears">
-          <img src="/img/ndsc-logo.svg" alt="" width="72" height="72" />
-          <ul className="club__glance">
-            <li>Official Club Partner recognition</li>
-            <li>Logo on the photo booth backdrop</li>
-            <li>Logo on the Club Partner banner</li>
-            <li>Logo in NDSC Facebook promotion</li>
-          </ul>
-          <figcaption className="muted">One festival, many clubs. Partner with NDSC and bring your campus along.</figcaption>
-        </figure>
       </section>
 
       {/* 2. Why partner with NDSC: the club's benefits text (Appendix B) */}

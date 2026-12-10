@@ -5,7 +5,7 @@ import { STEPS } from '../data/site.js'
 export default function HowToJoin() {
   return (
     <>
-      <PageHead kicker="How to join" title="From sign up to participation" />
+      <PageHead kicker="How to join" title="From sign up to participation" description="How to join the Notre Dame Annual Science Festival & GKC: sign up, complete your profile and register for segments and events." />
       <section className="wrap">
         <ol className="steps">
           {STEPS.map((s, i) => (

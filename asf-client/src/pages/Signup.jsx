@@ -6,7 +6,7 @@ import PortalGate from '../components/portal/PortalGate.jsx'
 export default function Signup() {
   return (
     <>
-      <PageHead kicker="Sign up" title="Create your account" lede="Sign up with your Google account, then fill in your profile. You can register for events from your dashboard." />
+      <PageHead kicker="Sign up" title="Create your account" lede="Sign up with your Google account, then fill in your profile. You can register for events from your dashboard." noindex />
       {/* The participant portal gates new sign-ups: "will start soon" / "closed" cards replace the button. */}
       <PortalGate portal="participant">
         <section className="wrap panel narrow">

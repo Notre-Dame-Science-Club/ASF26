@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
 import AppError from "../../utils/appError.js";
 import { audit } from "../../utils/audit.js";
-import { filterSchema, listQuerySchema, statsQuerySchema, type BulkInput, type ReviewInput } from "../applications/review.validation.js";
+import { filterOptionsQuerySchema, filterSchema, listQuerySchema, statsQuerySchema, type BulkInput, type ReviewInput } from "../applications/review.validation.js";
 import * as svc from "../applications/review.service.js";
 
 const actor = (res: Response): svc.Actor => ({ email: res.locals.email as string, uid: res.locals.uid as string });
@@ -17,6 +17,11 @@ export const list = async (req: Request, res: Response): Promise<void> => {
 
 export const stats = async (req: Request, res: Response): Promise<void> => {
   res.json({ success: true, data: await svc.applicationStats(statsQuerySchema.parse(req.query).portal) });
+};
+
+// "College" and "Class" filter dropdowns (Applications.jsx) are built from this, not typed free-hand.
+export const filterOptions = async (req: Request, res: Response): Promise<void> => {
+  res.json({ success: true, data: await svc.listFilterOptions(filterOptionsQuerySchema.parse(req.query).portal) });
 };
 
 export const detail = async (req: Request, res: Response): Promise<void> => {

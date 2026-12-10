@@ -15,7 +15,7 @@ export default function LoginPortal({ portal }) {
   if (!loading && firebaseUser) return <Navigate to={info.dashboard} replace />
   return (
     <>
-      <PageHead kicker={`Login | ${info.short}`} title={`${info.short} login`} lede="Log in with the Google account you used to apply. Your application status and, after approval, your promo code are in your dashboard." />
+      <PageHead kicker={`Login | ${info.short}`} title={`${info.short} login`} lede="Log in with the Google account you used to apply. Your application status and, after approval, your promo code are in your dashboard." noindex />
       <section className="wrap panel narrow">
         <GoogleButton label="Continue with Google" redirectTo={info.dashboard} />
         <p className="muted">Have not applied yet? <Link to={info.join}>{info.applyLabel}</Link></p>

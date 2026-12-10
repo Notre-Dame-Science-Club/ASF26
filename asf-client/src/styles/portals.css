@@ -38,12 +38,13 @@
 .pcard > :not(.pcard__pic) { margin-inline: 1.3rem; }
 .pcard::before { content: ''; position: absolute; z-index: 2; left: 0; top: 0; height: 3px; width: 100%; background: linear-gradient(90deg, transparent, var(--red-text), transparent); transform: translateX(-100%); animation: pcSweep 5s calc(var(--i) * .8s + 1.2s) ease-in-out infinite; }
 .pcard:hover { transform: translateY(-6px); border-color: var(--red-text); box-shadow: 0 24px 50px rgba(216, 30, 69, .22); }
-.pcard__pic { position: relative; aspect-ratio: 16 / 9; background: var(--surface-2); overflow: hidden; margin-bottom: 1.1rem; }
-.pcard__pic::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(42, 1, 12, .1), rgba(42, 1, 12, .15) 45%, #3d0617 100%); }
-.pcard__pic img { display: block; width: 100%; height: 100%; object-fit: cover; transform: scale(1.04); transition: transform 1.2s cubic-bezier(.2, .9, .2, 1); }
-.pcard:hover .pcard__pic img { transform: scale(1.14); }
-.pcard__no { position: absolute; z-index: 1; top: .5rem; left: 1rem; font: 900 3.2rem/1 var(--display); color: transparent; -webkit-text-stroke: 1.5px rgba(255, 255, 255, .55); letter-spacing: .02em; }
-.pcard__chip { position: absolute; z-index: 1; left: 1.3rem; bottom: .8rem; padding: .25rem .7rem; border: 1px solid var(--red-text); background: rgba(42, 1, 12, .72); color: var(--red-text); font: 700 .7rem/1.3 var(--body); letter-spacing: .18em; backdrop-filter: blur(4px); }
+.pcard__head { position: relative; display: flex; align-items: flex-end; justify-content: space-between; gap: .8rem; min-height: 112px; padding: 1rem 1.3rem .9rem; margin-bottom: 1.1rem; overflow: hidden;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(33.333% - 1px), rgba(253, 241, 223, .1) calc(33.333% - 1px) 33.333%), linear-gradient(to bottom, #52092a, #2f0211);
+  border-bottom: 1px solid rgba(253, 241, 223, .55); }
+.pcard__head::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: repeating-linear-gradient(115deg, rgba(253, 241, 223, .85) 0 7px, transparent 7px 15px); }
+.pcard__no { font: 900 4.2rem/.8 var(--display); color: transparent; -webkit-text-stroke: 1.5px rgba(253, 241, 223, .7); letter-spacing: .02em; }
+.pcard__chip { margin-bottom: .45rem; padding: .35rem 1.3rem; background: var(--cream, #fdf1df); color: var(--cream-ink, #5a0a22); font: 800 .7rem/1.3 var(--body); letter-spacing: .18em; white-space: nowrap;
+  clip-path: polygon(0 0, 100% 0, calc(100% - .6em) 50%, 100% 100%, 0 100%, .6em 50%); }
 .pcard__t { align-self: start; font: 900 clamp(1.6rem, 2.5vw, 2rem)/1 var(--display); text-transform: uppercase; letter-spacing: .03em; min-height: 2em; display: flex; align-items: flex-end; padding-bottom: .15em; }
 .pcard__text { align-self: start; color: #f6dfd9; margin-top: .5rem; }
 .pcard__state { align-self: start; display: grid; gap: .5rem; margin-top: 1rem; padding-top: .9rem; border-top: 1px dashed var(--line); color: var(--muted); font-size: .9rem; }
@@ -54,8 +55,9 @@
 .pcard:not(.pcard--main) .pcard__btn:not(:disabled):hover { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 /* The participant card is the strongest: festival red frame and a red chip. Same size as the others. */
 .pcard--main { border-color: var(--red); box-shadow: 0 0 0 1px var(--red), 0 20px 50px rgba(216, 30, 69, .2); }
-.pcard--main .pcard__chip { background: var(--red); border-color: var(--red); color: #fff; }
+.pcard--main .pcard__chip { background: var(--red); color: #fff; }
 .pcard--main .pcard__no { -webkit-text-stroke-color: var(--red-text); }
+.pcard--main .pcard__head { background: repeating-linear-gradient(90deg, transparent 0 calc(33.333% - 1px), rgba(253, 241, 223, .12) calc(33.333% - 1px) 33.333%), linear-gradient(to bottom, #8a1235, #3d0617); }
 @keyframes pcIn { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
 @keyframes pcSweep { 0%, 55% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
 @media (max-width: 900px) {

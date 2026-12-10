@@ -11,7 +11,8 @@ export default function Committee() {
   return (
     <>
       <PageHead kicker="Executive committee" title={`Executive Committee ${COMMITTEE.session}`}
-        lede="The students of the Notre Dame Science Club who organize the festival." />
+        lede="The students of the Notre Dame Science Club who organize the festival."
+        description={`The ${COMMITTEE.session} Executive Committee of the Notre Dame Science Club (NDSC), organizers of the Notre Dame Annual Science Festival & GKC.`} />
       <section className="wrap">
         {groups.map((g) => (
           <div key={g.title || 'all'} className="cgroup">

@@ -2,14 +2,6 @@
    Art is reused from public/img/hero/. Colour tokens are in styles.css :root. */
 body { background: radial-gradient(120% 70% at 50% 0%, #550a25 0%, transparent 70%), var(--bg) fixed; }
 
-/* page headings: dragon on the left, cyborg on the right */
-.phead { position: relative; isolation: isolate; padding-block: clamp(8px, 2vw, 20px); }
-.phead::before, .phead::after { content: ''; position: absolute; z-index: -1; pointer-events: none; background: no-repeat center / contain; }
-.phead::before { left: 0; top: 0; bottom: 0; width: min(280px, 45%); background-image: url('/img/hero/hero-arc2.webp'); background-position: left center; opacity: .35; }
-.phead::after { right: var(--gutter); top: 0; bottom: 0; width: min(300px, 42%); background-image: url('/img/hero/hero-fig.webp'); background-position: right bottom; opacity: .55;
-  -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent); mask-image: linear-gradient(to bottom, #000 60%, transparent); }
-@media (max-width: 700px) { .phead::after { opacity: .22; } .phead::before { opacity: .2; } }
-
 /* footer: the earth rising from the bottom of the banner */
 .foot { isolation: isolate; overflow: hidden; background: var(--surface); }
 .foot::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: url('/img/hero/hero-bg.webp') center bottom / cover no-repeat; opacity: .5;
@@ -40,3 +32,93 @@ body .evp__hero, body .crdr__hero { position: relative; isolation: isolate; }
 body .evp__hero::after, body .crdr__hero::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .3;
   background: url('/img/hero/hero-arc2.webp') left center / auto 90% no-repeat, url('/img/hero/hero-fig.webp') right bottom / auto 100% no-repeat; }
 @media (max-width: 700px) { body .evp__hero::after, body .crdr__hero::after { opacity: .15; } }
+
+
+/* =====================================================================
+   BANNER KIT (pass 3): parts lifted from the event banner
+   cream ribbon, tower truss, film-strip band, hazard dashes, halftone, date pill
+   ===================================================================== */
+:root {
+  --cream: #fdf1df; --cream-ink: #5a0a22; --deep: #22000a;
+  --truss: linear-gradient(45deg, transparent 44%, var(--cream) 44% 56%, transparent 56%) 0 0 / 14px 14px,
+           linear-gradient(-45deg, transparent 44%, var(--cream) 44% 56%, transparent 56%) 0 0 / 14px 14px;
+  --hazard: repeating-linear-gradient(115deg, rgba(253, 241, 223, .85) 0 7px, transparent 7px 15px);
+  --halftone: radial-gradient(circle, rgba(253, 241, 223, .5) 1.1px, transparent 1.6px) 0 0 / 9px 9px;
+}
+
+/* ribbon label (the "NOTRE DAME" ribbon on the banner) */
+body .kicker { display: inline-block; padding: .55em 1.9em; background: var(--cream); color: var(--cream-ink); letter-spacing: .22em; font-weight: 800;
+  clip-path: polygon(0 0, 100% 0, calc(100% - .8em) 50%, 100% 100%, 0 100%, .8em 50%); }
+body .hero .kicker, body .hero__kicker { background: none; color: inherit; clip-path: none; padding: 0; }
+
+/* page headings: tower truss beside the title, dragon swirl + cyborg behind, hazard dashes under */
+.phead { position: relative; isolation: isolate; padding-block: clamp(36px, 6vw, 72px) clamp(28px, 4vw, 44px); }
+.phead::before, .phead::after { content: ''; position: absolute; z-index: -1; pointer-events: none; background: no-repeat; }
+.phead::before { left: calc(var(--gutter) * -.6); top: -10%; bottom: 0; width: min(520px, 70%); background-image: url('/img/hero/hero-arc2.webp'); background-size: contain; background-position: left center; opacity: .3;
+  -webkit-mask-image: linear-gradient(90deg, #000 40%, transparent); mask-image: linear-gradient(90deg, #000 40%, transparent); }
+.phead::after { right: var(--gutter); top: 0; bottom: 0; width: min(320px, 42%); background-image: url('/img/hero/hero-fig.webp'); background-size: contain; background-position: right bottom; opacity: .5;
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent); mask-image: linear-gradient(to bottom, #000 55%, transparent); }
+.phead { background: var(--hazard) var(--gutter) 100% / calc(100% - 2 * var(--gutter)) 6px no-repeat; }
+.phead h1 { position: relative; padding-left: clamp(22px, 3.2vw, 38px); text-shadow: 0 2px 24px rgba(34, 0, 10, .7); }
+.phead h1::before { content: ''; position: absolute; left: 0; top: .08em; bottom: .02em; width: 14px; border-inline: 2px solid var(--cream); background: var(--truss); opacity: .85; }
+.phead h1::after { content: ''; position: absolute; left: 6px; top: -.18em; width: 2px; height: .26em; background: var(--cream); }
+.phead .lede { padding-left: clamp(22px, 3.2vw, 38px); }
+@media (max-width: 700px) { .phead::after { opacity: .2; } .phead::before { opacity: .16; } .phead h1::before { width: 10px; } }
+
+/* film-strip band (stats, like the dark plate under the banner logo) */
+.stats { position: relative; isolation: isolate; border: 0; padding-inline: calc(var(--gutter) + clamp(14px, 3vw, 32px)); }
+.stats::before { content: ''; position: absolute; z-index: -1; inset: 0 var(--gutter); border-top: 1px solid rgba(253, 241, 223, .6); background:
+    repeating-linear-gradient(90deg, transparent 0 calc(25% - 1px), rgba(253, 241, 223, .1) calc(25% - 1px) 25%),
+    linear-gradient(to bottom, #4a0a20, #2a010c); }
+.stats::after { content: ''; position: absolute; left: var(--gutter); right: var(--gutter); bottom: 0; height: 7px; background: var(--hazard); opacity: .85; }
+.stats div { border-left: 0; padding-left: 0; }
+.stats b { color: var(--cream); }
+.stats--inline { padding-inline: 0; }
+.stats--inline::before, .stats--inline::after { display: none; }
+@media (max-width: 640px) { .stats::before { background: linear-gradient(to bottom, #4a0a20, #2a010c); } }
+
+/* date pill (the rounded dark plate with the dates) */
+.timer__cap { display: inline-block; padding: .55rem 1.6rem; border-radius: 999px; background: linear-gradient(#5a0a22, #3a0516); border: 1px solid rgba(253, 241, 223, .35); color: var(--cream); font-weight: 700; }
+.tags a { background: var(--cream); color: var(--cream-ink); border-color: var(--cream); font-weight: 700; }
+.tags a:hover { background: #fff; }
+
+/* cards: halftone corner like the banner's bottom-left dots */
+body .card, body .panel, body .pcard, body .person { position: relative; }
+body .card::after, body .panel::after, body .pcard::after { content: ''; position: absolute; right: 0; bottom: 0; width: 120px; height: 120px; pointer-events: none; background: var(--halftone); opacity: .16;
+  -webkit-mask-image: radial-gradient(circle at 100% 100%, #000, transparent 70%); mask-image: radial-gradient(circle at 100% 100%, #000, transparent 70%); }
+
+/* orbit: cream active node, halftone ring, softer dashes */
+.orbit { --gold: #f6e3c4; }
+.orbit__ring::before { content: ''; position: absolute; inset: 4%; border-radius: 50%; background: var(--halftone); opacity: .1; pointer-events: none;
+  -webkit-mask-image: radial-gradient(circle, transparent 38%, #000 40%, #000 62%, transparent 64%); mask-image: radial-gradient(circle, transparent 38%, #000 40%, #000 62%, transparent 64%); }
+.orbit__node.is-on { background: var(--cream); color: var(--cream-ink); box-shadow: 0 0 36px rgba(253, 241, 223, .45); }
+.orbit__panel { border-left-color: var(--cream); }
+
+/* nav and footer edges */
+.nav { border-bottom-color: rgba(253, 241, 223, .28); }
+.foot { border-top: 1px solid rgba(253, 241, 223, .55); }
+.foot::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 7px; background: var(--hazard); opacity: .7; }
+
+/* recruitment hero heading fits */
+body .crdr__hero h1 { font-size: clamp(1.9rem, 5.4vw, 3.9rem); }
+
+/* ---------- pass 3b ---------- */
+/* a panel that is also .wrap keeps the page gutters on phones */
+body .wrap.panel { width: min(1160px, calc(100% - 2 * var(--gutter))); padding-inline: clamp(1.1rem, 3vw, 2rem); }
+body .wrap.panel.narrow { width: min(760px, calc(100% - 2 * var(--gutter))); }
+
+/* how-to-join steps: cream number plates on a tower line */
+.steps { position: relative; }
+.steps li { position: relative; background-color: var(--surface); border-radius: 0 var(--cut) 0 var(--cut); }
+.steps li:not(:last-child)::after { content: ''; position: absolute; left: calc(1.4rem + 1.1ch); bottom: -1.2rem; height: 1.2rem; width: 0; border-left: 2px dashed rgba(253, 241, 223, .5); }
+.steps__n { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; min-width: 0; margin-top: .1rem; border-radius: 999px; background: var(--cream); color: var(--cream-ink); font-size: 1.5rem; line-height: 1; }
+.steps li:not(:last-child)::after { left: calc(1.4rem + 1.2rem - 1px); }
+body .kicker { margin-bottom: .45rem; vertical-align: top; }
+body .evp__hero::after { opacity: .2; }
+.stats:not(.stats--inline) { margin-top: clamp(32px, 5vw, 56px); }
+.tabs { margin-top: clamp(20px, 3vw, 32px); }
+
+/* CR/DR dashboard: own profile with photo */
+.appcard__profile { margin-top: 1.4rem; padding-top: 1.2rem; border-top: 1px dashed var(--line); display: grid; gap: 1rem; }
+.appcard__photo { width: 160px; height: 200px; object-fit: cover; border: 2px solid var(--cream); border-radius: 0 var(--cut) 0 var(--cut); box-shadow: 0 10px 30px rgba(0, 0, 0, .35); }
+.appcard__long { white-space: pre-wrap; overflow-wrap: anywhere; }

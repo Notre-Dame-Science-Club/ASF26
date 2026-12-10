@@ -6,9 +6,9 @@ import { PORTAL_INFO, portalCopy } from '../../lib/portals.js'
 import { fmtDhaka } from '../../lib/festTimer.js'
 
 const CARDS = [
-  { key: 'crdr', text: 'Represent your institution or division and promote the festival.', photo: '/img/portals/cr-dr.jpg' },
-  { key: 'club', text: 'Join as an Official Club Partner.', photo: '/img/portals/club-partner.jpg' },
-  { key: 'participant', text: 'Register for competitions, events and festival activities.', photo: '/img/portals/participant.jpg', main: true },
+  { key: 'crdr', text: 'Represent your institution or division and promote the festival.' },
+  { key: 'club', text: 'Join as an Official Club Partner.' },
+  { key: 'participant', text: 'Register for competitions, events and festival activities.', main: true },
 ]
 
 /* Home page, directly below the hero: the three ways in. Every card follows its portal's live state. */
@@ -26,8 +26,7 @@ export default function PortalCards() {
           const copy = portalCopy(c.key, state, portals[c.key], fmtDhaka)
           return (
             <li key={c.key} className={`pcard${c.main ? ' pcard--main' : ''}`} style={{ '--i': i }}>
-              <div className="pcard__pic">
-                <img src={c.photo} alt="" loading="lazy" width="600" height="400" onError={(e) => { e.currentTarget.style.display = 'none' }} />
+              <div className="pcard__head">
                 <span className="pcard__no" aria-hidden="true">0{i + 1}</span>
                 <p className="pcard__chip">{info.chip}</p>
               </div>

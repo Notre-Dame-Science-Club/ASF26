@@ -1,17 +1,10 @@
 /* CR & DR recruitment page and dashboard card (Step 6). Built on the tokens in styles.css.
    Two accents from the site palette: CR = festival red (--red-text), DR = amber (#f7cf74, as the "Soon" tag). */
 .crdr { --cr: var(--red-text); --dr: #f7cf74; }
-.crdr__hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: clamp(1.5rem, 4vw, 3rem); align-items: center; padding-block: clamp(40px, 8vw, 88px); min-height: min(80svh, 720px); }
+.crdr__hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(1.5rem, 4vw, 3rem); align-items: center; padding-block: clamp(40px, 8vw, 88px); min-height: min(64svh, 560px); }
+.crdr__hero-copy { max-width: 46rem; }
 .crdr__hero > * { min-width: 0; }
 .crdr__hero h1 { overflow-wrap: break-word; font: 900 clamp(2rem, 7vw, 4.4rem)/.92 var(--display); text-transform: uppercase; margin-top: 1rem; }
-.crdr__map { display: grid; gap: 1.1rem; justify-items: center; margin: 0; padding: clamp(1.2rem, 3vw, 2rem); background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--red); }
-.crdr__map img { height: 72px; width: auto; }
-.crdr__map figcaption { text-align: center; font-size: .9rem; max-width: 34ch; }
-.crdr__divs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; width: 100%; }
-.crdr__divs li { display: flex; align-items: center; gap: .6rem; padding: .55rem .8rem; border: 1px solid var(--line); background: var(--bg); font-weight: 600; }
-.crdr__divs b { font: 800 .72rem/1 var(--body); letter-spacing: .14em; padding: .25rem .45rem; border: 1px solid currentColor; }
-.crdr__divs .is-cr { grid-column: 1 / -1; border-color: var(--cr); } .crdr__divs .is-cr b { color: var(--cr); }
-.crdr__divs .is-dr b { color: var(--dr); }
 
 .crdr__roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: clamp(1rem, 2.5vw, 1.6rem); margin-top: 1.6rem; }
 .crdr__role { display: grid; align-content: start; gap: .8rem; padding: clamp(1.2rem, 3vw, 2rem); background: var(--surface); border: 1px solid var(--line); border-top-width: 4px; }

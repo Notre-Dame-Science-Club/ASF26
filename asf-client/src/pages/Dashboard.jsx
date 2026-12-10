@@ -65,7 +65,7 @@ export default function Dashboard() {
   return (
     <>
       <PageHead kicker="Dashboard" title={`Hello, ${profile.name.split(' ')[0]}`}
-        lede={`${profile.studentClass}, ${profile.institution?.name || 'your institution'}. Your category follows your class as of November 2026.`} />
+        lede={`${profile.studentClass}, ${profile.institution?.name || 'your institution'}. Your category follows your class as of November 2026.`} noindex />
       <section className="wrap">
         {err && <p className="err" role="alert">{err}</p>}
         <CompleteProfileCard />

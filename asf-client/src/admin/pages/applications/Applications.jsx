@@ -9,8 +9,10 @@ import { fmtDhakaDateTime } from '../../lib/dhakaTime.js'
 import { DIVISIONS } from '../../../data/bdGeo.js'
 import { BULK_LIMIT, PAGE_SIZE, REACH_LABEL, STATUSES, STATUS_LABEL, bulkBody, cleanFilters, districtOptions } from '../../lib/applicationsLogic.js'
 import { Thumb } from './parts.jsx'
+import ApplicantGallery from './ApplicantGallery.jsx'
 import { adminDownload } from '../../lib/adminApi.js'
 import ApplicationReview from './ApplicationReview.jsx'
+import ApplicationProfile from './ApplicationProfile.jsx'
 
 const same = (list) => list.map((v) => [v, v])
 const YES_NO = [['yes', 'Yes'], ['no', 'No']]
@@ -29,9 +31,18 @@ export default function Applications({ portal }) {
   const [error, setError] = useState('')
   const [selected, setSelected] = useState(new Set())
   const [openId, setOpenId] = useState(null)
+  const [viewId, setViewId] = useState(null)
   const [bulk, setBulk] = useState(null)
   const seq = useRef(0)
   const [qText, setQText] = useState('')
+  const [view, setView] = useState('table') // 'table' | 'gallery' (gallery: crdr only, photo + name + college/class/district)
+  const [options, setOptions] = useState({ institutions: [], classLevels: [] })
+
+  useEffect(() => {
+    let live = true
+    api.get('/api/admin/applications/options', { portal }).then((r) => { if (live) setOptions(r.data) }).catch(() => {})
+    return () => { live = false }
+  }, [api, portal])
 
   const load = useCallback(async () => {
     const mine = ++seq.current
@@ -106,6 +117,7 @@ export default function Applications({ portal }) {
     { key: 'score', header: 'Score', sortable: true, render: (r) => r.score ?? '-' },
     { key: 'status', header: 'Status', render: (r) => <StatusBadge status={r.status} /> },
     { key: 'submittedAt', header: 'Submitted', sortable: true, render: (r) => fmtDhakaDateTime(r.submittedAt) },
+    { key: 'view', header: 'Profile', render: (r) => <button type="button" className="btn btn--ghost btn--sm" onClick={(e) => { e.stopPropagation(); setViewId(r.id) }}>View</button> },
   ]
   function open(id) { setQueue(data.items.map((r) => r.id)); setOpenId(id) }
 
@@ -134,6 +146,8 @@ export default function Applications({ portal }) {
           {select('division', 'Division', same(DIVISIONS))}
           {select('district', 'District', same(districtOptions(filters.division)))}
           {select('institutionType', 'Institution type', same(['School', 'College', 'University']))}
+          {select('institution', 'College', same(options.institutions))}
+          {select('classLevel', 'Class', same(options.classLevels))}
           {select('reachBand', 'Reach', Object.entries(REACH_LABEL))}
           {select('hasExperience', 'Experience', YES_NO)}
         </>}
@@ -141,14 +155,22 @@ export default function Applications({ portal }) {
         {select('scoreMax', 'Maximum score', same(['1', '2', '3', '4', '5']))}
         {select('unscored', 'Unscored only', [['yes', 'Yes']])}
       </div>
+      {!club && <div className="adm-viewtoggle" role="group" aria-label="View">
+        <button type="button" className={`btn btn--sm${view === 'table' ? '' : ' btn--ghost'}`} onClick={() => setView('table')}>Table</button>
+        <button type="button" className={`btn btn--sm${view === 'gallery' ? '' : ' btn--ghost'}`} onClick={() => setView('gallery')}>Gallery</button>
+      </div>}
       {canEdit && <div className="adm-actions">
         <button type="button" className="btn btn--sm" disabled={!selected.size || selected.size > BULK_LIMIT} onClick={() => startBulk(false)}>Change selected ({selected.size})</button>
         <button type="button" className="btn btn--ghost btn--sm" disabled={!data.total || data.total > BULK_LIMIT} onClick={() => startBulk(true)}>Change all matching ({data.total})</button>
         <button type="button" className="btn btn--ghost btn--sm" onClick={() => adminDownload('/api/admin/applications/export.csv', { portal, ...cleanFilters(filters) }, `applications-${portal}.csv`).catch((e) => toast.error(e.message))}>Export CSV</button>
       </div>}
-      <DataTable caption="Applications" columns={columns} rows={data.items} rowKey={(r) => r.id} loading={loading} error={error} onRetry={load}
-        sort={sort} onSortChange={(s) => { setSort(s); setPage(1) }} page={page} pageSize={PAGE_SIZE} total={data.total} onPageChange={setPage}
-        selectable={canEdit} selected={selected} onSelectedChange={setSelected} onRowClick={(r) => open(r.id)} empty="No applications match." />
+      {view === 'gallery' && !club
+        ? <ApplicantGallery rows={data.items} loading={loading} error={error} onRetry={load} onOpen={(id) => open(id)}
+            page={page} pageSize={PAGE_SIZE} total={data.total} onPageChange={setPage} />
+        : <DataTable caption="Applications" columns={columns} rows={data.items} rowKey={(r) => r.id} loading={loading} error={error} onRetry={load}
+            sort={sort} onSortChange={(s) => { setSort(s); setPage(1) }} page={page} pageSize={PAGE_SIZE} total={data.total} onPageChange={setPage}
+            selectable={canEdit} selected={selected} onSelectedChange={setSelected} onRowClick={(r) => open(r.id)} empty="No applications match." />}
+      {viewId && <ApplicationProfile id={viewId} canReview onClose={() => setViewId(null)} onReview={(id) => { setViewId(null); open(id) }} />}
       {openId && <ApplicationReview id={openId} onClose={() => setOpenId(null)} onMove={move} onChanged={load}
         hasPrev={index > 0 || page > 1} hasNext={index < queue.length - 1 || page * PAGE_SIZE < data.total} />}
       {bulk && <ConfirmDialog open title="Change status in bulk" busy={bulk.busy} error={bulk.error} confirmLabel={bulk.counts ? 'Confirm' : 'Recount'}

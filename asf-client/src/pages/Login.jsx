@@ -5,7 +5,7 @@ import GoogleButton from '../components/GoogleButton.jsx'
 export default function Login() {
   return (
     <>
-      <PageHead kicker="Login" title="Log in to your account" />
+      <PageHead kicker="Login" title="Log in to your account" noindex />
       <section className="wrap panel narrow">
         <p className="muted">Log in with your Google account. Google verifies your email, so your teammates can add you by it.</p>
         <GoogleButton label="Continue with Google" />

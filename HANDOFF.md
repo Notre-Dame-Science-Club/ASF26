@@ -797,3 +797,114 @@ No new env vars, no new endpoints, no migrations beyond those already listed.
 **Done:** in `theme.css`, banner styling for cards, panels, committee cards, portal cards, form fields, tabs, and the event page and CR/DR / Club headers; two leftover old dark colours replaced. Client build passes.
 **Not checked:** no visual check. Check event, CR/DR and Club headers for art behind text, and card hover and focus.
 **Left:** layout redesign of home orbit, dashboards, schedule, about, FAQ (colours only so far); PNG favicons and email template colours; remove unused `lgSrc` group.
+
+## 2026-12-11: Theme pass 3, banner kit (status: partial)
+**Done** (all in `asf-client/src/styles/theme.css`, section "BANNER KIT"; client `npm run build` passes; backend untouched)
+- Banner parts rebuilt in CSS (no new image files): cream **ribbon** on every `.kicker` (hero kicker excluded); **tower truss** + antenna beside every `.phead` h1; **hazard dashes** under `.phead`, under the Home `.stats` band and at the top of the footer; **film-strip band** for `.stats` (seams, cream hairline); **date pill** for the countdown caption; cream **tags**; **halftone** corner on cards/panels/portal cards; **orbit** active node is cream, halftone ring added, `--gold` replaced by cream inside `.orbit`.
+- `.phead` padding restored (pass 2 had squeezed it, so the About heading touched the next block). Dragon swirl (hero-arc2) now fades out to the right, cyborg (hero-fig) fades at the bottom.
+- CR/DR hero h1 smaller so "REPRESENTATIVE" does not break mid-word.
+- Removed the unused `lgSrc` group from `logoMarkup.js` (about 17 KB less). `lgRoot` is untouched.
+- PNG favicons (32, 192, apple-touch) regenerated from `favicon.svg` (wine/cream). `mail/templates.ts` has no colours in it, so nothing to change there.
+**Checked:** Chromium screenshots (Playwright, API stubbed, real fonts) of /, /about, /schedule, /join/cr-dr, /login at 1440 px; Home at 360 px loads without layout break (too small to judge details).
+**Not checked:** /segments, event detail, /join/club-partner, signup, setup, dashboards, portal dashboards, admin panel at 360 px; hover/focus states; contrast of the cream ribbon kicker where `.kicker` sits inside coloured cards.
+**Left**
+1. Layout redesign (not only colours) for dashboards (`/dashboard`, portal dashboards), event detail page, schedule day list, FAQ page, forms (steps bar, success card), committee grid, admin panel (admin still has the plain wine look).
+2. Hero logo shows only tower + "A" at first paint (assembly animation); check it finishes on slow phones.
+3. Optional: real banner pieces as images (world-map earth strip, halftone circle) if CSS halftone feels too faint; the 10 MB SVG must still NOT be shipped, cut small WebP layers instead.
+4. Local check recipe: build with dummy `VITE_FIREBASE_*` env on the command line (never in a file) and stub `/api/**` in Playwright; Firebase throws `auth/invalid-api-key` otherwise.
+
+### 2026-12-11 follow-up to Theme pass 3
+- `.phead` hazard strip is now positioned from the padding box (aligned with the content gutters) and padding-bottom raised, so it no longer overlaps the lede (seen on /committee).
+- Also checked in Chromium (1440 px): /segments, /faq, /committee, /how-to-join, /join/club-partner; 360 px: /signup, /how-to-join.
+- **Fixed (pass 3b):** `section.wrap.panel` (sign-up/login panel) ran edge to edge on phones; `body .wrap.panel` in `theme.css` now keeps the page gutters. How-to-join steps got cream number plates with a dashed connector. `.kicker` got a small bottom margin so the ribbon does not touch the heading.
+- Still not visually checked: event detail page, dashboards (need a signed-in state), admin panel, hover/focus states.
+- Event detail page (/events/:id) checked at 1440 px: fine. Art behind the hero text lowered to opacity .2 so the cyborg face does not fight the fee/notice lines. Dashboards and admin still need a signed-in check (Firebase must be stubbed or a real test project used).
+
+## 2026-12-11: Owner changes after pass 3 (status: done)
+- **Removed** the right-hand box in the Club Partner hero (logo + 4 benefit lines) and the same kind of box in the CR/DR hero (division list). Both heroes are now one column (`JoinClub.jsx`, `JoinCrDr.jsx`, `crdr.css`; dead `.crdr__map`, `.crdr__divs`, `.club__glance` CSS deleted, unused `DIVISIONS` import removed).
+- **Removed** the three photos on the Home registration cards (`PortalCards.jsx`, no `photo` field any more). New card head in `portals.css`: film-strip band with seams, hazard dashes at the bottom, outlined number, cream ribbon chip (red ribbon on the Participant card). `public/img/portals/*.jpg` are no longer used and can be deleted (left in place).
+- Home `.stats` band got a top margin so it no longer touches the cards.
+- Checks: `check:crdr`, `check:club`, `check:portals` pass; client build passes. Screenshots checked: Home (1440 and 360), Club Partner (1440).
+- Owner's rule for later steps: if a page has a side box or picture that only repeats what the text says, remove it instead of restyling it.
+
+## 2026-12-11: Theme finish (status: done for the public site; admin only recoloured)
+- Signed-in pages checked with a test-only bundle (Firebase auth mocked by a Vite alias in a config OUTSIDE the repo, API stubbed in Playwright): participant `/dashboard` and `/cr-dr/dashboard` look right in the banner style (ribbon kicker, truss, hazard dash, cream ribbon on the application card). `.tabs` got a top margin so it no longer touches the promo card above.
+- **Admin panel** (`/admin`): not visually checked (the stubbed data shapes crash its Dashboard; needs real data or a test project). It only has the new wine/cream colours from pass 1, no banner parts. That is on purpose: it is an internal tool, keep it plain and readable.
+- Theme work is finished. Nothing is left in the theme list except the optional: delete unused `public/img/portals/*.jpg`; check hover/focus once on a real device.
+- To repeat the signed-in check: Vite config with `resolve.alias['firebase/auth']` pointing to a mock exporting `getAuth`, `onAuthStateChanged` (calls back with a fake user), `signOut`, `GoogleAuthProvider`, `signInWithPopup`. Profile endpoint is `/api/users/me` (needs `name`, `institution.name`), memberships `/api/me/portals`.
+
+## 2026-12-11: CR/DR full profile on dashboard + admin "View profile" (status: done)
+**Why:** owner: CR/DR applicants give a lot of data and a photo; they must see all of it on their dashboard, and admins need a separate view-only option next to the review.
+**Changed**
+- API `GET /api/applications/crdr/mine` (`crdr.service.ts getMyCrdrApplication`): now also returns `profile` = the applicant's own answers (phone, whatsapp, facebookUrl, classLevel, group, hasVolunteered, experienceDescription, hasEventExperience, reachBand, promotionPlan, motivation, drParticipationPlan; empty values left out). `photoUrl` and `institutionType` were already returned. Still NEVER returned: review score, notes, reason, history, consents.
+- `components/crdr/ApplicationCard.jsx`: new "Your profile" block (photo, email, all answers). Used in `/cr-dr/dashboard` and on `/join/cr-dr` for people who already applied. After the post-festival photo cleanup `photoUrl` is null and the photo simply does not show.
+- Admin: new read-only drawer `admin/pages/applications/ApplicationProfile.jsx`. In the CR/DR and Club applications tables there is a new **Profile → View** button per row (row click still opens the Review drawer). The profile drawer shows status, photo and every stored field, no status buttons, score or notes; it has an "Open review" button. Uses the existing `GET /api/admin/applications/:id`, so viewer-role admins can open it too.
+- Style: `.appcard__profile`, `.appcard__photo` in `theme.css`.
+**Checks:** client and backend `npm run build` pass; backend `typecheck` clean; `check:step6`, client `check:crdr`, `check:club`, `check:admin` pass. Visual check of the dashboard card at 1440 and 360 px with mocked data (photo, long answers, long Facebook link wrap). **Not visually checked:** the admin View drawer (admin pages need real data). Club dashboard is unchanged (the owner asked for CR/DR only).
+**Human test:** apply as CR on a test project, open `/cr-dr/dashboard` (profile + photo), then in the admin panel click View on that row.
+
+## 2026-12-11: CR/DR admin — College/Class filters + applicant photo gallery (status: code written, builds NOT run — no network in this environment)
+
+**Why:** owner: the CR/DR review screen needs real filtering by college and by class (not just institution *type* and free-text search), and a photo-grid view of applicants like `/committee` shows people (photo, name below, then the must-have basics).
+
+**Backend**
+- `models/application.model.ts`: unchanged (institutionName was already a top-level field; classLevel already lives in `profile`).
+- `modules/applications/review.validation.ts`: `filterShape` gained `institution` and `classLevel` (both optional strings). New `filterOptionsQuerySchema` (same shape as `statsQuerySchema`).
+- `modules/applications/review.service.ts`:
+  - `buildFilter`: `institution` → exact, case-insensitive match on `institutionName`; `classLevel` → exact, case-insensitive match on `profile.classLevel`. Exact (not substring) because the admin picks these from a dropdown of real stored values, not free text.
+  - `rowOf`: now also returns `institutionType` and `classLevel` for crdr rows (null for club) — needed by the new gallery cards.
+  - New `listFilterOptions(portal)`: `Application.distinct()` on `institutionName` and (crdr only) `profile.classLevel`, deduped and sorted. This is what fills the "College" and "Class" dropdowns — nobody types a college name by hand.
+- `modules/admin/adminApplications.controller.ts`: new `filterOptions` controller.
+- `modules/admin/admin.route.ts`: new `GET /api/admin/applications/options` — registered **before** `/applications/:id` (route order matters here, same as `/stats` and `/export.csv` above it).
+
+**Frontend**
+- `admin/pages/applications/Applications.jsx`: fetches `/api/admin/applications/options` on mount/portal change; two new filter dropdowns "College" and "Class" (crdr only, built from the fetched distinct lists — same `select()` helper as the existing filters, so same look and same `filters` state/page-reset behaviour). New Table/Gallery toggle (crdr only) above the data; `rowOf`'s new `institutionType`/`classLevel` ride along for free since the table already requests the same rows.
+- New `admin/pages/applications/ApplicantGallery.jsx`: the gallery view. Same `data.items`/loading/error/paging as the table (no second fetch) — just a different layout: photo, name below it, then institution (+ type), class, district/division and the application code in small text. Reuses the existing `Thumb` component (broken-image fallback already handled there) and the same pager markup/classes as `DataTable.jsx`. Clicking a card opens the same review drawer as clicking a table row (`onOpen` → `open(id)`).
+- `styles/admin.css`: new `.adm-viewtoggle`, `.adm-gallery*`, `.adm-gcard*` rules. Deliberately plain (border + grid), matching the existing "admin is an internal tool, keep it plain" rule from the theme-finish step — no banner/hazard styling here.
+
+**Decision — what "address" means for CR/DR:** the CR/DR application form (`crdr.validation.ts`) has no street-address field, only `district` and `division`. The gallery card shows `district, division` where "address" was asked for. If a real postal address is wanted later, that needs a new field added to the application form and schema first — it does not exist in the data today.
+
+**Not done (out of scope for this pass, flag if still wanted):**
+- Club portal has no College/Class filters or gallery (classLevel doesn't exist for clubs; `institution` filter could be added to club too if wanted — same pattern).
+- No bulk action from the gallery view (select/approve); it is read-only navigation into the existing review drawer, same as clicking a table row.
+
+**Known issues / not tested**
+- `npm install`/`npm run build` could not be run in this environment (no network, no `node_modules`). No syntax check beyond manual review and brace/paren counting.
+- Not tested in a browser: the route order fix for `/applications/options` (should work — same pattern as the existing `/stats` and `/export.csv` routes placed before `/:id`), the gallery grid at phone width, and the dropdown lists when there are zero applications yet (distinct() returns `[]`, dropdown shows only "All" — should be fine but unverified).
+
+**What a human must test (after deploy)**
+1. `/admin` → CR & DR applications: College and Class dropdowns list real values and filter correctly; combine with existing filters (status, division, etc.) and confirm the count/results match.
+2. Click "Gallery": photos, names and details show for every applicant on the page; paging works the same as Table; clicking a card opens the same review drawer.
+3. A CR/DR application with no photo still shows a card ("No image" placeholder, not a broken layout).
+
+## 2026-12-11: On-page SEO pass (status: code written, builds NOT run — no network in this environment)
+
+**Why:** the owner wants ndscbd.net to rank first for "Notre Dame Science Festival / Notre Dame College Science Fest / Science Club Science Fest / GKC / NDSC Science Fest" searches. This pass covers the on-page technical SEO that lives in this repo. It does NOT cover Google Search Console verification, sitemap submission, or any DNS/Cloudflare setup — those need the owner's own account access and were explained in chat, not done here.
+
+**Files changed**
+- `asf-client/index.html`: added `<meta name="description">`, `<link rel="canonical">`, Open Graph (`og:*`) and Twitter Card tags, and two JSON-LD blocks (`EducationalOrganization` for NDSC, `Event` for the festival with its real dates/venue).
+- `asf-client/public/robots.txt`: added `Disallow` for `/login`, `/signup`, `/setup`, `/dashboard` (private/account pages, previously only `/admin` was blocked) and a `Sitemap:` line.
+- `asf-client/src/components/PageHead.jsx`: now also sets `<meta name="description">`, `og:title/description/url`, `twitter:title/description`, `<link rel="canonical">` and `<meta name="robots">` per page (plain DOM, no new dependency). New props: `description` (optional, falls back to the site-wide description) and `noindex` (bool, sends `noindex, nofollow` instead of `index, follow`).
+- `asf-client/src/components/crdr/PageTitle.jsx` (used only by `/join/cr-dr` and `/join/club-partner`): same treatment, new optional `description` prop.
+- Pages given a specific `description`: `About`, `Faq`, `HowToJoin`, `Segments`, `Committee`, `Schedule`, `JoinCrDr`, `JoinClub`.
+- Pages marked `noindex` (account/private pages, previously indexable because `PageHead` set no robots meta at all): `Login`, `Signup`, `ProfileSetup`, `Dashboard`, `LoginPortal`, `PortalDashboard`.
+
+**Files added**
+- `asf-client/public/sitemap.xml`: static sitemap of the 9 public static routes (home, about, segments, schedule, committee, how-to-join, faq, join/cr-dr, join/club-partner). Does NOT include `/events/:eventId` (dynamic) — add those by hand if individual event pages should be indexed too.
+
+**Decisions**
+1. No new npm package added (no network here); per-page `<head>` updates are plain `document.querySelector`/`createElement`, matching the existing hand-rolled style — not `react-helmet-async`.
+2. This app is a client-rendered SPA (no SSR/prerendering). Google's crawler executes JS and will pick these tags up, but a social-link preview (Facebook/WhatsApp) may still only see the static `index.html` tags on first paint. If guaranteed-correct link previews are wanted later, that needs prerendering/SSR — out of scope here.
+3. `og:image`/`og:type`/Twitter card type are static in `index.html` (same on every page, no per-page social image exists yet).
+
+**What's NOT done here (needs the owner's own account access, explained in chat instead):** Google Search Console property + verification, submitting `sitemap.xml` there, and (if used at all) Cloudflare DNS. None of this lives in the repo.
+
+**Known issues / not tested**
+- `npm install`/`npm run build` could not be run in this environment (no network, no `node_modules`). No syntax check beyond manual review and brace-matching.
+- Not tested in a browser: per-route meta tags actually updating on client-side navigation (should work, React Router does not full-reload — verify with devtools on a deploy).
+
+**What a human must test (after deploy)**
+1. View source / Google's Rich Results Test on `/`, `/about`, `/segments`: canonical, description and OG tags present and correct.
+2. `/login`, `/signup`, `/dashboard`: `<meta name="robots" content="noindex, nofollow">` present.
+3. `https://ndscbd.net/sitemap.xml` and `/robots.txt` load and match live routes.
+4. Share a link to `/` on Facebook/WhatsApp and check the preview card.
