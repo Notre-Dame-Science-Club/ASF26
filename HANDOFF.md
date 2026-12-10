@@ -908,3 +908,11 @@ No new env vars, no new endpoints, no migrations beyond those already listed.
 2. `/login`, `/signup`, `/dashboard`: `<meta name="robots" content="noindex, nofollow">` present.
 3. `https://ndscbd.net/sitemap.xml` and `/robots.txt` load and match live routes.
 4. Share a link to `/` on Facebook/WhatsApp and check the preview card.
+
+### 2026-12-11 follow-up to the SEO pass: fixed domain
+
+The owner clarified: the festival site is served at **`asf26.ndscbd.net`** (a subdomain) — `ndscbd.net` (the apex) is the separate main NDSC club website, already SEO'd and already verified in the owner's Search Console as a domain property (`sc-domain:ndscbd.net`).
+
+Every `https://ndscbd.net` written in the previous SEO pass was wrong for this project and has been changed to `https://asf26.ndscbd.net`: `index.html` (canonical, `og:url`, `og:image`, `twitter:image`, both JSON-LD blocks), `public/sitemap.xml` (all 9 `<loc>` entries), `public/robots.txt` (`Sitemap:` line), and the `SITE_URL` constant in both `PageHead.jsx` and `PageTitle.jsx`. (`contact@ndscbd.net` / `arnob@ndscbd.net` in `data/site.js` / `data/people.js` are email addresses, not site URLs — left alone.)
+
+Because the owner's Search Console property is a **domain property** (`sc-domain:ndscbd.net`, verified via DNS), it already covers every subdomain including `asf26.ndscbd.net` — no second property/verification is needed. What's still needed there: submit `https://asf26.ndscbd.net/sitemap.xml` as a sitemap under that same property (Search Console lets a domain property take a sitemap URL on any of its subdomains).

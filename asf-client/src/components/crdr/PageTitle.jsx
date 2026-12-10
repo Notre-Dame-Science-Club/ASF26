@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { FEST_TITLE } from '../../data/site.js'
 
-const SITE_URL = 'https://ndscbd.net'
+const SITE_URL = 'https://asf26.ndscbd.net'
 
 function setMeta(attr, key, content) {
   if (!content) return

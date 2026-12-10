@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { FEST_TITLE } from '../data/site.js'
 
-const SITE_URL = 'https://ndscbd.net'
+const SITE_URL = 'https://asf26.ndscbd.net'
 const DEFAULT_DESCRIPTION = `${FEST_TITLE}, organized by the Notre Dame Science Club, Dhaka. Science in the service of man.`
 
 function setMeta(attr, key, content) {

@@ -5,4 +5,4 @@ Disallow: /signup
 Disallow: /setup
 Disallow: /dashboard
 
-Sitemap: https://ndscbd.net/sitemap.xml
+Sitemap: https://asf26.ndscbd.net/sitemap.xml
