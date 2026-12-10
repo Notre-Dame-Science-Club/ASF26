@@ -41,7 +41,7 @@ export default function App() {
   useEffect(() => { if (search) captureCodeFromUrl(search) }, [search]) // ?code=ASF-XXXXXXXX on any page
   // /admin has its own layout: no public navbar, footer or animated background.
   if (pathname === '/admin' || pathname.startsWith('/admin/')) return (
-    <Suspense fallback={<p role="status" style={{ padding: '2rem', color: '#cdb6b8' }}>Loading admin panel</p>}>
+    <Suspense fallback={<p role="status" style={{ padding: '2rem', color: '#e0bcc0' }}>Loading admin panel</p>}>
       <Routes><Route path="/admin/*" element={<AdminApp />} /></Routes>
     </Suspense>
   )

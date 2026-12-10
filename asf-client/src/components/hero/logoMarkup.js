@@ -647,7 +647,7 @@ export default `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.
     <clipPath id="clippath-2">
       <rect class="st121" x="653.92" y="375.11" width="62.49" height="84.44"/>
     </clipPath>
-  <clipPath id="eyeClip"><circle cx="540.9" cy="512.6" r="21.5"/></clipPath><clipPath id="stripeClip"><rect x="159" y="806" width="763" height="10"/></clipPath><linearGradient id="scanV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><linearGradient id="exh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6e8"/><stop offset=".35" stop-color="#ff8a92" stop-opacity=".8"/><stop offset="1" stop-color="#e11d2e" stop-opacity="0"/></linearGradient><linearGradient id="shineG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff9aa6" stop-opacity="0"/><stop offset=".5" stop-color="#ffffff" stop-opacity=".95"/><stop offset="1" stop-color="#ff9aa6" stop-opacity="0"/></linearGradient><mask id="lgMask" maskUnits="userSpaceOnUse" x="142" y="258" width="806" height="600"><use xlink:href="#lgSrc"/></mask><g id="lgSrc"><path class="st103" d="M399.5,787.69c0,.39-.32.71-.71.71s-.71-.32-.71-.71.32-.71.71-.71.71.32.71.71"/>
+  <clipPath id="eyeClip"><circle cx="540.9" cy="512.6" r="21.5"/></clipPath><clipPath id="stripeClip"><rect x="159" y="806" width="763" height="10"/></clipPath><linearGradient id="scanV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><linearGradient id="exh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6e8"/><stop offset=".35" stop-color="#ff8a92" stop-opacity=".8"/><stop offset="1" stop-color="#e11d2e" stop-opacity="0"/></linearGradient><linearGradient id="shineG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff9aa6" stop-opacity="0"/><stop offset=".5" stop-color="#ffffff" stop-opacity=".95"/><stop offset="1" stop-color="#ff9aa6" stop-opacity="0"/></linearGradient><g id="lgSrc"><path class="st103" d="M399.5,787.69c0,.39-.32.71-.71.71s-.71-.32-.71-.71.32-.71.71-.71.71.32.71.71"/>
     <path class="st75" d="M831.07,788.16c0,.39-.32.71-.71.71s-.71-.32-.71-.71.32-.71.71-.71.71.32.71.71"/>
     <path class="st110" d="M360.33,784.08c0,.36-.29.66-.66.66s-.66-.29-.66-.66.29-.66.66-.66.66.29.66.66"/>
     <path class="st74" d="M242.39,783.75c0,.39-.32.71-.71.71s-.71-.32-.71-.71.32-.71.71-.71.71.32.71.71"/>
@@ -1247,5 +1247,5 @@ export default `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.
   <path class="st-b" d="M262 340l1.8 4.6 4.6 1.8-4.6 1.8-1.8 4.6-1.8-4.6-4.6-1.8 4.6-1.8z" fill="#fef4e6"/>
   <path class="st-c" d="M905 590l1.8 4.6 4.6 1.8-4.6 1.8-1.8 4.6-1.8-4.6-4.6-1.8 4.6-1.8z" fill="#fef4e6"/>
  </g>
-</g><g mask="url(#lgMask)" class="shine-wrap"><g transform="skewX(-18)"><rect class="shine-bar" x="-60" y="260" width="90" height="560" fill="url(#shineG)"/></g></g></g>
+</g></g>
 </g></svg>`

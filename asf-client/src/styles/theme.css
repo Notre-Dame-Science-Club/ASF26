@@ -1,0 +1,42 @@
+/* Site-wide look taken from the hero (event banner): wine sky, red earth, dragon, cyborg.
+   Art is reused from public/img/hero/. Colour tokens are in styles.css :root. */
+body { background: radial-gradient(120% 70% at 50% 0%, #550a25 0%, transparent 70%), var(--bg) fixed; }
+
+/* page headings: dragon on the left, cyborg on the right */
+.phead { position: relative; isolation: isolate; padding-block: clamp(8px, 2vw, 20px); }
+.phead::before, .phead::after { content: ''; position: absolute; z-index: -1; pointer-events: none; background: no-repeat center / contain; }
+.phead::before { left: 0; top: 0; bottom: 0; width: min(280px, 45%); background-image: url('/img/hero/hero-arc2.webp'); background-position: left center; opacity: .35; }
+.phead::after { right: var(--gutter); top: 0; bottom: 0; width: min(300px, 42%); background-image: url('/img/hero/hero-fig.webp'); background-position: right bottom; opacity: .55;
+  -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent); mask-image: linear-gradient(to bottom, #000 60%, transparent); }
+@media (max-width: 700px) { .phead::after { opacity: .22; } .phead::before { opacity: .2; } }
+
+/* footer: the earth rising from the bottom of the banner */
+.foot { isolation: isolate; overflow: hidden; background: var(--surface); }
+.foot::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: url('/img/hero/hero-bg.webp') center bottom / cover no-repeat; opacity: .5;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000); mask-image: linear-gradient(to bottom, transparent, #000); }
+
+/* section headings carry the banner's cream, with a short crimson rule */
+.h2 { color: var(--ink); }
+.h2::after { content: ''; display: block; width: 72px; height: 4px; margin-top: .35em; background: linear-gradient(90deg, var(--red-text), transparent); }
+[style*="text-align: center"] > .h2::after { margin-inline: auto; }
+
+.btn:not(.btn--ghost) { background: linear-gradient(135deg, #ee2f55, #b01238); }
+.btn:not(.btn--ghost):hover { background: var(--ink); }
+.nav { background: rgba(42, 1, 12, .86); }
+
+/* ---------- shared surfaces: lit from the red earth below ---------- */
+body .card, body .panel, body .person, body .pcard {
+  background-color: var(--surface);
+  background-image: radial-gradient(120% 80% at 50% 115%, rgba(216, 30, 69, .3), transparent 70%);
+  border-radius: 0 var(--cut) 0 var(--cut);
+}
+body .card:hover { background-color: var(--surface-2); }
+body .person, body .pcard { overflow: hidden; }
+body .form input:not([type='checkbox']):not([type='radio']), body .form select, body .form textarea { background-color: #22000a; border-radius: 0 10px 0 10px; }
+body .tabs button[aria-selected='true'] { background: linear-gradient(to top, rgba(216, 30, 69, .28), transparent); }
+
+/* ---------- event and recruitment headers (they do not use .phead) ---------- */
+body .evp__hero, body .crdr__hero { position: relative; isolation: isolate; }
+body .evp__hero::after, body .crdr__hero::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .3;
+  background: url('/img/hero/hero-arc2.webp') left center / auto 90% no-repeat, url('/img/hero/hero-fig.webp') right bottom / auto 100% no-repeat; }
+@media (max-width: 700px) { body .evp__hero::after, body .crdr__hero::after { opacity: .15; } }

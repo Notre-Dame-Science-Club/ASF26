@@ -777,3 +777,23 @@ No new env vars, no new endpoints, no migrations beyond those already listed.
 ### Hero scaling and phone layout
 - Desktop hero is one scaled picture: `--u` / `--r` in `hero.css` (1 unit = 1px at a 1536px wide window, capped at 2400px). Every size in the hero is in `em` of `--r`, so a bigger window or a zoomed-out browser keeps the same proportions. Floor 10.5px. Up to 900px wide the hero is stacked and `--u` is 1px.
 - Phone and tablet: the art box fills the hero and the three arcs and the cyborg are placed for a tall screen (`@media (max-width: 900px)` in `hero.css`), so the dragon and robot show there too, quieter behind the copy.
+
+## 2026-12-10: Hero shine fix + site-wide banner theme (status: partial)
+**Done**
+- Removed the logo shine sweep (`shine-wrap`, `lgMask`, `.shine-bar`). Its mask copied the whole logo, including the hidden hand and "Hi!", so a ghost half-robot-hi showed. The real wave is unchanged.
+- New palette (wine, crimson, cream) in `styles.css :root` and in the hard-coded colours of the public and admin CSS, ParticleField, index.html. Hero artwork unchanged; only its bottom fade matches the new `--bg`.
+- New `src/styles/theme.css`: dragon + cyborg behind page headings (`.phead`), earth in the footer, heading rule, button gradient, nav tint.
+- `npm run build` (client) passes. Backend not touched.
+
+**Not checked:** no browser/visual check. Test every page at 360 px and desktop: contrast, heading art over text, footer.
+
+**Left to do**
+1. Page-by-page redesign in the banner style: home cards and orbit, event pages, CR/DR and Club landing pages, forms, dashboards, login/signup, schedule, committee, about, FAQ.
+2. Pages with their own headers (no `.phead`) do not get the dragon/cyborg yet.
+3. Remaining odd hard-coded colours (status colours left on purpose); favicons (PNG) and email templates still use old colours.
+4. Unused `id="lgSrc"` group in `logoMarkup.js` defs can be cleaned up.
+
+## 2026-12-10: Theme pass 2 (status: partial)
+**Done:** in `theme.css`, banner styling for cards, panels, committee cards, portal cards, form fields, tabs, and the event page and CR/DR / Club headers; two leftover old dark colours replaced. Client build passes.
+**Not checked:** no visual check. Check event, CR/DR and Club headers for art behind text, and card hover and focus.
+**Left:** layout redesign of home orbit, dashboards, schedule, about, FAQ (colours only so far); PNG favicons and email template colours; remove unused `lgSrc` group.

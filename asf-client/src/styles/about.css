@@ -4,7 +4,7 @@
 .about__title { font: 900 clamp(2rem, 4.6vw, 3.4rem)/1 var(--display); text-transform: uppercase; margin-top: .8rem; letter-spacing: .01em; }
 .about__title--sm { font-size: clamp(1.8rem, 3.6vw, 2.6rem); }
 .about__facts { margin-top: 1.4rem; }
-.about__text { display: grid; gap: 1.1rem; margin-top: 1.6rem; font-size: 1.08rem; color: #f0dcdd; max-width: 64ch; }
+.about__text { display: grid; gap: 1.1rem; margin-top: 1.6rem; font-size: 1.08rem; color: #f6dfd9; max-width: 64ch; }
 .about__text strong { color: #fff; font-weight: 700; }
 
 .legacy__stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem; margin-top: 1.6rem; }
@@ -12,7 +12,7 @@
 .legacy__stats b { font: 900 clamp(2rem, 5vw, 3rem)/1 var(--display); }
 .legacy__stats span { color: var(--muted); font-size: .88rem; }
 
-.about__rules { position: sticky; top: 84px; margin-top: 0; display: grid; gap: .4rem; background: #1d0508d9; backdrop-filter: blur(6px); }
+.about__rules { position: sticky; top: 84px; margin-top: 0; display: grid; gap: .4rem; background: #3d0617d9; backdrop-filter: blur(6px); }
 .rules__h { font: 800 1.15rem/1.1 var(--display); text-transform: uppercase; letter-spacing: .08em; margin-top: 1.2rem; }
 .about__rules .ticks { margin-top: .2rem; }
 

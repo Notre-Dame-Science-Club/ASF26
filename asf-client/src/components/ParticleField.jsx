@@ -43,7 +43,7 @@ export default function ParticleField() {
       }
       for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) {
         const a = parts[i], b = parts[j], d = Math.hypot(a.x - b.x, a.y - b.y)
-        if (d < 82) { ctx.strokeStyle = `rgba(225,29,46,${.2 * (1 - d / 82)})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke() }
+        if (d < 82) { ctx.strokeStyle = `rgba(216, 30, 69,${.2 * (1 - d / 82)})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke() }
       }
       raf = requestAnimationFrame(tick)
     }

@@ -8,7 +8,7 @@
 .person__name { font: 800 1.6rem/1.05 var(--display); text-transform: uppercase; letter-spacing: .03em; }
 
 .plinks { display: grid; gap: .1rem; margin-top: .7rem; padding-top: .7rem; border-top: 1px solid var(--line); }
-.plinks a { display: flex; align-items: flex-start; gap: .6rem; padding: .4rem 0; color: #f0dcdd; text-decoration: none; font-size: .92rem; line-height: 1.4; overflow-wrap: anywhere; transition: color .25s, transform .25s; }
+.plinks a { display: flex; align-items: flex-start; gap: .6rem; padding: .4rem 0; color: #f6dfd9; text-decoration: none; font-size: .92rem; line-height: 1.4; overflow-wrap: anywhere; transition: color .25s, transform .25s; }
 .plinks a:hover { color: var(--red-text); transform: translateX(4px); }
 .plinks .foot__ic { margin-top: .2rem; }
 
