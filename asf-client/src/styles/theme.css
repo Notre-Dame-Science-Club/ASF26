@@ -117,3 +117,16 @@ body .evp__hero::after { opacity: .2; }
 .appcard__profile { margin-top: 1.4rem; padding-top: 1.2rem; border-top: 1px dashed var(--line); display: grid; gap: 1rem; }
 .appcard__photo { width: 160px; height: 200px; object-fit: cover; border: 2px solid var(--cream); border-radius: 0 var(--cut) 0 var(--cut); box-shadow: 0 10px 30px rgba(0, 0, 0, .35); }
 .appcard__long { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* ---------- 3D story: caption beside the tower (scene3d.js) ---------- */
+.fxhud { position: fixed; left: 16px; bottom: 28px; z-index: 2; display: flex; align-items: flex-end; gap: 10px; pointer-events: none; color: rgba(253, 241, 223, .62);
+  font: 700 .68rem/1 var(--body); letter-spacing: .28em; text-transform: uppercase; writing-mode: vertical-rl; transform: rotate(180deg); transition: opacity .3s; }
+.fxhud i { display: block; width: 2px; height: 120px; background: linear-gradient(to top, #ff5a6d, rgba(253, 241, 223, .35)); transform-origin: 50% 100%; opacity: .8; }
+.fxhud span { opacity: 0; transform: translateY(8px); }
+.fxhud.is-in span { animation: fxhudIn .7s .1s cubic-bezier(.2, .9, .2, 1) forwards; }
+@keyframes fxhudIn { to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .fxhud.is-in span { animation: none; opacity: 1; transform: none; } }
+
+/* Legibility over the 3D scene: text that sits straight on the background gets a soft dark halo. */
+main :is(h1, h2, h3, p, li, .kicker) { text-shadow: 0 1px 2px rgba(20, 0, 8, .55), 0 0 22px rgba(20, 0, 8, .7); }
+main :is(.panel, .card, .teaser, .acc, .notice, .stats, .pcard, .timer__box) :is(h1, h2, h3, p, li, .kicker) { text-shadow: none; }

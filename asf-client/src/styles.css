@@ -60,7 +60,8 @@ img { max-width: 100%; }
 }
 
 /* 3D story canvas behind the site (components/fx): reads the [data-fx] sections. */
-body::before { content: ''; position: fixed; inset: 0; z-index: 0; background: radial-gradient(ellipse at 70% 40%, #74082a 0, #2b0207 45%, #22000a 100%); }
+/* plain fallback (and the first frames before WebGL): the banner's wine sky with the red earth glowing at the bottom */
+body::before { content: ''; position: fixed; inset: 0; z-index: 0; background: radial-gradient(90% 38% at 50% 108%, #8a0f30 0, transparent 70%), radial-gradient(ellipse at 60% 30%, #4a0a20 0, #2b0207 55%, #1d0008 100%); }
 .fx3d { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; opacity: 0; }
 main, .foot { position: relative; z-index: 1; }
 body { overflow-x: clip; }
