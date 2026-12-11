@@ -38,7 +38,9 @@
 .hx .hx__grid a, .hx .hx__grid button, .hx .hx__logo { pointer-events: auto; }
 
 /* ---------- background: the banner, in layers ---------- */
-.hx__bg { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; container-type: size; background: #2b0207; }
+.hx__bg { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; container-type: size; background: #2b0207;
+  /* the bottom edge melts into the 3D background below the hero instead of ending in a hard line */
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 150px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 150px), transparent); }
 .hx__art { position: absolute; left: 50%; top: 50%; width: max(100cqw, calc(100cqh * 1.9104)); aspect-ratio: 1920 / 1005; transform: translate(-50%, -50%); }
 .hx__art > * { position: absolute; display: block; max-width: none; user-select: none; }
 .hx__img { inset: 0; width: 100%; height: 100%; animation: hxFade 1.2s both, hxKen 46s ease-in-out infinite alternate; }

@@ -61,7 +61,7 @@ img { max-width: 100%; }
 
 /* Dots: one fixed canvas behind the site, reshaped by each [data-shape] section. */
 body::before { content: ''; position: fixed; inset: 0; z-index: 0; background: radial-gradient(ellipse at 70% 40%, #74082a 0, #2b0207 45%, #22000a 100%); }
-.dotfield { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+.fx3d { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; opacity: 0; }
 main, .foot { position: relative; z-index: 1; }
 body { overflow-x: clip; }
 html { scroll-padding-top: 64px; }
@@ -174,8 +174,7 @@ fieldset legend { color: var(--red-text); text-transform: uppercase; letter-spac
 
 
 @media (max-width: 900px) {
-  /* Each dot shape has its own space directly above its text card. */
-  .scene, .scene.flip { display: block; min-height: 0; padding: 34svh var(--gutter) 12px; }
+  .scene, .scene.flip { display: block; min-height: 0; padding: 28px var(--gutter) 12px; }
   .scene > .wrap, .scene.flip > .wrap { display: block; padding-inline: 0; }
   .scene.hero { min-height: 0; padding-bottom: 28px; }
   .scene .hero__in { padding-block: 0; }

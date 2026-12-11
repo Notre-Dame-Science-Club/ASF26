@@ -916,3 +916,36 @@ The owner clarified: the festival site is served at **`asf26.ndscbd.net`** (a su
 Every `https://ndscbd.net` written in the previous SEO pass was wrong for this project and has been changed to `https://asf26.ndscbd.net`: `index.html` (canonical, `og:url`, `og:image`, `twitter:image`, both JSON-LD blocks), `public/sitemap.xml` (all 9 `<loc>` entries), `public/robots.txt` (`Sitemap:` line), and the `SITE_URL` constant in both `PageHead.jsx` and `PageTitle.jsx`. (`contact@ndscbd.net` / `arnob@ndscbd.net` in `data/site.js` / `data/people.js` are email addresses, not site URLs — left alone.)
 
 Because the owner's Search Console property is a **domain property** (`sc-domain:ndscbd.net`, verified via DNS), it already covers every subdomain including `asf26.ndscbd.net` — no second property/verification is needed. What's still needed there: submit `https://asf26.ndscbd.net/sitemap.xml` as a sitemap under that same property (Search Console lets a domain property take a sitemap URL on any of its subdomains).
+
+## 2026-12-11: New 3D background ("Orbital Core") replaces the dot field (status: DONE in code; seen only as compiled shaders, NOT in a real browser)
+
+**Why:** the owner liked the home hero but disliked the area below it (and the same on the Segments page): the old `DotField` canvas drew dots scattered in corners. Replaced by a three.js scene built from the event banner (`asf26_event_outlined.svg`): halftone globe, orbit rings, crimson dragon coils, tower truss with carriage and catch arm.
+
+**Files added**
+- `asf-client/src/components/fx/scene3d.js`: the whole scene (shaders and animation). Exports `createScene(canvas)` returning `{ setPath, dispose }`.
+- `asf-client/src/components/fx/FxField.jsx`: React wrapper. Loads `scene3d.js` with a dynamic import when the browser is idle (three.js is its own ~125 kB gzip chunk, the hero is not delayed). If WebGL fails the page keeps its plain red gradient.
+
+**Files changed**
+- `asf-client/package.json` (+ lock): added `three@^0.170.0`.
+- `asf-client/src/App.jsx`: `<DotField />` replaced by `<FxField />`.
+- `asf-client/src/styles.css`: `.dotfield` rule replaced by `.fx3d` (fixed, z-index 0, starts at opacity 0; the scene sets the opacity). On phones (max-width 900px) `.scene` top padding reduced from `34svh` to `28px` (that big gap only existed to hold the old dot shapes).
+- `asf-client/src/styles/hero.css`: `.hx__bg` got a bottom mask (last 150px fades out) so the hero melts into the 3D background instead of a hard edge.
+
+**Files deleted:** `asf-client/src/components/DotField.jsx`.
+
+**How it behaves**
+- Home: canvas is invisible while the hero is on screen (the hero has its own banner art), then fades in as the hero scrolls away. Other pages (Segments, About, Schedule, ...): visible from the top.
+- The globe sweeps left/right while scrolling and dims when it is behind the text (text stays readable). Coils and truss slide slower than the page and never run out. Pointer tilts the scene. Click/tap on empty space sends a light wave over the globe.
+- `prefers-reduced-motion`: one still frame, redrawn on scroll/resize only. Tab hidden: loop paused. Phones: fewer dots, no truss, second coil hidden, globe dimmer.
+- Tuning knobs are all at the top of `draw()` in `scene3d.js` (`freq`, `phase`, alpha values, positions) and the `ringDefs` array.
+
+**Not done / notes**
+- `data-shape="..."` attributes on sections (Hero, PortalCards, RegistrationTimer, OrbitSection, FaqPreview, Home) were only read by the old DotField. They are harmless now; remove them in a cleanup if wanted.
+- Sections that were laid out as "text on one side, dot shape on the other" (e.g. "years of the festival" on Home) still have an empty half on desktop. The globe passes through it, but a later layout pass could widen those blocks.
+- Verified here: `vite build` passes; all 6 GLSL shader pairs compile and link in a headless WebGL1 context. NOT verified: how it looks and runs in a real browser/GPU (no browser in this environment).
+
+**What a human must test (after deploy)**
+1. Home: scroll past the hero. The background should fade in smoothly (no hard line under the hero), with a halftone globe on one side and a red coil on the left edge.
+2. Scroll the whole home page and `/segments`: globe moves side to side, text is always readable, no flicker.
+3. Phone: no big empty gap above each section, no lag. If it is slow on a low-end phone, lower `N` and `DN` in `scene3d.js`.
+4. Open DevTools console: there must be no "3D background off" warning.
