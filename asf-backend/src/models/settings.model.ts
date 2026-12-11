@@ -76,12 +76,52 @@ const settingsSchema = new Schema(
       idY: { type: Number, default: 95 },
     },
 
-    // later (Step 14): general fee switch, off by default
+    // Step 14 general fee switch. RETIRED by plan v5 D19: forced off (generalFee.ts ignores it), hidden in Settings. Step 15 removes it.
     generalFee: {
       enabled: { type: Boolean, default: false },
       amount: { type: Number, default: 100 },
       exemptSegmentIds: { type: [String], default: [] },
       includes: { type: [String], default: [] },
+    },
+
+    // Step 14A (plan v5 U4/U8): passes, payment system, T-shirt offer. Everything off by default, fee 0.
+    passes: {
+      full: {
+        enabled: { type: Boolean, default: false },
+        fee: { type: Number, default: 0 },
+        title: { type: String, default: "Full Pass", trim: true },
+        lines: { type: [String], default: [] },
+        note: { type: String, default: "", trim: true },
+        salesOpen: { type: Boolean, default: false },
+        opensAt: { type: Date, default: null },
+        closesAt: { type: Date, default: null },
+        capacity: { type: Number, default: null },
+      },
+      limited: {
+        enabled: { type: Boolean, default: true },
+        title: { type: String, default: "Limited Pass", trim: true },
+        lines: { type: [String], default: ["No lunch or snacks"] },
+        note: { type: String, default: "", trim: true },
+      },
+    },
+    payments: {
+      // off = nothing can be paid (default). Step 14B/14D read it.
+      activeMode: { type: String, enum: ["off", "manual", "gateway", "both"], default: "off" },
+      manual: {
+        number: { type: String, default: "", trim: true },
+        label: { type: String, enum: ["Personal", "Agent", "Merchant"], default: "Personal" },
+        holderName: { type: String, default: "", trim: true },
+        instructions: { type: String, default: "", trim: true },
+        maxAgeDays: { type: Number, default: 3 },
+        maxAttempts: { type: Number, default: 3 },
+      },
+      gateway: { enabled: { type: Boolean, default: false } },
+    },
+    offers: {
+      mode: { type: String, enum: ["off", "first_n", "lucky_draw"], default: "off" },
+      firstN: { type: Number, default: 1000 },
+      visibleToPublic: { type: Boolean, default: false },
+      publicText: { type: String, default: "", trim: true },
     },
 
     // later (Step 14): About page media

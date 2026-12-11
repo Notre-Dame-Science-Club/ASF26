@@ -18,6 +18,7 @@ import { isEligible, takesWebRegistration } from "../../utils/eventRules.js";
 import { enqueueEmail, processQueue } from "../../mail/queue.js";
 import notificationsService from "../notifications/notifications.service.js";
 import { recomputeCreditsSafe } from "../promoters/credits.service.js";
+import { ensureParticipantCode, recomputePassesSafe } from "../passes/passes.service.js";
 import config from "../../config/env.js";
 
 /**
@@ -663,6 +664,8 @@ const processRow = async (
     }
 
     await recomputeCreditsSafe([email]);
+    await recomputePassesSafe([email]); // Step 14A: a club-registered Wall Magazine / Scrapbook entry gives a Full Pass
+    try { await ensureParticipantCode(email); } catch { /* the code is also given on first read */ }
 
     const names = usable.map((e) => e.name).join(", ");
 

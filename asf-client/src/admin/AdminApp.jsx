@@ -19,6 +19,7 @@ import Submissions from './pages/Submissions.jsx'
 import Rounds from './pages/Rounds.jsx'
 import Promoters from './pages/Promoters.jsx'
 import BulkBatches from './pages/BulkBatches.jsx'
+import PassesPayments from './pages/passes/PassesPayments.jsx'
 import Applications from './pages/applications/Applications.jsx'
 import Segments from './pages/content/Segments.jsx'
 import Events from './pages/content/Events.jsx'
@@ -41,6 +42,7 @@ export default function AdminApp() {
             <Route path="applications/crdr" element={<Applications key="crdr" portal="crdr" />} />
             <Route path="applications/club" element={<Applications key="club" portal="club" />} />
             <Route path="registrations" element={<Registrations />} />
+            <Route path="passes" element={<PassesPayments />} />
             <Route path="schedule" element={<Schedule />} />
             <Route path="committee" element={<Committee />} />
             <Route path="about" element={<About />} />

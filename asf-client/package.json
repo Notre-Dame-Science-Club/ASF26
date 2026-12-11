@@ -16,7 +16,8 @@
     "check:timer": "node scripts/check-timer.mjs",
     "check:crdr": "node scripts/check-crdr.mjs",
     "check:club": "node scripts/check-club.mjs",
-    "check:content": "node scripts/check-content-merge.mjs"
+    "check:content": "node scripts/check-content-merge.mjs",
+    "check:passes": "node scripts/check-passes.mjs"
   },
   "dependencies": {
     "firebase": "^12.0.0",

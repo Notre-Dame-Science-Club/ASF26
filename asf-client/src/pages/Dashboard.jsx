@@ -5,6 +5,7 @@ import EventCard from '../components/EventCard.jsx'
 import SubmissionsPanel from '../components/SubmissionsPanel.jsx'
 import CompleteProfileCard from '../components/CompleteProfileCard.jsx'
 import PromoCodesCard from '../components/PromoCodesCard.jsx'
+import MyPassCard from '../components/pass/MyPassCard.jsx'
 import { useAuth } from '../lib/AuthContext.jsx'
 import { takePending } from '../lib/pending.js'
 import { getSegments, getMyRegistrations, getNotifications, getAnnouncements, cancelRegistration, markNotificationRead, markAllNotificationsRead, getMySubmissions } from '../lib/api.js'
@@ -31,6 +32,7 @@ export default function Dashboard() {
   const [news, setNews] = useState([])
   const [subs, setSubs] = useState([])
   const [loading, setLoading] = useState(true)
+  const [passKey, setPassKey] = useState(0) // bumped after a registration changes: a flagged event can upgrade the pass
   const [err, setErr] = useState('')
   const unread = notes.filter((n) => !n.isRead).length
   const tabs = [
@@ -48,7 +50,7 @@ export default function Dashboard() {
   }, [])
 
   const reload = () => Promise.all([getMyRegistrations(), getNotifications()])
-    .then(([b, c]) => { setRegs(b.data); setNotes(c.data); setErr('') })
+    .then(([b, c]) => { setRegs(b.data); setNotes(c.data); setErr(''); setPassKey((k) => k + 1) })
     .catch((e) => setErr(e.message))
   const reloadSubs = () => getMySubmissions().then((r) => setSubs(r.data || [])).catch((e) => setErr(e.message))
   const cancel = async (r) => {
@@ -69,6 +71,7 @@ export default function Dashboard() {
       <section className="wrap">
         {err && <p className="err" role="alert">{err}</p>}
         <CompleteProfileCard />
+        <MyPassCard refreshKey={passKey} />
         <PromoCodesCard />
         {loading ? <p className="panel muted">Loading</p> : (<>
           <div className="tabs" role="tablist">

@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { createRegistration, getTeammate } from '../lib/api.js'
 import { FEST, PAY_METHODS, tba } from '../data/site.js'
+import PassCompare from './pass/PassCompare.jsx'
+import usePassInfo from '../lib/usePassInfo.js'
 
 export default function EventForm({ subSegment: s, profile, onDone }) {
   const [type, setType] = useState(s.registrationType === 'team' ? 'team' : 'solo')
@@ -13,6 +15,8 @@ export default function EventForm({ subSegment: s, profile, onDone }) {
   const [txn, setTxn] = useState('')
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
+  const { info: passInfo } = usePassInfo()
+  const fullOn = Boolean(passInfo?.passes?.full?.enabled)
   const team = type === 'team'
   const size = mates.length + 1
   const full = size >= s.teamMax
@@ -41,6 +45,9 @@ export default function EventForm({ subSegment: s, profile, onDone }) {
 
   return (
     <form className="form" onSubmit={submit}>
+      <PassCompare compact />
+      {fullOn && s.grantsFullPass && <p className="pcmp__free" role="note">This event gives you a free {passInfo.passes.full.title} once your registration is confirmed.</p>}
+      {fullOn && s.coveredByFullPass && s.registrationFee > 0 && <p className="pcmp__free" role="note">Free for people who already hold the {passInfo.passes.full.title}. Everyone else pays the fee below.</p>}
       {s.registrationType === 'both' && (
         <label>Registration type<select value={type} onChange={(e) => setType(e.target.value)}><option value="solo">Solo</option><option value="team">Team</option></select></label>
       )}

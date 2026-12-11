@@ -176,6 +176,11 @@ const subSegmentSchema = new Schema(
     prizePlaces: { type: Number, min: 1, max: 3, default: 3 },
     podiums: { type: Number, min: 1, default: 1 },
     feeExempt: { type: Boolean, default: false },
+    // Step 14A (plan v5 D18): a CONFIRMED registration here gives every member a free Full Pass.
+    // Set to true for Project Expo (3 events, incl. their Online Divisional Round), Wall Magazine and Scrapbook
+    // by scripts/backfill-pass-flags.ts and by seed-content. coveredByFullPass: a Full Pass holder pays no event fee.
+    grantsFullPass: { type: Boolean, default: false },
+    coveredByFullPass: { type: Boolean, default: false },
     // Shown on the public site. Independent of isActive (registration allowed).
     isVisible: { type: Boolean, default: true },
     // Soft delete: hidden everywhere, registrations are kept.

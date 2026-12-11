@@ -1,0 +1,38 @@
+import User from "../../models/user.model.js";
+import Registration from "../../models/registration.model.js";
+import SubSegment from "../../models/subSegment.model.js";
+import { bump } from "../../models/counter.model.js";
+import { enqueueEmail } from "../../mail/queue.js";
+
+type Order = { orderCode: string; email: string; kind: string; amount: number; registrationId?: unknown; manual?: { trxId?: string | null; rejectReason?: string | null } | null };
+
+/** Never throws: the money state has already changed. */
+export const notifyOrder = async (order: Order, event: "received" | "verified" | "rejected", immediate = true) => {
+  try {
+    let item = "Full Pass";
+    if (order.kind === "event_fee") {
+      const reg = await Registration.findById(order.registrationId).lean();
+      item = (await SubSegment.findById(reg?.subSegment, { name: 1 }).lean())?.name ?? "event fee";
+    }
+    await enqueueEmail({
+      templateKey: `pass_payment_${event}`,
+      to: order.email,
+      vars: { item, amount: String(order.amount), trxId: order.manual?.trxId ?? "", reason: order.manual?.rejectReason ?? "" },
+      relatedType: "payment_order",
+      relatedId: order.orderCode,
+      immediate,
+    });
+  } catch (error) {
+    console.error("Payment email could not be queued", order.orderCode, error);
+  }
+};
+
+/** Full Pass payment order number (T-shirt offer). Given once, kept after a refund. */
+export const assignRank = async (email: string) => {
+  try {
+    if (!(await User.exists({ email, "pass.rank": null }))) return;
+    await User.updateOne({ email, "pass.rank": null }, { $set: { "pass.rank": await bump("fullpass_rank") } });
+  } catch (error) {
+    console.error("Full Pass rank could not be assigned", error);
+  }
+};

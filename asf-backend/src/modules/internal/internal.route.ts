@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
+import { expireOrders } from "../payments/orders.service.js";
 import { processQueue } from "../../mail/queue.js";
 import { sendError } from "../../utils/sendError.js";
 
@@ -18,7 +19,8 @@ router.post("/email-sweep", async (req, res) => {
     return;
   }
   try {
-    res.json({ success: true, data: await processQueue(50) });
+    const expiredOrders = await expireOrders();
+    res.json({ success: true, data: { ...(await processQueue(50)), expiredOrders } });
   } catch (error) {
     sendError(res, error, "Email sweep failed");
   }

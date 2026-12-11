@@ -8,6 +8,7 @@ import AppError from "../../utils/appError.js";
 import { isEligible, isRegistrationOpen } from "../../utils/eventRules.js";
 import notificationsService from "../notifications/notifications.service.js";
 import { recomputeCreditsSafe, cleanCode } from "../promoters/credits.service.js";
+import { recomputePassesSafe } from "../passes/passes.service.js";
 import { enqueueEmail } from "../../mail/queue.js";
 import type {
   CreateRegistrationInput,
@@ -261,7 +262,24 @@ const createRegistrationIntoDB = async (
   // per_head events (Hunt the Hidden) charge the fee for every team member: 2 members x 100 = 200 BDT
   const headCount = registrationType === "team" ? teamMembers.length + 1 : 1;
   const unitFee = (await loadFeeRule()).fee(subSegment);
-  const fee = subSegment.feeMode === "per_head" ? unitFee * headCount : unitFee;
+  // Step 14A (plan v5 D19, Q14): an event flagged coveredByFullPass charges nothing to people who hold a Full Pass
+  // NOW. per_head: only the heads without a Full Pass pay; per registration: waived when the leader holds one.
+  // The result is stored in feeCharged and never recomputed later.
+  let payingHeads = headCount;
+  if (unitFee > 0 && subSegment.coveredByFullPass) {
+    const holders = await User.countDocuments({
+      email: { $in: [user.email, ...teamMembers.map((member) => member.email)] },
+      "pass.type": "full",
+    });
+    payingHeads = headCount - holders;
+    if (subSegment.feeMode !== "per_head" && user.pass?.type === "full") payingHeads = 0;
+  }
+  const fee =
+    subSegment.feeMode === "per_head"
+      ? unitFee * payingHeads
+      : subSegment.coveredByFullPass && user.pass?.type === "full"
+        ? 0
+        : unitFee;
   let paymentMethod = "";
   let transactionId = "";
 
@@ -317,6 +335,7 @@ const createRegistrationIntoDB = async (
 
   // Step 9b: a free event is confirmed at once, so credits can change now.
   await recomputeCreditsSafe([user.email, ...teamMembers.map((member) => member.email)]);
+  await recomputePassesSafe([user.email, ...teamMembers.map((member) => member.email)]); // Step 14A
 
   // Free events are confirmed at once; paid ones wait for payment verification.
   await queueRegistrationEmails(
@@ -406,6 +425,7 @@ const cancelRegistrationFromDB = async (firebaseUid: string, id: string) => {
   await Payment.deleteMany({ registrationId: registration._id });
   await Registration.findByIdAndDelete(registration._id);
   await recomputeCreditsSafe([registration.email, ...registration.teamMembers.map((member) => member.email)]);
+  await recomputePassesSafe([registration.email, ...registration.teamMembers.map((member) => member.email)]); // Step 14A
 
   const eventName = await getEventName(registration.subSegment);
 
@@ -490,7 +510,14 @@ const updateRegistrationStatusIntoDB = async (
     throw new AppError("Registration not found", 404);
   }
 
-  if (registration.registrationStatus !== "pending") {
+  // Step 14A (plan v5 D18): a CONFIRMED free registration (nothing was paid) may be rejected later, for example a
+  // Wall Magazine team that broke the rules; the free Full Pass then falls back through recomputePass.
+  const rejectingConfirmedFree =
+    status === "rejected" &&
+    registration.registrationStatus === "confirmed" &&
+    registration.paymentStatus === "not_required";
+
+  if (registration.registrationStatus !== "pending" && !rejectingConfirmedFree) {
     throw new AppError("Only pending registrations can be reviewed", 400);
   }
 
@@ -502,7 +529,7 @@ const updateRegistrationStatusIntoDB = async (
 
   // Atomic claim: two admins (or a repeated bulk action) cannot both review the same row.
   const claim = await Registration.updateOne(
-    { _id: registration._id, registrationStatus: "pending" },
+    { _id: registration._id, registrationStatus: rejectingConfirmedFree ? "confirmed" : "pending" },
     { $set: { registrationStatus: status } }
   );
 
@@ -528,7 +555,8 @@ const updateRegistrationStatusIntoDB = async (
     );
   } else {
     registration.registrationStatus = "rejected";
-    registration.paymentStatus = "rejected";
+    // a free registration stays "not_required": there was never a payment to reject
+    registration.paymentStatus = rejectingConfirmedFree ? "not_required" : "rejected";
     registration.rejectionReason = reason;
 
     await Payment.updateMany(
@@ -543,6 +571,7 @@ const updateRegistrationStatusIntoDB = async (
 
   await registration.save();
   await recomputeCreditsSafe([registration.email, ...registration.teamMembers.map((member) => member.email)]);
+  await recomputePassesSafe([registration.email, ...registration.teamMembers.map((member) => member.email)]); // Step 14A
 
   const eventName = await getEventName(registration.subSegment);
 

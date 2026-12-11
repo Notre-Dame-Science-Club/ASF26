@@ -15,6 +15,7 @@
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+const { FULL_PASS_EVENT_SLUGS } = await import("../src/modules/passes/passFlags.js");
 const apply = process.argv.includes("--apply");
 const force = process.argv.includes("--force-content");
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -67,7 +68,7 @@ for (const p of plan.events) {
   if (!doc) {
     console.log(`  + event ${p.slug} ("${p.name}") in ${p.segmentName}`);
     created += 1;
-    if (apply) await SubSegment.create({ ...p.fields, ...p.content, slug: p.slug, name: p.name, segmentName: seg?.name ?? p.segmentName, segment: seg?._id, isActive: true, isVisible: true });
+    if (apply) await SubSegment.create({ ...p.fields, ...p.content, grantsFullPass: (FULL_PASS_EVENT_SLUGS as readonly string[]).includes(p.slug), slug: p.slug, name: p.name, segmentName: seg?.name ?? p.segmentName, segment: seg?._id, isActive: true, isVisible: true });
     continue;
   }
   used.add(String(doc._id));

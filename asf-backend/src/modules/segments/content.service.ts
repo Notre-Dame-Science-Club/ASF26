@@ -1,4 +1,5 @@
 import { isValidObjectId, type Types } from "mongoose";
+import { recomputePassesForEvent } from "../passes/passes.service.js";
 import Segment from "../../models/segment.model.js";
 import SubSegment from "../../models/subSegment.model.js";
 import Registration from "../../models/registration.model.js";
@@ -358,6 +359,10 @@ export const updateEventAdmin = async (id: string, bodyIn: unknown, actor: Actor
   if (!updated) throw new AppError("Event not found", 404, "NOT_FOUND");
   const diff = changedOnly(before, updated.toObject() as Lean, Object.keys(data));
   await audit(actor.email, "event.update", "event", idOf(updated._id), diff.before, diff.after);
+  // Step 14A: turning grantsFullPass on or off changes the pass of everyone registered in this event.
+  if (data.grantsFullPass !== undefined && Boolean(data.grantsFullPass) !== Boolean(before.grantsFullPass)) {
+    await recomputePassesForEvent(updated._id);
+  }
   return updated.toObject();
 };
 

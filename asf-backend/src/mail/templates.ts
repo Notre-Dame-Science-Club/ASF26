@@ -25,6 +25,9 @@ export const DEFAULT_TEMPLATES: Record<string, Template> = {
   registration_rejected: t("Registration not accepted: {{eventName}}", "Your registration for {{eventName}} was not accepted.\nReason: {{reason}}"),
   round_selected: t("Selected for the next round: {{eventName}}", "Your team has been selected for the next round of {{eventName}}."),
   round_not_selected: t("Round result: {{eventName}}", "Your team was not selected for the next round of {{eventName}}. Thank you for taking part."),
+  pass_payment_received: t("Payment received for checking: {{item}}", "We received your payment details for {{item}} ({{amount}} BDT, TrxID {{trxId}}). An organiser will check them. This is not yet a confirmation."),
+  pass_payment_verified: t("Payment verified: {{item}}", "Your payment of {{amount}} BDT for {{item}} is verified (TrxID {{trxId}})."),
+  pass_payment_rejected: t("Payment not accepted: {{item}}", "We could not accept your payment details for {{item}}.\nReason: {{reason}}\n\nSign in to your dashboard to correct them."),
   announcement: t("{{title}}", "{{message}}"),
   bulk_invite: t("You have been pre-registered", `{{clubName}} registered you for ${FEST}.\nEvents: {{eventNames}}\n\nSign in with this Google email to claim your account and add the few details we still need: {{dashboardUrl}}`),
 };

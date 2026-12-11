@@ -3,6 +3,7 @@ import { verifyToken } from "../../middlewares/verifyToken.js";
 import User from "../../models/user.model.js";
 import Application from "../../models/application.model.js";
 import { resolveAdminAccess } from "../admin/adminAccess.js";
+import { myPass } from "../passes/passes.controller.js";
 
 /**
  * GET /api/me/portals: which areas the signed-in Google account can open.
@@ -32,5 +33,8 @@ meRouter.get("/portals", verifyToken, async (req, res) => {
     },
   });
 });
+
+// Step 14A: GET /api/me/pass (participant code, pass type and source, what it includes, purchase state).
+meRouter.get("/pass", verifyToken, myPass);
 
 export default meRouter;

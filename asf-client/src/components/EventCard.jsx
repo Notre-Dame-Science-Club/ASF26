@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import EventForm from './EventForm.jsx'
 import { findEventByName } from '../data/events.js'
+import usePassInfo from '../lib/usePassInfo.js'
 
 const TYPES = { solo: 'Solo', team: 'Team', both: 'Solo or team' }
 // Same rule as the server (utils/eventRules.ts): applicabilityTags, else the union of the category class lists,
@@ -23,6 +24,8 @@ const MODE_NOTE = {
 export default function EventCard({ subSegment: s, profile, myRegistrations, onDone, autoOpen }) {
   const [open, setOpen] = useState(Boolean(autoOpen))
   const ref = useRef(null)
+  const { info: passInfo } = usePassInfo()
+  const fullPass = passInfo?.passes?.full
   const info = findEventByName(s.name) // full description from the Events page data
   const mine = myRegistrations.find((r) => r.subSegment?._id === s._id && r.registrationStatus !== 'rejected')
   const ok = eligible(s, profile)
@@ -48,6 +51,9 @@ export default function EventCard({ subSegment: s, profile, myRegistrations, onD
                 ? <p>{mine.registrationType === 'team' ? 'You registered as the team leader' : 'You registered for this event'}</p>
                 : <p>You are part of team {mine.teamName}, added by {mine.leader.name}. You cannot register again.</p>}
               <p className={`badge badge--${mine.registrationStatus}`}>{mine.registrationStatus}</p>
+              {fullPass?.enabled && s.grantsFullPass && (
+                <p className="pcmp__free" role="note">{mine.registrationStatus === 'confirmed' ? `This registration gives you a free ${fullPass.title}.` : `You get a free ${fullPass.title} when this registration is confirmed.`}</p>
+              )}
             </div>
           ) : modeNote ? <p className="panel muted">{modeNote.text}</p>
             : !s.registrationOpen ? <p className="panel muted">Registration is closed for this event.</p>

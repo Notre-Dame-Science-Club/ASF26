@@ -18,6 +18,8 @@ export interface StructuralFields {
   prizePlaces: number;
   podiums: number;
   feeExempt: boolean;
+  grantsFullPass: boolean;
+  coveredByFullPass: boolean;
   isVisible: boolean;
   submissionKind: (typeof submissionKinds)[number];
   rounds: { key: string; label: string; mode: (typeof eventModes)[number]; requiresSubmission: boolean; eligibility: string }[];
@@ -71,6 +73,9 @@ export const parseStructuralFields = (body: Record<string, unknown>): Partial<St
   if (body.prizePlaces !== undefined) d.prizePlaces = int(body.prizePlaces, "prizePlaces", 1, 3);
   if (body.podiums !== undefined) d.podiums = int(body.podiums, "podiums", 1, 20);
   if (body.feeExempt !== undefined) d.feeExempt = bool(body.feeExempt, "feeExempt");
+  // Step 14A (plan v5 U4): the "Pass" group of the event form.
+  if (body.grantsFullPass !== undefined) d.grantsFullPass = bool(body.grantsFullPass, "grantsFullPass");
+  if (body.coveredByFullPass !== undefined) d.coveredByFullPass = bool(body.coveredByFullPass, "coveredByFullPass");
   if (body.isVisible !== undefined) d.isVisible = bool(body.isVisible, "isVisible");
   if (body.submissionKind !== undefined) d.submissionKind = oneOf(body.submissionKind, submissionKinds, "submissionKind");
 

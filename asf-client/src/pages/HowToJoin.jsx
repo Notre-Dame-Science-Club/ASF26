@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import PageHead from '../components/PageHead.jsx'
+import PassCompare from '../components/pass/PassCompare.jsx'
 import { STEPS } from '../data/site.js'
 
 export default function HowToJoin() {
@@ -12,6 +13,7 @@ export default function HowToJoin() {
             <li key={s.t}><span className="steps__n">{i + 1}</span><div><h2 className="h3">{s.t}</h2><p className="muted">{s.d}</p></div></li>
           ))}
         </ol>
+        <PassCompare />
         <p><Link to="/signup" className="btn">Register now</Link></p>
         <div className="panel">
           <h2 className="h3">Want to help promote the festival?</h2>

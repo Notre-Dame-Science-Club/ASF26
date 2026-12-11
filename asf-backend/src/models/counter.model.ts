@@ -16,3 +16,5 @@ export const bump = async (id: string, expiresAt?: Date) => {
 };
 export const nextCode = async (kind: "CR" | "DR" | "CP" | "BB") =>
   `${kind}-26-${String(await bump(`app:${kind}`)).padStart(5, "0")}`;
+// Step 14A (plan v5 U8): participant code ASF26-00001 (counter key "participant").
+export const nextParticipantCode = async () => `ASF26-${String(await bump("participant")).padStart(5, "0")}`;

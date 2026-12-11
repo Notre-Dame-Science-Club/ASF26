@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import useAdminApi from '../lib/useAdminApi.js'
 import { adminDownload } from '../lib/adminApi.js'
 import { useAdmin } from '../AdminContext.jsx'
@@ -64,6 +65,7 @@ export default function Registrations() {
   return (
     <section>
       <h1>Registrations</h1>
+      <p className="muted">Check bKash payments in <Link to="/admin/passes?tab=orders">Payment orders</Link>.</p>
       <div className="grid2 form">
         {TEXT_FILTERS.map(([key, label]) => (
           <label key={key}>{label}<input value={filters[key] || ''} onChange={(e) => change(key, e.target.value)} /></label>
@@ -93,7 +95,7 @@ export default function Registrations() {
         selectable={canEdit} selected={selected} onSelectedChange={setSelected} />
       <ConfirmDialog open={!!action} title={action === 'rejected' ? 'Reject registrations' : 'Confirm registrations'} busy={busy}
         confirmDisabled={action === 'rejected' && !reason.trim()} onConfirm={run} onCancel={() => setAction('')}>
-        <p>{selected.size} selected. Only pending ones change, and each leader and teammate gets an email.</p>
+        <p>{selected.size} selected. {action === 'rejected' ? 'Pending ones, and confirmed FREE ones (no payment needed), can be rejected. A paid confirmed registration cannot. Passes are recalculated: a person who held the Full Pass only through a rejected event goes back to Limited.' : 'Only pending ones change.'} Each leader and teammate gets an email.</p>
         {action === 'rejected' && <label>Reason<textarea value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} /></label>}
       </ConfirmDialog>
     </section>

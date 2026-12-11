@@ -976,3 +976,238 @@ Because the owner's Search Console property is a **domain property** (`sc-domain
 4. Phone: no lag. If slow, lower `N` (globe dots) and `DN` (dragon segments) in `scene3d.js`.
 
 **Not done / ideas:** a real dragon/robot model file (.glb) would look richer than the shapes if the owner can make one in Blender; the tower has no label; chapters for `/segments` sections (one pose per segment) are not defined yet.
+
+---
+
+## 2026-12-11: Step 14A (plan v5): Passes | status: PARTIAL (CHECKPOINT 1). BACKEND DONE (build + tsc pass, offline check 26/26). DATABASE PART OF THE CHECK NOT RUN. CLIENT NOT STARTED  (SUPERSEDED by CHECKPOINT 2 below: the client is now written)
+(Plan file is now **ASF 2026 Master Build Plan v5**. Read U1 to U12 first; where v5 and v4 disagree, v5 wins. Rules 12 and 13 apply to every request from now on.)
+(If this is the last entry, the next account says: "Continue Step 14A from the LEFT list".)
+
+**DONE (backend, `asf-backend/`)**
+- Models:
+  - `user.model.ts`: `participantCode` (ASF26-00001, unique sparse index) and `pass` (sub-schema: `type` limited|full, `source` payment|event|admin|null, `grantedAt`, `rank`, `reason`, `adminGrant {active, by, at, reason}`). Index on `(pass.type, pass.source)`.
+  - `subSegment.model.ts`: `grantsFullPass`, `coveredByFullPass` (both default false; the backfill script turns `grantsFullPass` on).
+  - `settings.model.ts`: `passes.full {enabled, fee, title, lines[], note, salesOpen, opensAt, closesAt, capacity}`, `passes.limited {enabled, title, lines[], note}`, `payments {activeMode off|manual|gateway|both, manual {number, label, holderName, instructions, maxAgeDays, maxAttempts}, gateway {enabled}}`, `offers {mode, firstN, visibleToPublic, publicText}`. Every default is off, the fee is 0 and `activeMode` is "off".
+  - `counter.model.ts`: `nextParticipantCode()` uses counter key `participant`.
+- `src/modules/passes/passes.service.ts`:
+  - `recomputePass(email)` is the ONLY writer of `pass.type/source/grantedAt`. Order: payment > event > admin.
+    - Payment = a document in the RAW collection `payment_orders` with `{email, kind:"full_pass", state:"paid"}`. Step 14B only has to create its model on that collection name.
+    - Event = a CONFIRMED registration (as leader or team member) in an event with `grantsFullPass`.
+    - Admin = `pass.adminGrant.active`.
+    - The write is conditional on the values read; it is idempotent and safe when run in parallel.
+  - Also in this file:
+    - `recomputePassesSafe(emails)` and `recomputePassesForEvent(id)`.
+    - `ensureParticipantCode(email)` (safe in parallel; a skipped number is harmless).
+    - `computeSales` is pure: sales are open only when the pass is enabled, fee > 0, `salesOpen` is on, the time is inside the window, the participant portal is OPEN (D26) and the pass is not sold out (D25).
+    - `publicPassInfo`, `getMyPass`, `listHolders`, `passStats`, and `grantPass` / `revokePass` (both write `pass.grant` / `pass.revoke` to the audit log).
+- `src/modules/passes/passFlags.ts`: `FULL_PASS_EVENT_SLUGS` = jagadish-chandra-bose, jamal-nazrul-islam, nikola-tesla, wall-magazine, scrapbook.
+- Hooks: `recomputePassesSafe` runs right after every `recomputeCreditsSafe` in `registrations.service.ts` (create, cancel, admin status change) and in `bulk.service.ts` (club offline batch). The participant code is given:
+  - at profile creation (`users.service.ts`, for both a new profile and a claimed pre-registered profile),
+  - in `GET /api/users/me` for older profiles,
+  - in the bulk club batch.
+  A failure there is logged and never blocks the profile.
+- Event form: `structuralFields.ts` accepts `grantsFullPass` and `coveredByFullPass` (booleans). `content.service.ts updateEventAdmin` recomputes the pass of everyone registered in the event when `grantsFullPass` changes. Public events already include both fields (nothing hides them).
+- Rules:
+  - D19: `generalFee.ts` is FORCED OFF (`GENERAL_FEE_RETIRED`), whatever the database says. Validation refuses `generalFee.enabled: true`. The admin settings view always shows `enabled: false`. Step 15 removes the code.
+  - `coveredByFullPass` in `createRegistrationIntoDB`: for a per_head event, only the heads WITHOUT a Full Pass pay. For a per_registration event, the fee is waived when the leader holds a Full Pass. The result is stored in `feeCharged` and never recomputed.
+  - A Limited person is never blocked from registering.
+- Settings:
+  - `PATCH /api/admin/settings` (super only, audited) accepts `passes`, `payments` and `offers`.
+    - The bKash number is normalised to `01XXXXXXXXX` (non-BD numbers refused).
+    - Fee: whole taka.
+    - Lines: max 12, each up to 120 characters.
+    - Refused: sales opening after they close (`INVALID_DATE`), and enabling the Full Pass while the fee is 0 (`PASS_FEE_REQUIRED`).
+  - `GET /api/admin/settings` returns `passes`, `payments` and `offers`.
+  - `GET /api/settings/public` adds:
+    - `passes {full {enabled, title, fee, lines, note, opensAt, closesAt, salesOpen, soldOut}, limited {...}}`
+    - `paymentMode`
+    - `offer` (null unless visible AND text written)
+    It NEVER contains the bKash number. The cache is still s-maxage 60, so admin edits show within about a minute.
+- New endpoints:
+  - `GET /api/me/pass` (signed in). Returns `{participantCode, type, source, grantedAt, title, lines, note, passes, purchase:{available:false, reason:"PAYMENT_NOT_READY", message:"Payment opens soon"}}`. It recomputes the pass first.
+  - `GET /api/admin/passes?type&source&q&page&limit` and `GET /api/admin/passes/stats` (any admin).
+  - `POST /api/admin/passes/grant` and `/revoke` with body `{email, reason (min 3 characters)}` (editor and super). Error codes: `PASS_ALREADY_GRANTED`, `PASS_NO_ADMIN_GRANT`, `PARTICIPANT_NOT_FOUND`. A revoke keeps Full when payment or an event still holds (`stillFull: true`).
+- Scripts (`package.json`):
+  - `check:step14a`: offline part + DB part. The DB part needs `STEP14A_MONGO_URI`; it refuses Atlas and drops its own database.
+  - `backfill:pass-flags`: dry run by default, `-- --apply` writes. Matches by slug, prints unmatched slugs, recomputes passes of the events it changes.
+  - `backfill:participants`: dry run / `-- --apply`. Syncs the User indexes, gives codes oldest first, then recomputes every pass.
+  - `seed-content.ts` sets `grantsFullPass` for the flagged slugs.
+
+**New env vars**: none. **New dependency**: none.
+
+**Scripts to run after deploy (in this order)**: `npm run backfill:participants -- --apply`, then `npm run backfill:pass-flags -- --apply`.
+
+**Decisions / deviations (rule 12: places where v5 could not be followed exactly)**
+1. **Rejecting a CONFIRMED free registration is now allowed** (D18 needs it: "if the registration is later rejected"). Before this, only pending registrations could be reviewed. The rejection happens only when `paymentStatus` is `not_required`; `paymentStatus` stays `not_required`; the atomic claim checks `confirmed`. The admin registrations screen (client) may still show Reject only for pending rows. Check this in the LEFT list.
+2. The Online Divisional Round is a round inside the three Expo events, not a separate event, so the three Expo slugs cover it.
+3. `payments.activeMode` has an extra value `off` and it is the default (D20: nothing can be paid until set up).
+4. Capacity "taken" in 14A = people whose Full Pass source is payment. Step 14B must ADD open orders (pending manual, and gateway orders from the last 20 minutes; D25). Free-through-event and admin passes do NOT count against the capacity. The lunch head count may need them; ask the club.
+5. `limited.lines` defaults to `["No lunch or snacks"]` (editable).
+6. Open questions are still open: Q14 (Hunt the Hidden covered by the Full Pass: default off) and Q15 (free-pass events list).
+
+**Tested**: backend `npm run build` PASS, `npx tsc --noEmit` 0 errors, `npm run check:step14a` offline part 26/26.
+
+**NOT tested**:
+- The DATABASE part of `check:step14a` (about 50 checks, written but NEVER RUN). Run it first:
+  `STEP14A_MONGO_URI=mongodb://127.0.0.1:27017 npm run check:step14a`
+  It covers: Wall Magazine team -> both Full, reject -> Limited, paid member stays Full, refund, cancel, admin grant/revoke + audit, flag toggle via the event form, coveredByFullPass fee, general fee forced off, public settings without the bKash number, sales open / sold out, offer visibility.
+  A local MongoDB can be installed with micromamba from conda-forge (`micromamba create -p /tmp/mongoenv -c conda-forge mongodb`).
+- Real Firebase tokens and a browser. The asf-client build was not re-run (no client file was changed).
+
+**LEFT (in this order)**
+1. Run the DB part of `check:step14a` and fix every failure.
+2. Client `lib/api.js`: `getMyPass()`, `adminPasses(params)`, `adminPassStats()`, `grantPass(body)`, `revokePass(body)`.
+3. Admin screen "Passes and Payments" (sidebar):
+   - Tab Passes:
+     - Full card: enabled, fee, title, lines editor, note, salesOpen, opensAt, closesAt, capacity.
+     - Limited card: enabled, title, lines, note.
+     - Holders list with filters type/source/search, Grant/Revoke dialogs with reason (editor+).
+     - Stats: full, limited, by source, capacity used, salesOpen, soldOut.
+   - Tab Offers: mode, firstN, visibleToPublic, publicText.
+   - The Payment system tab comes in 14B.
+   - Settings: hide `GeneralFeeCard`.
+4. Admin event form (Step 11c): new group "Pass" with `grantsFullPass` and `coveredByFullPass` checkboxes. Admin registrations: allow Reject on confirmed FREE rows (deviation 1).
+5. Participant:
+   - "My pass" card on the dashboard: participant code, type, source, lines, and a "Get the Full Pass" button disabled with "Payment opens soon".
+   - Pass comparison block (Full vs Limited, lines from public settings) on the registration form header and on the How to join page. Show "Full Pass sold out" when `soldOut`.
+   - Success screen after registering shows the pass line; flagged events can say "This event gives you a free Full Pass".
+6. `npm run build` in both apps, 360 px check, then mark this entry DONE.
+
+
+## 2026-12-11: Step 14A (plan v5): Passes | status: CODE COMPLETE (CHECKPOINT 2). CLIENT WRITTEN. BUILDS NOT RUN. DATABASE CHECK NOT RUN.
+(Continues CHECKPOINT 1 above. This account had no node_modules, no network and no MongoDB, so `npm run build` could not run in either app.)
+
+**DONE in this checkpoint (client, `asf-client/src/`)**
+- `lib/api.js`: `getMyPass()`. The admin calls use `useAdminApi` (get / post / patch), as the other admin pages do.
+- `lib/usePassInfo.js`: one shared 60 second cache of the pass part of `GET /api/settings/public` (`passes`, `offer`, `paymentMode`). It never holds a bKash number.
+- `components/pass/PassCompare.jsx`: Full vs Limited block. Everything shown (title, fee, lines, note, offer text) comes from the admin settings. It renders NOTHING until the admin enables the Full Pass, so the public site is unchanged until the club decides. `compact` is the version for the registration form. Used on How to join (`pages/HowToJoin.jsx`) and at the top of the registration form (`components/EventForm.jsx`).
+- `components/pass/MyPassCard.jsx`: "My pass" card on the dashboard (code, type, source, lines, what Full adds). "Get the Full Pass" is DISABLED with "Payment opens soon" (or "sold out"). It reloads after a registration changes (`passKey` in `pages/Dashboard.jsx`), because a flagged event can upgrade the pass.
+- `components/EventForm.jsx`: green note "This event gives you a free Full Pass once your registration is confirmed" for `grantsFullPass`; note "Free for people who already hold the Full Pass" for `coveredByFullPass` events that have a fee.
+- `components/EventCard.jsx`: the registered panel shows the free-pass line (confirmed vs pending wording).
+- Admin:
+  - `admin/pages/passes/PassesPayments.jsx` (tabs Passes, Offers; the Payment system tab is added in 14B), `PassesTab.jsx`, `OffersTab.jsx`, `passForm.js` (pure helpers, tested).
+  - Passes tab: numbers (full, limited, by source, capacity used, sales open, sold out); Full card (enabled, name, fee, lines, note, sales open, opens/closes in Dhaka time, capacity); Limited card (text only, it is always on); holders table with filters pass/source/search; Grant and Revoke dialogs with a reason (editor and super; super only for the settings).
+  - Offers tab: mode, N, public visibility, public text. Off by default.
+  - Route `/admin/passes`; sidebar item "Passes and Payments" in the Festival group.
+  - `admin/lib/adminSettings.js` now also reads `passes`, `offers` and `paymentMode`.
+  - Settings page: `GeneralFeeCard` is no longer shown (the file stays; Step 15 deletes it).
+  - Event editor: new group "Pass" (`grantsFullPass`, `coveredByFullPass`); the old "Exempt from the general festival fee" checkbox was removed from the form (the `feeExempt` value is still kept in the model). `eventModel.js` carries both new flags, and the patch sends only what changed.
+  - Registrations: the Reject dialog now says that pending AND confirmed free registrations can be rejected (deviation 1 of checkpoint 1) and that passes are recalculated. The server decides; a paid confirmed one is refused and shows in "skipped".
+- `styles/portals.css` (pass block, my pass card), `styles/admin.css` (number tiles).
+- `scripts/check-passes.mjs` + `npm run check:passes` (10 checks).
+
+**Small fix outside the step (one line, needed to see the new tables)**: `admin/ui/DataTable.jsx` now reads `c.header ?? c.label`. Registrations and Participants pass `label`, so their column headings were blank before.
+
+**Tested here**: all `asf-client/scripts/check-*.mjs` pass (admin, portals, timer, crdr, club, content, passes). Every changed client file parses (TypeScript syntax check with JSX preserved, 0 errors). The backend was not touched in this checkpoint.
+
+**NOT tested (a human or the next account must do these)**
+1. `cd asf-client && npm install && npm run build` and `cd asf-backend && npm run build` (nothing was compiled in this checkpoint; imports were checked by eye only).
+2. The DATABASE part of the backend check (about 50 checks, never run): `STEP14A_MONGO_URI=mongodb://127.0.0.1:27017 npm run check:step14a`. Fix every failure before 14B.
+3. After deploy, in this order: `npm run backfill:participants -- --apply`, then `npm run backfill:pass-flags -- --apply`.
+4. A browser at 360 px: dashboard "My pass" card, How to join with the pass block, the registration form header, admin "Passes and Payments" (tables scroll inside their own box), the event editor "Pass" group, dialogs.
+5. Manual walk-through: enable the Full Pass with a fee and lines in admin, check the public pages within a minute; register a Wall Magazine team, confirm it, both members show Full on the dashboard; reject it, they are Limited again; grant and revoke in the admin and look at the audit log.
+
+**What 14B needs to know**
+- The dashboard card reads `purchase` from `GET /api/me/pass`; 14B replaces `{available:false,...}` with the real state and the button.
+- `PassesPayments.jsx` has a `TABS` list: add `['payment', 'Payment system']` there.
+- `usePassInfo` already returns `paymentMode`.
+- Capacity "taken" must add open orders (see decision 4 of checkpoint 1).
+- Open questions still open: Q14 and Q15.
+
+**Step 14A is finished when items 1, 2 and 5 pass.** Then say: "Step 14A is finished. Do Step 14B."
+
+---
+
+### Step 14B: Payment orders and manual bKash | status: IN PROGRESS (14B-a code done; 14B-b, c, d NOT started)
+
+Plan is now v5. The user said Step 14A is finished.
+
+**14B-a done**
+- New: `models/paymentOrder.model.ts`, `modules/payments/orderState.ts`, `modules/payments/orders.service.ts`, `scripts/step14b-check.ts` (`npm run check:step14b`).
+- `POST /api/payments/orders {kind, method, registrationId?}` and `GET /api/payments/orders/mine`.
+- `fullPassTaken()` now counts paid holders + submitted + unexpired created/processing orders. A lock row `lock:fullpass` in `counters` serialises the cap check.
+- Expiry runs inside `POST .../email-sweep` and on create/mine. Every state change goes through `moveOrder` (audited).
+
+**Tested**: backend `build`, `typecheck`, `check:step14a` offline part, `check:step14b` state machine.
+**NOT tested**: the database part (20 concurrent orders, cap 5): `STEP14B_MONGO_URI=mongodb://127.0.0.1:27017 npm run check:step14b`. No endpoint was called over HTTP. Client untouched.
+
+**Decisions / notes for next account**
+- A `rejected` order does not hold a seat, so 14B-b MUST re-check the cap (under the same lock) when a rejected full_pass order is submitted again.
+- Reopening returns the existing open order even if a different method is asked (matters with mode `both`, 14D).
+- `activeMode` stays `off` until the admin tab (14B-b) exists, so nobody can create an order yet.
+
+**Remaining**
+- 14B-b: admin "Payment system" tab + save API, participant payment screen/form, `POST /orders/:code/manual`, attempts limit, unique TrxID, waiting screen, real `purchase` in `/api/me/pass`.
+- 14B-c: admin orders screen, verify/reject/refund, bulk verify, CSV, statement match, roles.
+- 14B-d: on-paid effects, 3 emails, old payments migration, Hunt the Hidden view redirect.
+
+Next prompt: "Continue Step 14B from 14B-b."
+
+### Step 14B-b: manual system, participant side | status: CODE DONE, not tested end to end
+
+- API: `POST /api/payments/orders/:code/manual` (rate limited, unique TrxID incl. old `payments`, attempts limit, cap re-check for rejected orders). `GET /api/me/pass` `purchase` = {available, message, order, manual}. Mode manual/both is refused without a bKash number.
+- Client: `components/pass/BuyPass.jsx` (in `MyPassCard`), admin tab `PaymentSystemTab.jsx`, `adminSettings.js` now keeps `payments`.
+- Passed: backend typecheck + build, client build, all client check scripts, 14a offline + 14b state-machine checks.
+- NOT tested: any real database or HTTP call, browser, 360 px, keyboard. 14b database check still not run. No new automated checks for `submitManual`.
+- Client validation is basic HTML rules mirroring the server (not a shared module). Server is the authority.
+- WARNING: do not switch mode to `manual` on the live site before 14B-c and 14B-d: admins cannot verify or reject yet.
+
+**Remaining:** 14B-c (admin orders screen, verify/reject/refund, bulk verify, CSV, statement match, roles), 14B-d (on-paid effects, 3 emails, migration, Hunt the Hidden event-fee screen and old view redirect). Next prompt: "Continue Step 14B from 14B-c."
+
+### Step 14B-c: admin side | status: CODE DONE, not tested end to end
+
+- API (`modules/payments/orders.admin.ts`, mounted on the admin router): `GET /api/admin/payment-orders` (state, kind, q, from, to; max 1000 rows), `POST .../verify` (tick + {orderCode, trxId}, max 100, editor), `.../:code/reject` (editor), `.../:code/refund` (super), `.../statement` (preview, editor). Parser in `statement.ts`.
+- Client: admin tab "Payment orders" (`OrdersTab.jsx`): filters, verify, bulk verify, reject, refund, duplicate sender warning, CSV export (of the loaded rows), statement paste/upload.
+- Pulled forward from 14B-d: verify and refund call `recomputePass`; event_fee orders update `registration.paymentStatus`.
+- Passed: backend typecheck + build, client build and check scripts, 14b state-machine and statement checks.
+- NOT tested: database, HTTP, roles, browser, 360 px, keyboard. Statement parser not tried on a real bKash export.
+
+**Remaining (14B-d)**: 3 emails + templates (received, verified, rejected with reason); assign fullpass rank on paid; confirm/registration effects for event_fee; Hunt the Hidden participant payment screen; `migrate-payments-to-orders` script; point old payment view to the new screen. Also still to run: `check:step14b` database part. Keep payment mode `off` on the live site until 14B-d and a full manual test.
+Next prompt: "Continue Step 14B from 14B-d."
+
+### Step 14B-d: effects and migration | status: CODE DONE. Step 14B is code complete, NOT accepted (never run against a database)
+
+- Emails `pass_payment_received` / `_verified` / `_rejected` (`orders.effects.ts`, bulk verify leaves sending to the sweeper). Full Pass rank (`counters.fullpass_rank`, kept after refund).
+- Event fees (Hunt the Hidden): `GET /api/me/pass` returns `eventDues`; the My pass card shows the same payment form. Paid sets `registration.paymentStatus = verified`; the admin still confirms the registration in Registrations, as before.
+- `npm run migrate:payments` (dry run), `-- --apply`. Old rows are untouched.
+- Registrations page links to Payment orders; the old payment API stays until 14B is accepted.
+- Passed: backend typecheck + build, client build and client checks, 14b offline checks.
+- `check:step0, step1, step8, step9, step13` FAIL, and also fail on the untouched step14A-cp2 zip. Not investigated.
+
+**To accept 14B (on a test database, not live)**
+1. `STEP14B_MONGO_URI=mongodb://127.0.0.1:27017 npm run check:step14b`
+2. `npm run migrate:payments`, read the output, then `-- --apply`.
+3. Set the bKash number and mode manual; submit; repeat a TrxID (must be refused); verify (Full once, email); reject another (email with reason); paste a statement; check the audit log; look at 360 px.
+
+## 2026-12-11: Step 14B acceptance session (status: CODE COMPLETE, STILL NOT ACCEPTED: this environment had NO MongoDB)
+
+**What this session did**
+- Unpacked the 14B-d zip, ran `npm install` in both apps. `asf-backend`: `npm run build` PASS, `npm run typecheck` PASS. `asf-client`: `npm run build` PASS.
+- `check:step14a` offline part 26/26 PASS. `check:step14b` state machine + statement match PASS. Database part SKIPPED.
+- Tried to get a MongoDB here (docker daemon missing, `fastdl.mongodb.org` and `repo.mongodb.org` blocked by the sandbox proxy, no mongod on PyPI/apt). **No database test could be run.** This is the only reason 14B is not accepted.
+- Read the whole 14B backend (`orders.service.ts`, `orders.admin.ts`, `orders.effects.ts`, `statement.ts`, `orderState.ts`, `paymentOrder.model.ts`, `payments.route.ts`, `migrate-payments-to-orders.ts`, `purchaseState` / `eventDues` in `passes.service.ts`). No blocking bug found by reading. Checked in particular: state machine vs U5.1; cap lock (`lock:fullpass` row in `counters`, has `expiresAt`, TTL index also clears a stale lock); unique sparse indexes (`manual.trxId`, `openKey`, ...); TrxID upper-cased by the zod schema before use; `sentAt` is `z.iso.datetime` so an invalid date cannot reach the service; rejected full_pass orders re-check the cap under the lock; `$unset openKey` on every non-open state.
+- Change made: `POST /api/payments/orders` now has `limitPerAccount("order", 30, 60)` + `limitPerIp("order", 120, 60)` (window is in MINUTES in `utils/rateLimit.ts`). The plan wanted a limit on every money endpoint (Step 15 item 1).
+- Fixed the stale fixture in `scripts/step0-check.ts` (Application now needs `applicationCode` and `portal` since Step 6).
+
+**Why `check:step0` and `check:step1` "fail" (not a code defect)**
+- `app.ts` runs `await dbConnect()` on every `/api` request (serverless fix, deployment fixes of 9 Dec). Without a database that gives 500, but both scripts assert 401 for "no token" routes. Their model/state parts pass; only the "401 without a token" block fails offline. They need a database now, or the assertion should be changed to accept 500 offline. `check:step8, step9, step13` simply need `STEP8_MONGO_URI` / `STEP9_MONGO_URI` / `STEP13_MONGO_URI` and print that message. So none of the "failures" listed in the 14B-d entry point to a real bug, but this is NOT proven because no database was available.
+
+**Still to do to ACCEPT 14B (needs a human or an account WITH a throw-away MongoDB, never the live Atlas)**
+1. `cd asf-backend && STEP14B_MONGO_URI=mongodb://127.0.0.1:27017 npm run check:step14b` (20 concurrent orders against cap 5 must give exactly 5). Also run `STEP14A_MONGO_URI=... npm run check:step14a`, and `check:step8`, `step9`, `step13` with their URIs.
+2. `npm run migrate:payments` (dry run, read the output), then `-- --apply`. Run it twice: second run must copy 0.
+3. In the admin: Passes and Payments > Payment system: set the bKash number, label, instructions, mode `manual`. Then as a test participant: Get the Full Pass, submit sender number + TrxID + time. Check: a repeated TrxID is refused; a future time is refused; an old time is refused; after the max attempts it is refused. As editor: Verify (person becomes Full once, email `pass_payment_verified`), Reject another (email with the reason, participant can resubmit), Refund as super (back to Limited), paste a bKash statement (exact / mismatch / missing lists). Check the audit log shows every action, viewer role is read-only, and the pages look right at 360 px.
+4. Hunt the Hidden event fee through the same flow (`eventDues` on the My pass card): paid sets `registration.paymentStatus = verified`; the admin still confirms the registration in Registrations.
+5. Keep payment mode `off` on the live site until 1 to 4 pass. Do NOT touch Hostinger `upload.php`.
+
+**Open design notes for the next account**
+- The Registrations page still links to the old payment view and the old `/api/payments` routes stay until 14B is accepted (then remove in Step 15).
+- Client validation for the manual form is basic HTML rules, the server is the authority.
+- A migrated legacy `failed` payment becomes a `rejected` order that keeps an `openKey`, so that person gets that order back (can resubmit) instead of a new one. Intended.
+- Statement parser has never been tried on a real bKash export; adjust the column names in `statement.ts` if the real file differs.
+
+**Plan v5 progress (steps 0 to 15)**
+- DONE in code: 0 to 13, 14 (all checkpoints), 14A (passes), 14B-a, 14B-b, 14B-c, 14B-d.
+- NOT started: **14C** registration confirmation PDF + `/verify/:code` page, **14D** bKash Payment Gateway (needs human Step G, sandbox credentials first; only BKASH_* env names, never ask for values), **14E** T-shirt offer tools (optional), **15** hardening/testing/release (also: remove the Step 14 general fee, remove old payments routes, load test 100 manual + 50 Full Pass orders near cap, reconciliation script, RELEASE.md bKash chapter, acceptance items 1 to 25).
+- Human setup still open: S6 (manual bKash number, who verifies, how often), G1 to G7 (bKash merchant account for the gateway).
+
+Next prompt: "Accept Step 14B on a test database (the list above), then do Step 14C." (If no database is available again, say so and start Step 14C, which needs no database to write; it still needs one to test.)

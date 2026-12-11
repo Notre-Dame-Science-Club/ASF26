@@ -140,11 +140,17 @@ export default function EventForm({ f, set, err = {}, segments, isNew, readOnly,
           <TextField label="Fee in BDT" type="number" min="0" inputMode="numeric" value={f.registrationFee} error={err.registrationFee} disabled={lock} onChange={(v) => set({ registrationFee: v })} hint="0 = free." />
           <SelectField label="Fee is charged" value={f.feeMode} disabled={lock} onChange={(v) => set({ feeMode: v })} options={[['per_registration', 'Per registration'], ['per_head', 'Per person (team pays fee x members)']]} />
           <TextField label="Capacity (optional)" type="number" min="1" inputMode="numeric" value={f.capacity} error={err.capacity} disabled={lock} onChange={(v) => set({ capacity: v })} hint="Empty = no limit." />
-          <CheckField label="Exempt from the general festival fee" checked={f.feeExempt} disabled={lock} onChange={(v) => set({ feeExempt: v })} hint="Used by the general fee switch (Step 14)." />
           <DateTimeField label="Registration opens (optional)" value={f.registrationStart} disabled={lock} onChange={(v) => set({ registrationStart: v })} />
           <DateTimeField label="Registration closes (optional)" value={f.registrationEnd} error={err.registrationEnd} disabled={lock} onChange={(v) => set({ registrationEnd: v })} />
         </div>
         <p className="muted adm-note">An event takes registrations only when the Participant portal is open AND this event is switched on AND inside its window.</p>
+      </Group>
+
+      <Group title="Pass" hint="How this event relates to the Full Pass (set in Passes and Payments).">
+        <CheckField label="Gives a free Full Pass" checked={f.grantsFullPass} disabled={lock} onChange={(v) => set({ grantsFullPass: v })}
+          hint="A CONFIRMED registration (leader and every teammate) makes the person Full. If the registration is rejected or cancelled they go back to Limited, unless they paid or were granted the pass. Changing this updates everyone already registered." />
+        <CheckField label="Covered by the Full Pass (fee waived)" checked={f.coveredByFullPass} disabled={lock} onChange={(v) => set({ coveredByFullPass: v })}
+          hint="People who hold a Full Pass when they register pay no fee for this event. Everyone else pays as usual. The amount charged is stored at registration and never recalculated." />
       </Group>
 
       <Group title="Prize">

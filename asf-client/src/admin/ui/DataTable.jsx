@@ -64,9 +64,9 @@ export default function DataTable({
                   aria-sort={c.sortable ? (sort?.key === c.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none') : undefined}>
                   {c.sortable ? (
                     <button type="button" className="adm-table__sort" onClick={() => clickSort(c)}>
-                      {c.header}<span aria-hidden="true">{sort?.key === c.key ? (sort.dir === 'asc' ? ' \u25B2' : ' \u25BC') : ''}</span>
+                      {c.header ?? c.label}<span aria-hidden="true">{sort?.key === c.key ? (sort.dir === 'asc' ? ' \u25B2' : ' \u25BC') : ''}</span>
                     </button>
-                  ) : c.header}
+                  ) : (c.header ?? c.label)}
                 </th>
               ))}
             </tr>

@@ -20,6 +20,8 @@ import * as committee from "../committee/committee.js";
 import * as about from "../about/about.js";
 import * as content from "./adminContent.controller.js";
 import * as bulkAdmin from "./adminBulk.js";
+import { mountOrderAdmin } from "../payments/orders.admin.js";
+import * as passes from "../passes/passes.controller.js";
 import { bulkRecognitionSchema, recognitionSchema, voidSchema } from "../promoters/promoters.validation.js";
 
 /**
@@ -124,6 +126,13 @@ adminRouter.get("/bulk-batches/:id", bulkAdmin.detail);
 adminRouter.get("/bulk-batches/:id/errors.csv", requireRole("editor"), bulkAdmin.errorsCsv);
 adminRouter.post("/bulk-batches/:id/approve", requireRole("editor"), bulkAdmin.approve);
 adminRouter.post("/bulk-batches/:id/reject", requireRole("editor"), validate(bulkAdmin.rejectSchema), bulkAdmin.reject);
+
+// Passes (Step 14A, plan v5 U8). Read: any admin. Grant / revoke (reason, audited): editor and super.
+mountOrderAdmin(adminRouter);
+adminRouter.get("/passes", passes.list);
+adminRouter.get("/passes/stats", passes.stats);
+adminRouter.post("/passes/grant", requireRole("editor"), validate(passes.grantSchema), passes.grant);
+adminRouter.post("/passes/revoke", requireRole("editor"), validate(passes.grantSchema), passes.revoke);
 
 // Segments and events (Step 11). Read: any admin. Change: editor and super. Hard delete of a segment: super.
 // Fixed paths come before /:id. Event removal is POST (soft delete for editors, real delete only for super).

@@ -29,6 +29,24 @@ export const bloodGroups: string[] = [
   "O-",
 ];
 
+// Step 14A: a separate schema because the pass has a field called "type".
+const passSchema = new Schema(
+  {
+    type: { type: String, enum: ["limited", "full"], default: "limited" },
+    source: { type: String, enum: ["payment", "event", "admin", null], default: null },
+    grantedAt: { type: Date, default: null },
+    rank: { type: Number, default: null },
+    reason: { type: String, trim: true, default: "" },
+    adminGrant: {
+      active: { type: Boolean, default: false },
+      by: { type: String, trim: true, default: "" },
+      at: { type: Date, default: null },
+      reason: { type: String, trim: true, default: "" },
+    },
+  },
+  { _id: false }
+);
+
 const userSchema = new Schema(
   {
     firebaseUid: {
@@ -133,6 +151,15 @@ const userSchema = new Schema(
       crdr: { type: String, trim: true, uppercase: true, default: null },
       club: { type: String, trim: true, uppercase: true, default: null },
     },
+
+    // Step 14A (plan v5 U8): public participant code ASF26-00001. Given when the profile is made (or on the first
+    // read / by the backfill script for older profiles). Never changes.
+    participantCode: { type: String, trim: true, uppercase: true },
+
+    // Step 14A (plan v5 D16): the participation pass. type/source/grantedAt are WRITTEN ONLY by recomputePass(email).
+    // adminGrant is the admin's own decision (grant with a reason); recomputePass reads it as one of the reasons.
+    // rank is the Full Pass payment order (T-shirt offer, set by Step 14B when a payment becomes paid).
+    pass: { type: passSchema, default: () => ({}) },
   },
   {
     timestamps: true,
@@ -141,6 +168,8 @@ const userSchema = new Schema(
 
 userSchema.index({ "referredBy.crdr": 1 }, { sparse: true });
 userSchema.index({ "referredBy.club": 1 }, { sparse: true });
+userSchema.index({ participantCode: 1 }, { unique: true, sparse: true });
+userSchema.index({ "pass.type": 1, "pass.source": 1 });
 
 export type UserDocument = InferSchemaType<typeof userSchema>;
 

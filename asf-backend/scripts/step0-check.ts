@@ -59,6 +59,8 @@ const isJson = (res: Response) => (res.headers.get("content-type") ?? "").includ
     email: "a@b.com",
     name: "Test",
     applicationType: "cr",
+    applicationCode: "CR-26-00001",
+    portal: "crdr",
   });
   const err = app1.validateSync();
   assert.equal(err?.errors?.reviewedBy, undefined);

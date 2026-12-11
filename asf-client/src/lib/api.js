@@ -41,6 +41,8 @@ export const getSegments = () => request('/api/segments')
 // Dates, venue, general fee and contact details set in the admin panel (planned endpoint, see the backend plan)
 export const getPublicSettings = () => request('/api/settings/public')
 export const getPortals = () => publicRequest('/api/portals')
+export const createPaymentOrder = (body) => request('/api/payments/orders', { method: 'POST', body })
+export const submitManualPayment = (code, body) => request(`/api/payments/orders/${code}/manual`, { method: 'POST', body })
 export const getMyPortals = () => request('/api/me/portals')
 export const getMyRegistrations = () => request('/api/registrations/mine')
 export const createRegistration = (body) => request('/api/registrations', { method: 'POST', body })
@@ -83,3 +85,6 @@ export const previewBulkRows = (rows) => request('/api/club-bulk/preview', { met
 export const submitBulkBatch = (rows, note) => request('/api/club-bulk/batches', { method: 'POST', body: { rows, ...(note ? { note } : {}) } })
 export const getMyBulkBatches = () => request('/api/club-bulk/batches')
 export const getMyBulkBatch = (id) => request(`/api/club-bulk/batches/${id}`)
+
+// Step 14A (plan v5): passes. The admin calls (list, stats, grant, revoke) go through admin/lib/useAdminApi.js, not through here.
+export const getMyPass = () => request('/api/me/pass')

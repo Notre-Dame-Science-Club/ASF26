@@ -28,7 +28,12 @@
     "check:step10": "tsx scripts/step10-check.ts",
     "seed:content": "tsx scripts/seed-content.ts",
     "check:step11": "tsx scripts/step11-check.ts",
-    "check:step13": "tsx scripts/step13-check.ts"
+    "check:step13": "tsx scripts/step13-check.ts",
+    "check:step14a": "tsx scripts/step14a-check.ts",
+    "migrate:payments": "tsx scripts/migrate-payments-to-orders.ts",
+    "check:step14b": "tsx scripts/step14b-check.ts",
+    "backfill:pass-flags": "tsx scripts/backfill-pass-flags.ts",
+    "backfill:participants": "tsx scripts/backfill-participant-codes.ts"
   },
   "dependencies": {
     "@vercel/functions": "^3.1.0",

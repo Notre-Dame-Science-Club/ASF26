@@ -16,6 +16,7 @@ import Settings, {
   type PortalKey,
 } from "../../models/settings.model.js";
 import type { UpdateSettingsInput } from "./settings.validation.js";
+import { publicPassInfo, readOfferSettings, readPassSettings, readPaymentSettings } from "../passes/passes.service.js";
 
 // ---- Reading ---------------------------------------------------------------
 
@@ -137,6 +138,8 @@ export const getPublicSettings = async () => {
       linkedin: doc.socials?.linkedin ?? "",
       website: doc.socials?.website ?? "",
     },
+    // Step 14A: passes (computed salesOpen / soldOut), payment mode and the T-shirt offer only when visible.
+    ...(await publicPassInfo(doc)),
   };
 };
 
@@ -169,8 +172,11 @@ const adminSettingsView = (doc: SettingsLean, now: Date) => ({
   },
   crdr: { photoRequired: doc.crdr?.photoRequired !== false },
   selection: { crdr: doc.selection?.crdr ?? 100, club: doc.selection?.club ?? 0 },
+  passes: readPassSettings(doc),
+  payments: readPaymentSettings(doc),
+  offers: readOfferSettings(doc),
   generalFee: {
-    enabled: doc.generalFee?.enabled ?? false,
+    enabled: false, // retired (plan v5 D19)
     amount: doc.generalFee?.amount ?? 100,
     exemptSegmentIds: doc.generalFee?.exemptSegmentIds ?? [],
     includes: doc.generalFee?.includes ?? [],
@@ -245,9 +251,20 @@ export const updateAdminSettings = async (input: UpdateSettingsInput, actorEmail
   add("selection", input.selection);
   add("certificate", input.certificate);
   add("generalFee", input.generalFee);
+  add("passes.full", input.passes?.full);
+  add("passes.limited", input.passes?.limited);
+  add("payments", input.payments ? { activeMode: input.payments.activeMode } : undefined);
+  add("payments.manual", input.payments?.manual);
+  add("payments.gateway", input.payments?.gateway);
+  add("offers", input.offers);
 
   if (Object.keys(set).length === 0) {
     throw new AppError("Nothing to update", 400, "NOTHING_TO_UPDATE");
+  }
+
+  const mode = input.payments?.activeMode;
+  if ((mode === "manual" || mode === "both") && !(input.payments?.manual?.number || (await getSettingsDoc()).payments?.manual?.number)) {
+    throw new AppError("Add the receiving bKash number first", 400, "VALIDATION_FAILED");
   }
 
   // Festival start must stay before festival end (checked on the final values).
@@ -257,6 +274,18 @@ export const updateAdminSettings = async (input: UpdateSettingsInput, actorEmail
     if (start.getTime() >= end.getTime()) {
       throw new AppError("The festival start must be before the festival end", 400, "INVALID_DATE");
     }
+  }
+
+  // Full Pass sale window must make sense on the final values.
+  if (input.passes?.full?.opensAt !== undefined || input.passes?.full?.closesAt !== undefined) {
+    const o = input.passes.full.opensAt !== undefined ? input.passes.full.opensAt : asDate(doc.passes?.full?.opensAt);
+    const c = input.passes.full.closesAt !== undefined ? input.passes.full.closesAt : asDate(doc.passes?.full?.closesAt);
+    if (o && c && o.getTime() >= c.getTime()) {
+      throw new AppError("Full Pass sales must open before they close", 400, "INVALID_DATE");
+    }
+  }
+  if (input.passes?.full?.enabled === true && (input.passes.full.fee ?? doc.passes?.full?.fee ?? 0) <= 0) {
+    throw new AppError("Set the Full Pass fee before enabling it", 400, "PASS_FEE_REQUIRED");
   }
 
   const before: Record<string, unknown> = {};

@@ -1,3 +1,4 @@
+import { ensureParticipantCode } from "../passes/passes.service.js";
 import User, {
   studentClasses,
   genders,
@@ -144,6 +145,7 @@ const createUserIntoDB = async (
     if (profilePicture) pre.profilePicture = profilePicture;
     pre.preRegistered = false;
     await pre.save();
+    try { await ensureParticipantCode(pre.email); } catch (error) { console.error("Could not give a participant code", error); } // Step 14A
 
     return pre;
   }
@@ -174,6 +176,15 @@ const createUserIntoDB = async (
       referredBy,
       ...(profilePicture ? { profilePicture } : {}),
     });
+
+    // Step 14A: participant code ASF26-00001 at profile creation. A failure here never blocks the profile
+    // (GET /api/users/me and the backfill script give the code later).
+    try {
+      const code = await ensureParticipantCode(user.email);
+      if (code) user.participantCode = code;
+    } catch (error) {
+      console.error("Could not give a participant code", error);
+    }
 
     return user;
   } catch (error: unknown) {
@@ -207,6 +218,16 @@ const getMeFromDB = async (firebaseUid: string, email?: string) => {
 
   if (!user) {
     throw new AppError("Profile not found", 404);
+  }
+
+  // Step 14A: older profiles get their participant code on first read.
+  if (!user.participantCode) {
+    try {
+      const code = await ensureParticipantCode(user.email);
+      if (code) user.participantCode = code;
+    } catch (error) {
+      console.error("Could not give a participant code", error);
+    }
   }
 
   // promoLocked: the two promo code fields cannot change after the first registration (Step 9a).

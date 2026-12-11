@@ -14,6 +14,7 @@ export const NAV_GROUPS = [
     { label: 'Segments', to: '/admin/segments' },
     { label: 'Events', to: '/admin/events' },
     { label: 'Registrations', to: '/admin/registrations' },
+    { label: 'Passes and Payments', to: '/admin/passes' },
     { label: 'Participants', to: '/admin/participants' },
     { label: 'Submissions', to: '/admin/submissions' },
     { label: 'Round selection', to: '/admin/rounds' },

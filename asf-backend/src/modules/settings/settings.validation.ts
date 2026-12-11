@@ -54,10 +54,70 @@ const templateUrl = z
   .refine((v) => v === "" || (isStorageUrl(v, "admin_content") && /\.(jpg|pdf)$/.test(v)), "Upload the template as a JPG or PDF with the upload button");
 const percent = z.number().min(0).max(100);
 
+// Step 14A (plan v5 U4). Lines are free text the admin writes ("Lunch on Friday"); the code promises nothing.
+const passLines = z.array(z.string().trim().min(1).max(120)).max(12);
+const nullableDate = isoDate.nullable();
+// Bangladesh mobile, stored as 01XXXXXXXXX (+880 / 880 prefixes are accepted and removed).
+const bdMobile = z
+  .string()
+  .trim()
+  .transform((v) => v.replace(/[\s-]/g, "").replace(/^\+?880/, "0"))
+  .refine((v) => v === "" || /^01[3-9]\d{8}$/.test(v), "Use a Bangladesh mobile number like 01XXXXXXXXX");
+
+export const passesSettingsSchema = z.strictObject({
+  full: z
+    .strictObject({
+      enabled: z.boolean().optional(),
+      fee: z.number().int("Whole taka only").min(0).max(100000).optional(),
+      title: text(40).min(1).optional(),
+      lines: passLines.optional(),
+      note: text(300).optional(),
+      salesOpen: z.boolean().optional(),
+      opensAt: nullableDate.optional(),
+      closesAt: nullableDate.optional(),
+      capacity: z.number().int().min(1).max(100000).nullable().optional(),
+    })
+    .optional(),
+  limited: z
+    .strictObject({
+      enabled: z.boolean().optional(),
+      title: text(40).min(1).optional(),
+      lines: passLines.optional(),
+      note: text(300).optional(),
+    })
+    .optional(),
+});
+
+export const paymentsSettingsSchema = z.strictObject({
+  activeMode: z.enum(["off", "manual", "gateway", "both"]).optional(),
+  manual: z
+    .strictObject({
+      number: bdMobile.optional(),
+      label: z.enum(["Personal", "Agent", "Merchant"]).optional(),
+      holderName: text(80).optional(),
+      instructions: text(1000).optional(),
+      maxAgeDays: z.number().int().min(1).max(30).optional(),
+      maxAttempts: z.number().int().min(1).max(10).optional(),
+    })
+    .optional(),
+  gateway: z.strictObject({ enabled: z.boolean().optional() }).optional(),
+});
+
+export const offersSettingsSchema = z.strictObject({
+  mode: z.enum(["off", "first_n", "lucky_draw"]).optional(),
+  firstN: z.number().int().min(1).max(100000).optional(),
+  visibleToPublic: z.boolean().optional(),
+  publicText: text(300).optional(),
+});
+
 export const updateSettingsSchema = z.strictObject({
+  passes: passesSettingsSchema.optional(),
+  payments: paymentsSettingsSchema.optional(),
+  offers: offersSettingsSchema.optional(),
+  // Step 14 general fee: retired by plan v5 D19. Still accepted so old clients do not break, but it can only be OFF.
   generalFee: z
     .strictObject({
-      enabled: z.boolean(),
+      enabled: z.literal(false, { message: "The general fee is replaced by the Full Pass fee (plan v5 D19)" }),
       amount: z.number().int().min(1).max(10000),
       exemptSegmentIds: z.array(z.string().regex(/^[a-f0-9]{24}$/)).max(50),
       includes: z.array(z.string().trim().min(1).max(100)).max(10),

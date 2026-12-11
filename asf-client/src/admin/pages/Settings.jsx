@@ -10,7 +10,6 @@ import { getPhase, split } from '../../lib/festTimer.js'
 import useNow from '../../lib/useNow.js'
 import { DateTimeField, TextField } from '../ui/Fields.jsx'
 import { useToast } from '../ui/Toast.jsx'
-import GeneralFeeCard from './GeneralFeeCard.jsx'
 import CertificateCard from './CertificateCard.jsx'
 
 const EMPTY = {
@@ -179,7 +178,6 @@ export default function Settings() {
 
           <aside className="adm-stack">
             <Preview form={form} participant={settings.portals.participant} />
-            <GeneralFeeCard value={settings.generalFee} canSave={admin.isSuper} onSaved={reload} />
             <CertificateCard certificate={settings.certificate} canSave={admin.isSuper} canPreview={admin.canEdit} onSaved={reload} />
           </aside>
         </div>

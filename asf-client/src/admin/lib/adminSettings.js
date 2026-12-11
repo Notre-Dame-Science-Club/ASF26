@@ -26,6 +26,27 @@ function readPortal(p) {
   }
 }
 
+/* Step 14A: pass settings with the same defaults as the server (settings are read-only here; the Passes screen sends the patch). */
+const strList = (a) => (Array.isArray(a) ? a.filter((x) => typeof x === 'string') : [])
+function readPasses(p) {
+  const f = p?.full || {}
+  const l = p?.limited || {}
+  return {
+    full: {
+      enabled: f.enabled === true, fee: Number.isFinite(Number(f.fee)) ? Number(f.fee) : 0, title: str(f.title) || 'Full Pass',
+      lines: strList(f.lines), note: str(f.note), salesOpen: f.salesOpen === true,
+      opensAt: f.opensAt || null, closesAt: f.closesAt || null, capacity: Number.isFinite(Number(f.capacity)) && Number(f.capacity) > 0 ? Number(f.capacity) : null,
+    },
+    limited: { enabled: l.enabled !== false, title: str(l.title) || 'Limited Pass', lines: strList(l.lines), note: str(l.note) },
+  }
+}
+const readOffers = (o) => ({
+  mode: ['first_n', 'lucky_draw'].includes(o?.mode) ? o.mode : 'off',
+  firstN: Number.isFinite(Number(o?.firstN)) && Number(o?.firstN) > 0 ? Number(o.firstN) : 1000,
+  visibleToPublic: o?.visibleToPublic === true,
+  publicText: str(o?.publicText),
+})
+
 export function readSettings(res) {
   const raw = res?.data?.settings ?? res?.data ?? {}
   const portals = {}
@@ -45,6 +66,10 @@ export function readSettings(res) {
       youtube: str(raw.socials?.youtube), linkedin: str(raw.socials?.linkedin),
     },
     selection: { crdr: toCount(raw.selection?.crdr), club: toCount(raw.selection?.club) },
+    passes: readPasses(raw.passes),
+    offers: readOffers(raw.offers),
+    paymentMode: ['manual', 'gateway', 'both'].includes(raw.payments?.activeMode) ? raw.payments.activeMode : 'off',
+    payments: raw.payments || {},
     certificate: {
       templateUrl: str(raw.certificate?.templateUrl),
       nameX: num(raw.certificate?.nameX, 50), nameY: num(raw.certificate?.nameY, 55), fontSize: num(raw.certificate?.fontSize, 32),
