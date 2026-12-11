@@ -24,7 +24,7 @@ export default function RegistrationTimer() {
     ? getPhase(now, { ...settings, opens: '', closes: '', paused: false })
     : getPhase(now, { opens: p.opensAt, closes: p.closesAt, festStart: settings.festStart, festEnd: settings.festEnd, state })
   return (
-    <section className="wrap section timer" id="countdown" data-shape="dust" aria-labelledby="timer-h">
+    <section className="wrap section timer" id="countdown" data-fx="timer" aria-labelledby="timer-h">
       <p className="kicker">Countdown</p>
       <h2 className="h2" id="timer-h">{phase.label}</h2>
       {phase.target ? <Countdown ms={phase.target - now} /> : null}

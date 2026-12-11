@@ -29,9 +29,7 @@ body .tabs button[aria-selected='true'] { background: linear-gradient(to top, rg
 
 /* ---------- event and recruitment headers (they do not use .phead) ---------- */
 body .evp__hero, body .crdr__hero { position: relative; isolation: isolate; }
-body .evp__hero::after, body .crdr__hero::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .3;
-  background: url('/img/hero/hero-arc2.webp') left center / auto 90% no-repeat, url('/img/hero/hero-fig.webp') right bottom / auto 100% no-repeat; }
-@media (max-width: 700px) { body .evp__hero::after, body .crdr__hero::after { opacity: .15; } }
+/* the flat dragon and cyborg pictures that used to sit here are now the 3D dragon and robot (components/fx/scene3d.js) */
 
 
 /* =====================================================================
@@ -54,10 +52,7 @@ body .hero .kicker, body .hero__kicker { background: none; color: inherit; clip-
 /* page headings: tower truss beside the title, dragon swirl + cyborg behind, hazard dashes under */
 .phead { position: relative; isolation: isolate; padding-block: clamp(36px, 6vw, 72px) clamp(28px, 4vw, 44px); }
 .phead::before, .phead::after { content: ''; position: absolute; z-index: -1; pointer-events: none; background: no-repeat; }
-.phead::before { left: calc(var(--gutter) * -.6); top: -10%; bottom: 0; width: min(520px, 70%); background-image: url('/img/hero/hero-arc2.webp'); background-size: contain; background-position: left center; opacity: .3;
-  -webkit-mask-image: linear-gradient(90deg, #000 40%, transparent); mask-image: linear-gradient(90deg, #000 40%, transparent); }
-.phead::after { right: var(--gutter); top: 0; bottom: 0; width: min(320px, 42%); background-image: url('/img/hero/hero-fig.webp'); background-size: contain; background-position: right bottom; opacity: .5;
-  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent); mask-image: linear-gradient(to bottom, #000 55%, transparent); }
+.phead::before, .phead::after { content: none; }
 .phead { background: var(--hazard) var(--gutter) 100% / calc(100% - 2 * var(--gutter)) 6px no-repeat; }
 .phead h1 { position: relative; padding-left: clamp(22px, 3.2vw, 38px); text-shadow: 0 2px 24px rgba(34, 0, 10, .7); }
 .phead h1::before { content: ''; position: absolute; left: 0; top: .08em; bottom: .02em; width: 14px; border-inline: 2px solid var(--cream); background: var(--truss); opacity: .85; }

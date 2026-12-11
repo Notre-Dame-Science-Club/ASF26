@@ -15,7 +15,7 @@ const CARDS = [
 export default function PortalCards() {
   const { portals, stateOf } = usePortals()
   return (
-    <section className="wrap section portals" id="join" data-shape="dust" aria-labelledby="join-h">
+    <section className="wrap section portals" id="join" data-fx="join" aria-labelledby="join-h">
       <p className="kicker">Join the festival</p>
       <h2 className="h2" id="join-h">Registration &amp; Applications</h2>
       <p className="lede">Be a part of the biggest celebration of science and innovation.</p>

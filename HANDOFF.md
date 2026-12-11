@@ -949,3 +949,30 @@ Because the owner's Search Console property is a **domain property** (`sc-domain
 2. Scroll the whole home page and `/segments`: globe moves side to side, text is always readable, no flicker.
 3. Phone: no big empty gap above each section, no lag. If it is slow on a low-end phone, lower `N` and `DN` in `scene3d.js`.
 4. Open DevTools console: there must be no "3D background off" warning.
+
+## 2026-12-11 (2nd pass): the 3D background now tells a story (robot + dragon + tower + globe) (status: DONE in code; seen only as compiled shaders and a headless simulation, NOT in a real browser)
+
+**Why:** owner tested the first version on `/committee`: globe looked like a solid red disc, things overlapped the flat robot picture in page headers, the "25 years" half on Home was still empty, and the movement had no story.
+
+**What changed**
+- `asf-client/src/components/fx/scene3d.js` rewritten. Three characters, all built from plain shapes (no model files):
+  - **Globe**: halftone dots + orbit rings (kept). Bug fixed: the glow shell used `max(dot,0)` on its inside faces, which filled the whole disc. Now `abs(dot)` (a halo only). Sea dots smaller and dimmer. An invisible solid ball inside hides rings and the dragon when they pass behind the globe.
+  - **Robot** (the hover bot from the logo): head follows the pointer, blinks, waves hello (on every new page, on every new chapter, and every 7 to 11 s), leans when you scroll fast, flame under it grows with scroll speed.
+  - **Dragon** (the red coil of the banner as a creature, 70 body segments + head + horns + back spines): climbs in a spiral round the **tower** on the left edge; on the "25 years" section it leaves the tower and circles the globe.
+  - **Year ring** round the globe on the "25 years" section: one tick per festival year (`LEGACY_YEARS`), lit one by one as the section scrolls in.
+- **Story = sections.** `data-fx="chapter"` (or `"chapter:side"`) on a section replaces the old `data-shape`. Chapters on Home: `hero`, `join` (PortalCards), `stats`, `legacy:left` (the "25 years" section, left half is the free side), `timer`, `orbit`, `faq`, `partners`. Poses for each chapter are in `chapterPose()` at the top of `scene3d.js` (screen fractions: u -1..1 left to right, v -1..1 bottom to top). Poses glide into each other. To add a chapter to another page: put `data-fx="name"` on a section and add a case in `chapterPose()`.
+- **Pages without chapters** (Segments, Committee, About, Schedule, ...): `genericPose()`. Robot stands beside the heading where the old cyborg picture was, then shrinks and walks down the right edge while you scroll; globe sweeps behind, dim.
+- **Fits the page.** `scan()` measures the free space left and right of `main .wrap`/`.phead`. The robot is centred in the right gutter and never wider than it; the tower and the dragon's spiral stay in the left gutter. With no gutter (small screens) the robot hugs the edge, small. Phones: robot top-right, no tower, fewer dots.
+- Flat pictures removed from CSS (`styles/theme.css`): the dragon swirl and cyborg `::before/::after` on `.phead`, and `::after` on `.evp__hero` / `.crdr__hero`. The 3D characters replace them.
+- `FxField.jsx` passes `{ years: LEGACY_YEARS }`. `three/examples/jsm/geometries/RoundedBoxGeometry.js` is imported (part of the `three` package).
+- Home: `data-shape` -> `data-fx` in `Home.jsx`, `Hero.jsx`, `PortalCards.jsx`, `RegistrationTimer.jsx`, `OrbitSection.jsx`, `FaqPreview.jsx` (none of `data-shape` is read by anything now).
+
+**Verified here:** `vite build` passes; all shaders compile; a headless simulation (renderer stubbed) ran every Home chapter, a chapter-less page and a phone size with no exceptions and no NaN positions, and printed the expected poses (e.g. on "25 years": globe left, robot beside it, dragon head circling it, text half free).
+
+**NOT verified (needs the owner's eyes after deploy):** how it looks. If any of these is off, the numbers are in `chapterPose()`, `genericPose()` and `fitRobot()`:
+1. Robot size/position per section (`ru`, `rv`, `rs`), dragon thickness (`0.2 * ...` in `draw()`), globe brightness (`ga`).
+2. `/committee`, `/segments`, `/about`: robot beside the heading, not covering text; dragon and tower in the left margin.
+3. Home "25 years": globe + year ring + dragon on the left, robot next to it, ticks light up while scrolling.
+4. Phone: no lag. If slow, lower `N` (globe dots) and `DN` (dragon segments) in `scene3d.js`.
+
+**Not done / ideas:** a real dragon/robot model file (.glb) would look richer than the shapes if the owner can make one in Blender; the tower has no label; chapters for `/segments` sections (one pose per segment) are not defined yet.

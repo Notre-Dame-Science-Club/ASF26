@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useLocation } from 'react-router-dom'
+import { LEGACY_YEARS } from '../../data/fest.js'
 
 /*
   The 3D background behind the whole site (replaces the old dot field). The scene lives in scene3d.js.
@@ -19,7 +20,7 @@ export default function FxField() {
       import('./scene3d.js').then((m) => {
         if (dead || !canvasRef.current) return
         try {
-          sceneRef.current = m.createScene(canvasRef.current)
+          sceneRef.current = m.createScene(canvasRef.current, { years: LEGACY_YEARS })
           sceneRef.current.setPath(pathRef.current)
         } catch (err) { console.warn('3D background off:', err) }
       }).catch((err) => console.warn('3D background off:', err))

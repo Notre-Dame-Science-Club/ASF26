@@ -11,7 +11,7 @@ const PICKS = [3, 4, 6, 10, 11]
 export default function FaqPreview() {
   const items = PICKS.map((i) => FAQ[i]).filter(Boolean)
   return (
-    <section className="wrap section faqhome" data-shape="dust" aria-labelledby="faqhome-h">
+    <section className="wrap section faqhome" data-fx="faq" aria-labelledby="faqhome-h">
       <div className="faqhome__head">
         <p className="kicker">FAQ</p>
         <h2 className="h2" id="faqhome-h">Common questions</h2>

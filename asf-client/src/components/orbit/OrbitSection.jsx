@@ -16,7 +16,7 @@ export default function OrbitSection() {
   const active = segments.find((s) => s.id === picked) || segments[0]
 
   return (
-    <section className="wrap section orbit" id="orbit" data-shape="dust" aria-labelledby="orbit-h">
+    <section className="wrap section orbit" id="orbit" data-fx="orbit" aria-labelledby="orbit-h">
       <h2 className="orbit__title" id="orbit-h">Choose your orbit</h2>
       <p className="lede">Select a segment, then open an event to read what you will do and its rules. Categories follow your class as of November 2026.</p>
       <div className="orbit__grid">

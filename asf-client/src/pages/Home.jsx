@@ -18,14 +18,14 @@ export default function Home() {
 
       <PortalCards />
 
-      <section className="wrap stats" data-shape="dust" aria-label="At a glance">
+      <section className="wrap stats" data-fx="stats" aria-label="At a glance">
         <div><b>{FEST_SINCE}</b><span>First festival</span></div>
         <div><b>{segments.length}</b><span>Segments</span></div>
         <div><b>{count}</b><span>Events</span></div>
         <div><b>{segments.reduce((n, s) => n + s.events.filter((e) => e.mode === 'online').length, 0)}</b><span>Online events</span></div>
       </section>
 
-      <section className="scene flip" data-shape="year">
+      <section className="scene flip" data-fx="legacy:left">
         <div className="wrap scene__in">
           <div className="copy">
             <h2 className="h2 scene__h">{LEGACY_YEARS} years of the festival</h2>
@@ -40,7 +40,7 @@ export default function Home() {
       <FaqPreview />
 
       {SPONSORS.length > 0 && (
-        <section className="wrap section" data-shape="dust" aria-labelledby="sponsors-h">
+        <section className="wrap section" data-fx="partners" aria-labelledby="sponsors-h">
           <h2 className="h2" id="sponsors-h">Our partners</h2>
           <ul className="sponsors">
             {SPONSORS.map((s) => {

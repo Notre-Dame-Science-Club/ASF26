@@ -35,7 +35,7 @@ export default function Hero() {
   const toJoin = (e) => { if (hash === '#join') { e.preventDefault(); document.getElementById('join')?.scrollIntoView() } }
 
   return (
-    <section className="scene hero hx" id="home" data-shape="dust" ref={root}>
+    <section className="scene hero hx" id="home" data-fx="hero" ref={root}>
       <div className="hx__bg" aria-hidden="true">
         <div className="hx__art">
           <img className="hx__img" src="/img/hero/hero-bg.webp" alt="" width="1920" height="1005" fetchpriority="high" decoding="async" />
