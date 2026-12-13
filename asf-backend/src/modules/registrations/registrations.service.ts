@@ -1,9 +1,9 @@
-import { loadFeeRule } from "../settings/generalFee.js";
 import { isValidObjectId, type Types } from "mongoose";
 import Registration from "../../models/registration.model.js";
 import Payment from "../../models/payment.model.js";
 import SubSegment from "../../models/subSegment.model.js";
 import User from "../../models/user.model.js";
+import { withLock } from "../../utils/lock.js";
 import AppError from "../../utils/appError.js";
 import { isEligible, isRegistrationOpen } from "../../utils/eventRules.js";
 import notificationsService from "../notifications/notifications.service.js";
@@ -173,7 +173,7 @@ const createRegistrationIntoDB = async (
     });
 
     if (taken >= subSegment.capacity) {
-      throw new AppError("This event is full", 409);
+      throw new AppError("This event is full", 409, "EVENT_FULL");
     }
   }
 
@@ -261,7 +261,7 @@ const createRegistrationIntoDB = async (
 
   // per_head events (Hunt the Hidden) charge the fee for every team member: 2 members x 100 = 200 BDT
   const headCount = registrationType === "team" ? teamMembers.length + 1 : 1;
-  const unitFee = (await loadFeeRule()).fee(subSegment);
+  const unitFee = subSegment.registrationFee ?? 0;
   // Step 14A (plan v5 D19, Q14): an event flagged coveredByFullPass charges nothing to people who hold a Full Pass
   // NOW. per_head: only the heads without a Full Pass pay; per registration: waived when the leader holds one.
   // The result is stored in feeCharged and never recomputed later.
@@ -300,7 +300,7 @@ const createRegistrationIntoDB = async (
     }
   }
 
-  const registration = await Registration.create({
+  const makeRegistration = () => Registration.create({
     email: user.email,
     name: user.name,
     subSegment: subSegment._id,
@@ -316,6 +316,16 @@ const createRegistrationIntoDB = async (
     ...(cleanCode(user.referredBy?.crdr) ? { referralCodeCrdr: cleanCode(user.referredBy?.crdr) } : {}),
     ...(cleanCode(user.referredBy?.club) ? { referralCodeClub: cleanCode(user.referredBy?.club) } : {}),
   });
+  // Step 15: a capped event takes the seat inside a lock, so 100 people pressing Register at once cannot pass the capacity
+  // (the early check above is only a friendly first answer).
+  const registration =
+    typeof subSegment.capacity === "number"
+      ? await withLock(`event:${subSegment._id}`, async () => {
+          const taken = await Registration.countDocuments({ subSegment: subSegment._id, registrationStatus: { $ne: "rejected" } });
+          if (taken >= (subSegment.capacity as number)) throw new AppError("This event is full", 409, "EVENT_FULL");
+          return makeRegistration();
+        }, "Many people are registering right now. Please try again in a moment.")
+      : await makeRegistration();
 
   if (fee > 0) {
     try {

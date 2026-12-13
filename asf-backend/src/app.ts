@@ -11,10 +11,8 @@ import notificationRouter from "./modules/notifications/notifications.route.js";
 import announcementRouter from "./modules/announcements/announcements.route.js";
 import submissionRouter from "./modules/submissions/submissions.route.js";
 import applicationsRoute from "./modules/applications/applications.route.js";
-import referralRecordsRouter from "./modules/referralRecords/referralRecords.route.js";
 import referralCodesRouter from "./modules/referralCode/referralCode.route.js";
 import paymentsRouter from "./modules/payments/payments.route.js";
-import emailLogsRouter from "./modules/emailLogs/emailLogs.route.js";
 import { list as listSchedule } from "./modules/schedule/schedule.js";
 import { publicList as listCommittee } from "./modules/committee/committee.js";
 import { get as getAbout } from "./modules/about/about.js";
@@ -25,6 +23,7 @@ import internalRouter from "./modules/internal/internal.route.js";
 import uploadsRouter from "./modules/uploads/uploads.route.js";
 import promotersRouter from "./modules/promoters/promoters.route.js";
 import clubBulkRouter from "./modules/bulk/bulk.route.js";
+import { verifyRouter } from "./modules/receipts/receipts.route.js";
 import { errorHandler } from "./middlewares/errorHandler.js";
 
 const app: Application = express();
@@ -40,7 +39,22 @@ app.use(cors({
   credentials: true,
 }));
 
-app.use(express.json());
+// Step 15: security headers on every response. (The client is served by Vercel from its own vercel.json, see that file.)
+app.disable("x-powered-by");
+app.use((req, res, next) => {
+  res.set({
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+    "Cross-Origin-Resource-Policy": "same-site",
+    ...(config.isProduction ? { "Strict-Transport-Security": "max-age=31536000; includeSubDomains" } : {}),
+  });
+  // Nothing from the API (sign-in data, money, admin) may be kept by a shared cache. Public lists set their own Cache-Control.
+  if (!/^\/api\/(segments|schedule|committee|about|settings|portals|institutions)(\/|$)/.test(req.path) && !res.getHeader("Cache-Control")) res.set("Cache-Control", "no-store");
+  next();
+});
+app.use(express.json({ limit: "200kb" }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
@@ -62,18 +76,16 @@ app.use("/api/notifications", notificationRouter);
 app.use("/api/announcements", announcementRouter);
 app.use("/api/submissions", submissionRouter);
 app.use("/api/applications",  applicationsRoute);
-// Kebab-case paths are the real ones (the client calls these). The old camelCase
-// paths stay as aliases for now and are removed in Step 15. (Express paths are
-// case-insensitive, so /api/referralcodes also works.)
-app.use(["/api/referral-codes", "/api/referralCodes"], referralCodesRouter);
-app.use(["/api/referral-records", "/api/referralRecords"], referralRecordsRouter);
+// Step 15: only the kebab-case path of each module is mounted (the old camelCase aliases, /api/referral-records and
+// /api/email-logs are gone). Express paths are case-insensitive, so /api/referralcodes still resolves to the same router.
+app.use("/api/referral-codes", referralCodesRouter);
 app.use("/api/payments", paymentsRouter);
-app.use(["/api/email-logs", "/api/emailLogs"], emailLogsRouter);
 
 // Step 1: portals, settings, admin identity.
 app.use("/api/portals", portalsRouter);
 app.use("/api/settings", publicSettingsRouter);
 app.use("/api/me", meRouter);
+app.use("/api/verify", verifyRouter);
 app.get("/api/schedule", listSchedule);
 app.get("/api/committee", listCommittee);
 app.get("/api/about", getAbout);

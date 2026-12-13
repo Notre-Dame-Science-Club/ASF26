@@ -6,6 +6,7 @@ import SubmissionsPanel from '../components/SubmissionsPanel.jsx'
 import CompleteProfileCard from '../components/CompleteProfileCard.jsx'
 import PromoCodesCard from '../components/PromoCodesCard.jsx'
 import MyPassCard from '../components/pass/MyPassCard.jsx'
+import ReceiptButton from '../components/pass/ReceiptButton.jsx'
 import { useAuth } from '../lib/AuthContext.jsx'
 import { takePending } from '../lib/pending.js'
 import { getSegments, getMyRegistrations, getNotifications, getAnnouncements, cancelRegistration, markNotificationRead, markAllNotificationsRead, getMySubmissions } from '../lib/api.js'
@@ -90,7 +91,8 @@ export default function Dashboard() {
             </section>
           )) : <p className="panel muted">Registration has not opened yet. Read about every event on the <Link to="/segments">Segments page</Link>.</p>)}
 
-          {tab === 'regs' && (regs.length ? (
+          {tab === 'regs' && (regs.length ? (<>
+            {regs.some((r) => r.registrationStatus === 'confirmed') && <ReceiptButton />}
             <ul className="notices">
               {regs.map((r) => (
                 <li key={r._id} className="notice">
@@ -106,7 +108,7 @@ export default function Dashboard() {
                 </li>
               ))}
             </ul>
-          ) : <p className="panel muted">You have not registered for any event yet.</p>)}
+          </>) : <p className="panel muted">You have not registered for any event yet.</p>)}
 
           {tab === 'subs' && <SubmissionsPanel registrations={regs} submissions={subs} onChange={reloadSubs} />}
 

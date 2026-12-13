@@ -3,6 +3,8 @@ import { verifyToken } from "../../middlewares/verifyToken.js";
 import User from "../../models/user.model.js";
 import Application from "../../models/application.model.js";
 import { resolveAdminAccess } from "../admin/adminAccess.js";
+import { meReceiptRouter } from "../receipts/receipts.route.js";
+import { limitPerAccount } from "../../utils/rateLimit.js";
 import { myPass } from "../passes/passes.controller.js";
 
 /**
@@ -35,6 +37,9 @@ meRouter.get("/portals", verifyToken, async (req, res) => {
 });
 
 // Step 14A: GET /api/me/pass (participant code, pass type and source, what it includes, purchase state).
-meRouter.get("/pass", verifyToken, myPass);
+meRouter.get("/pass", verifyToken, limitPerAccount("my-pass", 120, 10), myPass);
+
+// Step 14C: registration confirmation PDF.
+meRouter.use(meReceiptRouter);
 
 export default meRouter;

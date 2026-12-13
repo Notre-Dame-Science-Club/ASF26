@@ -3,64 +3,38 @@ import Registration from "../../models/registration.model.js";
 import Payment from "../../models/payment.model.js";
 import User from "../../models/user.model.js";
 import { Counter, bump } from "../../models/counter.model.js";
+import { withLock } from "../../utils/lock.js";
 import AppError from "../../utils/appError.js";
 import { audit } from "../../utils/audit.js";
 import { getSettingsDoc, portalView } from "../settings/settings.service.js";
 import { computeSales, fullPassTaken, readPassSettings, readPaymentSettings } from "../passes/passes.service.js";
 import { notifyOrder } from "./orders.effects.js";
-import { canMove, isOpen } from "./orderState.js";
+import { canMove } from "./orderState.js";
+import { moveOrder } from "./orders.move.js";
+import { resolveStuckGatewayOrders } from "./bkash/gateway.service.js";
 
 type Input = { kind: "full_pass" | "event_fee"; registrationId?: string; method: "manual" | "gateway" };
 const HOUR = 3600_000;
 
-/** The only way an order changes state. Atomic on the old state, audited. */
-export const moveOrder = async (id: unknown, from: OrderState, to: OrderState, actor: string, set: Record<string, unknown> = {}, match: Record<string, unknown> = {}) => {
-  if (!canMove(from, to)) throw new AppError(`An order cannot go from ${from} to ${to}`, 409, "BAD_ORDER_STATE");
-  const order = await PaymentOrder.findOneAndUpdate(
-    { ...match, _id: id, state: from },
-    { $set: { ...set, state: to }, ...(isOpen(to) ? {} : { $unset: { openKey: 1 } }) },
-    { returnDocument: "after" }
-  );
-  if (order) await audit(actor, `payment_order.${to}`, "payment_order", order.orderCode, { state: from }, { state: to });
-  return order;
-};
+export { moveOrder } from "./orders.move.js";
 
 export const expireOrders = async (email?: string) => {
-  const due = await PaymentOrder.find(
-    { state: { $in: ["created", "processing"] }, expiresAt: { $lte: new Date() }, ...(email ? { email } : {}) },
-    { state: 1 }
-  ).limit(200);
+  const due = await PaymentOrder.find({ state: "created", expiresAt: { $lte: new Date() }, ...(email ? { email } : {}) }, { state: 1 }).limit(200);
   let expired = 0;
   for (const o of due) if (await moveOrder(o._id, o.state as OrderState, "expired", "system")) expired++;
+  // A gateway order in "processing" may already be paid at bKash: ask bKash before expiring it (Step 14D).
+  expired += (await resolveStuckGatewayOrders({ ...(email ? { email } : {}), onlyPastExpiry: true, limit: 5 })).expired;
   return expired;
 };
 
 /** One caller at a time, across serverless instances, so count-then-insert cannot oversell (D25). */
-const withCapLock = async <T>(work: () => Promise<T>): Promise<T> => {
-  const _id = "lock:fullpass";
-  for (let i = 0; i < 200; i++) {
-    const mine = new Date(Date.now() + 15_000 + Math.floor(Math.random() * 1000));
-    try {
-      // Takes a missing or stale lock; a live one makes the upsert hit a duplicate _id.
-      await Counter.updateOne({ _id, expiresAt: { $lte: new Date() } }, { $set: { expiresAt: mine } }, { upsert: true });
-    } catch (error) {
-      if ((error as { code?: number }).code !== 11000) throw error;
-      await new Promise((r) => setTimeout(r, 25 + Math.random() * 50));
-      continue;
-    }
-    try {
-      return await work();
-    } finally {
-      await Counter.deleteOne({ _id, expiresAt: mine });
-    }
-  }
-  throw new AppError("Many people are paying right now. Please try again.", 503, "BUSY");
-};
+const withCapLock = <T,>(work: () => Promise<T>): Promise<T> => withLock("fullpass", work, "Many people are paying right now. Please try again.");
 
 export const createOrder = async (email: string, input: Input) => {
   await expireOrders(email);
   const settings = await getSettingsDoc();
   const mode = readPaymentSettings(settings).activeMode;
+  if (mode === "off") throw new AppError("Payments are closed right now", 409, "PAYMENT_MODE_OFF");
   if (mode !== "both" && mode !== input.method) throw new AppError("This payment method is not open", 409, "PAYMENT_CLOSED");
 
   const user = await User.findOne({ email }, { pass: 1 }).lean<{ pass?: { type?: string } }>();
@@ -79,7 +53,11 @@ export const createOrder = async (email: string, input: Input) => {
   const openKey = `${email}|${input.kind}|${registrationId ?? ""}`;
   // Opening it again returns the same order (its method is not changed here).
   const existing = await PaymentOrder.findOne({ openKey });
-  if (existing) return existing;
+  if (existing) {
+    // Nothing paid or submitted yet and the person now wants the other method: drop the unused order, then make a new one.
+    if (!(existing.state === "created" && existing.method !== input.method)) return existing;
+    await moveOrder(existing._id, "created", "cancelled", email);
+  }
 
   const insert = async () => {
     try {

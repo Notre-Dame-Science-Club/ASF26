@@ -21,7 +21,9 @@ import * as about from "../about/about.js";
 import * as content from "./adminContent.controller.js";
 import * as bulkAdmin from "./adminBulk.js";
 import { mountOrderAdmin } from "../payments/orders.admin.js";
+import { nameIssues } from "../receipts/receipts.service.js";
 import * as passes from "../passes/passes.controller.js";
+import * as offers from "../offers/offers.controller.js";
 import { bulkRecognitionSchema, recognitionSchema, voidSchema } from "../promoters/promoters.validation.js";
 
 /**
@@ -36,6 +38,9 @@ adminRouter.use(verifyToken, verifyAdmin);
 adminRouter.get("/me", c.getAdminMe);
 
 // Admin users: super only
+// Step 14C: participants whose name the confirmation PDF cannot print (no Latin letters).
+adminRouter.get("/receipts/name-issues", requireRole("viewer"), async (_req, res) => { res.json({ success: true, data: await nameIssues() }); });
+
 adminRouter.get("/admins", requireRole(), c.listAdmins);
 adminRouter.post("/admins", requireRole(), validate(createAdminSchema), c.createAdmin);
 adminRouter.patch("/admins/:id", requireRole(), validate(updateAdminSchema), c.updateAdmin);
@@ -132,6 +137,9 @@ mountOrderAdmin(adminRouter);
 adminRouter.get("/passes", passes.list);
 adminRouter.get("/passes/stats", passes.stats);
 adminRouter.post("/passes/grant", requireRole("editor"), validate(passes.grantSchema), passes.grant);
+adminRouter.get("/offers/summary", offers.summary);
+adminRouter.get("/offers/draws", offers.draws);
+adminRouter.post("/offers/draw", requireRole(), validate(offers.drawSchema), offers.draw);
 adminRouter.post("/passes/revoke", requireRole("editor"), validate(passes.grantSchema), passes.revoke);
 
 // Segments and events (Step 11). Read: any admin. Change: editor and super. Hard delete of a segment: super.

@@ -4,5 +4,6 @@ Disallow: /login
 Disallow: /signup
 Disallow: /setup
 Disallow: /dashboard
+Disallow: /verify
 
 Sitemap: https://asf26.ndscbd.net/sitemap.xml

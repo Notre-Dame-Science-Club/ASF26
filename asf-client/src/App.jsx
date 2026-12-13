@@ -15,6 +15,8 @@ import Login from './pages/Login.jsx'
 import Signup from './pages/Signup.jsx'
 import ProfileSetup from './pages/ProfileSetup.jsx'
 import Dashboard from './pages/Dashboard.jsx'
+import Verify from './pages/Verify.jsx'
+import PaymentResult from './pages/PaymentResult.jsx'
 import JoinCrDr from './pages/join/JoinCrDr.jsx'
 import JoinClub from './pages/join/JoinClub.jsx'
 import LoginPortal from './pages/portal/LoginPortal.jsx'
@@ -75,6 +77,8 @@ export default function App() {
           <Route path="/signup" element={<Signup />} />
           <Route path="/setup" element={<ProfileSetup />} />
           <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+          <Route path="/dashboard/payment/result" element={<ProtectedRoute><PaymentResult /></ProtectedRoute>} />
+          <Route path="/verify/:code" element={<Verify />} />
           <Route path="*" element={<Home />} />
         </Routes>
       </main>

@@ -3,6 +3,7 @@ import Registration from "../../models/registration.model.js";
 import SubSegment from "../../models/subSegment.model.js";
 import { bump } from "../../models/counter.model.js";
 import { enqueueEmail } from "../../mail/queue.js";
+import { recomputePassesSafe } from "../passes/passes.service.js";
 
 type Order = { orderCode: string; email: string; kind: string; amount: number; registrationId?: unknown; manual?: { trxId?: string | null; rejectReason?: string | null } | null };
 
@@ -35,4 +36,14 @@ export const assignRank = async (email: string) => {
   } catch (error) {
     console.error("Full Pass rank could not be assigned", error);
   }
+};
+
+/** What follows an order becoming paid, whoever paid it (admin verify or the bKash gateway). Call only for the caller that really moved the order. */
+export const afterPaid = async (order: Order & { registrationId?: unknown }, immediate = true) => {
+  if (order.kind === "event_fee") await Registration.updateOne({ _id: order.registrationId }, { $set: { paymentStatus: "verified" } });
+  else {
+    await recomputePassesSafe([order.email]);
+    await assignRank(order.email);
+  }
+  await notifyOrder(order, "verified", immediate);
 };

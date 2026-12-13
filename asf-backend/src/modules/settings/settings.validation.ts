@@ -114,15 +114,6 @@ export const updateSettingsSchema = z.strictObject({
   passes: passesSettingsSchema.optional(),
   payments: paymentsSettingsSchema.optional(),
   offers: offersSettingsSchema.optional(),
-  // Step 14 general fee: retired by plan v5 D19. Still accepted so old clients do not break, but it can only be OFF.
-  generalFee: z
-    .strictObject({
-      enabled: z.literal(false, { message: "The general fee is replaced by the Full Pass fee (plan v5 D19)" }),
-      amount: z.number().int().min(1).max(10000),
-      exemptSegmentIds: z.array(z.string().regex(/^[a-f0-9]{24}$/)).max(50),
-      includes: z.array(z.string().trim().min(1).max(100)).max(10),
-    })
-    .optional(),
   fest: z
     .strictObject({
       startAt: isoDate.optional(),

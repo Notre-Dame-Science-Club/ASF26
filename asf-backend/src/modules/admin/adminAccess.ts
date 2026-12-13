@@ -1,11 +1,8 @@
 import config from "../../config/env.js";
 import AdminUser, { type AdminRole } from "../../models/adminUser.model.js";
-import User from "../../models/user.model.js";
 
 export interface AdminAccess {
   role: AdminRole;
-  /** true when the access comes from the old User.role === "admin" (removed in Step 15) */
-  legacy: boolean;
 }
 
 let bootstrapPromise: Promise<void> | null = null;
@@ -43,12 +40,8 @@ export const ensureBootstrapAdmins = (): Promise<void> => {
 export const resolveAdminAccess = async (email: string): Promise<AdminAccess | null> => {
   await ensureBootstrapAdmins();
 
+  // Step 15: only admin_users (plus ADMIN_BOOTSTRAP_EMAILS above) grant access. The old User.role === "admin" fallback
+  // is gone: run scripts/migrate-legacy-admins.ts BEFORE deploying this release if any old admin is not in admin_users.
   const admin = await AdminUser.findOne({ email }).select("role").lean();
-  if (admin) return { role: admin.role, legacy: false };
-
-  // Transition only: the old participant-record admin counts as super.
-  const legacy = await User.exists({ email, role: "admin" });
-  if (legacy) return { role: "super", legacy: true };
-
-  return null;
+  return admin ? { role: admin.role } : null;
 };

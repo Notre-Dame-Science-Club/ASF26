@@ -1,16 +1,9 @@
 import { Router } from "express";
 import announcementsController from "./announcements.controller.js";
 import { verifyToken } from "../../middlewares/verifyToken.js";
-import { verifyAdmin } from "../../middlewares/verifyAdmin.js";
 
+// Step 15: the old POST is gone (admins create announcements in /api/admin/emails and the composer).
 const announcementRouter = Router();
-
 announcementRouter.get("/", verifyToken, announcementsController.getAnnouncements);
-announcementRouter.post(
-  "/",
-  verifyToken,
-  verifyAdmin,
-  announcementsController.createAnnouncement
-);
 
 export default announcementRouter;

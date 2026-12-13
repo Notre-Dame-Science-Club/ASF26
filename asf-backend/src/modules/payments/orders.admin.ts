@@ -7,7 +7,13 @@ import AppError from "../../utils/appError.js";
 import { requireRole } from "../../middlewares/verifyAdmin.js";
 import { validate } from "../../middlewares/validate.js";
 import { recomputePassesSafe } from "../passes/passes.service.js";
-import { assignRank, notifyOrder } from "./orders.effects.js";
+import { afterPaid, notifyOrder } from "./orders.effects.js";
+import AuditLog from "../../models/auditLog.model.js";
+import { audit } from "../../utils/audit.js";
+import { limitPerAccount } from "../../utils/rateLimit.js";
+import { getSettingsDoc } from "../settings/settings.service.js";
+import { readPaymentSettings } from "../passes/passes.service.js";
+import { gatewayStatus, testConnection } from "./bkash/client.js";
 import { moveOrder } from "./orders.service.js";
 import { matchOrders, parseStatement } from "./statement.js";
 
@@ -36,7 +42,7 @@ const list = async (f: z.infer<typeof query>) => {
     where.$or = [{ email: rx }, { orderCode: rx }, { "manual.trxId": rx }, { "manual.senderNumber": rx }, { email: { $in: named.map((u) => u.email) } }];
   }
   const [orders, total] = await Promise.all([
-    PaymentOrder.find(where, { gateway: 0, openKey: 0 }).sort({ createdAt: f.state === "submitted" ? 1 : -1 }).limit(1000).lean(),
+    PaymentOrder.find(where, { "gateway.raw": 0, openKey: 0 }).sort({ createdAt: f.state === "submitted" ? 1 : -1 }).limit(1000).lean(),
     PaymentOrder.countDocuments(where),
   ]);
   const [users, shared] = await Promise.all([
@@ -53,21 +59,39 @@ const list = async (f: z.infer<typeof query>) => {
 };
 
 /** The only places money states change by hand. Pass and registration follow the order. */
-const act = async (orderCode: string, to: OrderState, actor: string, set: Record<string, unknown>, match: Record<string, unknown> = {}, immediate = true) => {
+export const act = async (orderCode: string, to: OrderState, actor: string, set: Record<string, unknown>, match: Record<string, unknown> = {}, immediate = true) => {
   const order = await PaymentOrder.findOne({ orderCode });
   if (!order) throw new AppError("Order not found", 404, "NOT_FOUND");
   const moved = await moveOrder(order._id, order.state as OrderState, to, actor, set, match);
   if (!moved) throw new AppError("The order changed. Reload and check it again.", 409, "ORDER_CHANGED");
-  if (moved.kind === "event_fee")
-    await Registration.updateOne({ _id: moved.registrationId }, { $set: { paymentStatus: to === "paid" ? "verified" : to === "rejected" ? "rejected" : "pending" } });
-  else {
-    await recomputePassesSafe([moved.email]);
-    if (to === "paid") await assignRank(moved.email);
+  if (to === "paid") {
+    await afterPaid(moved, immediate); // pass, rank, registration, "verified" email (same code the gateway uses)
+    return;
   }
-  if (to === "paid" || to === "rejected") await notifyOrder(moved, to === "paid" ? "verified" : "rejected", immediate);
+  if (moved.kind === "event_fee") await Registration.updateOne({ _id: moved.registrationId }, { $set: { paymentStatus: to === "rejected" ? "rejected" : "pending" } });
+  else await recomputePassesSafe([moved.email]);
+  if (to === "rejected") await notifyOrder(moved, "rejected", immediate);
+};
+
+/** Last "Test connection" result, read from the audit log (no secret is involved, and it survives serverless restarts). */
+const lastGatewayTest = async () => {
+  const row = await AuditLog.findOne({ entityType: "payment_gateway", action: { $in: ["payment_gateway.test_ok", "payment_gateway.test_failed"] } }).sort({ at: -1 }).lean();
+  return row ? { at: row.at, ok: row.action.endsWith("_ok"), by: row.actorEmail } : null;
 };
 
 export const mountOrderAdmin = (router: Router) => {
+  // Step 14D-c: read-only status line for the Payment system tab. Never returns a credential, only yes/no.
+  router.get("/payments/gateway-status", async (_req, res) => {
+    const pay = readPaymentSettings(await getSettingsDoc());
+    res.json({ success: true, data: { ...gatewayStatus(), mode: pay.activeMode, enabled: pay.gateway.enabled, lastTest: await lastGatewayTest() } });
+  });
+  // Asks bKash for a token and nothing else (no payment is created).
+  router.post("/payments/test-gateway", requireRole(), limitPerAccount("gwtest", 10, 60), async (_req, res) => {
+    const by = res.locals.email as string;
+    const result = await testConnection();
+    await audit(by, result.ok ? "payment_gateway.test_ok" : "payment_gateway.test_failed", "payment_gateway", "bkash", null, { env: gatewayStatus().env, ok: result.ok });
+    res.json({ success: true, data: result });
+  });
   router.get("/payment-orders", async (req, res) => {
     const f = query.safeParse(req.query);
     if (!f.success) throw new AppError("Invalid filters", 400, "VALIDATION_FAILED");

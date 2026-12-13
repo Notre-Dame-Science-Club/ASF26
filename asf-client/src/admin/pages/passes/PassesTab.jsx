@@ -96,6 +96,8 @@ function Holders({ canEdit, onChanged }) {
     { key: 'code', header: 'Code', render: (u) => u.participantCode || '' },
     { key: 'inst', header: 'Institution', render: (u) => <>{u.institution}<br /><span className="muted">{u.studentClass}</span></> },
     { key: 'pass', header: 'Pass', render: (u) => <StatusBadge status={u.type === 'full' ? 'confirmed' : 'pending'} label={u.type === 'full' ? 'Full' : 'Limited'} /> },
+    { key: 'rank', header: 'Rank', render: (u) => (u.rank ?? '') },
+    { key: 'tshirt', header: 'T-shirt', render: (u) => (u.tshirt ? 'Qualifies' : '') },
     { key: 'source', header: 'Source', render: (u) => (u.type === 'full' ? (SOURCE_LABEL[u.source] || '') : '') },
     {
       key: 'grant', header: 'Admin grant',

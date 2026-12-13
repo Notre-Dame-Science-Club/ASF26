@@ -16,6 +16,7 @@ import Settings, {
   type PortalKey,
 } from "../../models/settings.model.js";
 import type { UpdateSettingsInput } from "./settings.validation.js";
+import { gatewayStatus } from "../payments/bkash/client.js";
 import { publicPassInfo, readOfferSettings, readPassSettings, readPaymentSettings } from "../passes/passes.service.js";
 
 // ---- Reading ---------------------------------------------------------------
@@ -175,12 +176,6 @@ const adminSettingsView = (doc: SettingsLean, now: Date) => ({
   passes: readPassSettings(doc),
   payments: readPaymentSettings(doc),
   offers: readOfferSettings(doc),
-  generalFee: {
-    enabled: false, // retired (plan v5 D19)
-    amount: doc.generalFee?.amount ?? 100,
-    exemptSegmentIds: doc.generalFee?.exemptSegmentIds ?? [],
-    includes: doc.generalFee?.includes ?? [],
-  },
   certificate: {
     templateUrl: doc.certificate?.templateUrl ?? "",
     nameX: doc.certificate?.nameX ?? 50,
@@ -250,7 +245,6 @@ export const updateAdminSettings = async (input: UpdateSettingsInput, actorEmail
   add("crdr", input.crdr);
   add("selection", input.selection);
   add("certificate", input.certificate);
-  add("generalFee", input.generalFee);
   add("passes.full", input.passes?.full);
   add("passes.limited", input.passes?.limited);
   add("payments", input.payments ? { activeMode: input.payments.activeMode } : undefined);
@@ -265,6 +259,11 @@ export const updateAdminSettings = async (input: UpdateSettingsInput, actorEmail
   const mode = input.payments?.activeMode;
   if ((mode === "manual" || mode === "both") && !(input.payments?.manual?.number || (await getSettingsDoc()).payments?.manual?.number)) {
     throw new AppError("Add the receiving bKash number first", 400, "VALIDATION_FAILED");
+  }
+
+  // The gateway can only be switched on when bKash is configured (credentials in Vercel, or the mock off production).
+  if ((mode === "gateway" || mode === "both") && !gatewayStatus().usable) {
+    throw new AppError(`bKash gateway is not ready: ${gatewayStatus().problem}`, 400, "GATEWAY_NOT_READY");
   }
 
   // Festival start must stay before festival end (checked on the final values).

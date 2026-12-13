@@ -59,6 +59,9 @@ export type NotificationDocument = InferSchemaType<
   typeof notificationSchema
 >;
 
+// Step 15: the dashboard reads one person's newest messages.
+notificationSchema.index({ userEmail: 1, createdAt: -1 });
+
 const Notification = model<NotificationDocument>(
   "Notification",
   notificationSchema,

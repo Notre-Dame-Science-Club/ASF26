@@ -69,7 +69,6 @@ export default function EventForm({ subSegment: s, profile, onDone }) {
         </label>
       ))}
       {s.registrationFee > 0 && (<>
-        {s.feeIncludes?.length > 0 && <p className="muted">The fee includes: {s.feeIncludes.join(', ')}</p>}
         <p className="muted">Fee: <b>{fee} BDT</b>{s.feeMode === 'per_head' && <> ({s.registrationFee} BDT per person × {size})</>}. Send it by mobile banking to <b>{tba(FEST.payNumber)}</b>, then enter the transaction ID.</p>
         <div className="grid2">
           <label>Payment method<select value={method} onChange={(e) => setMethod(e.target.value)} required><option value="">Choose</option>{PAY_METHODS.map((m) => <option key={m}>{m}</option>)}</select></label>

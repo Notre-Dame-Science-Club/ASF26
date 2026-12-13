@@ -6,7 +6,6 @@ import Institution from "../../models/institution.model.js";
 import User, { studentClasses, genders } from "../../models/user.model.js";
 import Registration from "../../models/registration.model.js";
 import SubSegment from "../../models/subSegment.model.js";
-import { loadFeeRule } from "../settings/generalFee.js";
 import BulkBatch from "../../models/bulkBatch.model.js";
 import { nextCode } from "../../models/counter.model.js";
 import AppError from "../../utils/appError.js";
@@ -30,10 +29,7 @@ import config from "../../config/env.js";
 
 export const MAX_ROWS = 500;
 export const MAX_OPEN_BATCHES = 10;
-const withFee = async (events: EventDoc[]) => {
-  const rule = await loadFeeRule();
-  return events.map((e) => ({ ...e, registrationFee: rule.fee(e) }));
-};
+const withFee = async (events: EventDoc[]) => events.map((e) => ({ ...e, registrationFee: e.registrationFee ?? 0 }));
 
 const STEP_BUDGET_MS = 6_000; // one approval call works at most this long (serverless time limit), then the client calls again
 const LEASE_MS = 20_000;

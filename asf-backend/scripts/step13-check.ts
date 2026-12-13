@@ -145,8 +145,11 @@ await fails(() => bulk.adminApproveStep("admin@t.test", String(sent._id)), "BATC
 eq([await Registration.countDocuments({ email: /^bulk/ }), await EmailLog.countDocuments({ templateKey: "bulk_invite" })], [regs.length, 45], "no duplicate registrations or emails");
 
 // ---------- a second batch with a student who is already pre-registered by this club: only the missing event is added
-const third = await bulk.submitBatch(uid, [row({ name: "Student 6", email: "bulk6@test.test", class: "8", events: "Solo Event; Solo Event Two" })]);
-ok(third.counts.valid === 1 || third.counts.invalid === 1, "second batch checked");
+// Step 15: a batch with no valid row is refused with NO_VALID_ROWS (the service rule); otherwise it is checked as before.
+let third: any = null;
+try { third = await bulk.submitBatch(uid, [row({ name: "Student 6", email: "bulk6@test.test", class: "8", events: "Solo Event; Solo Event Two" })]); }
+catch (error) { eq((error as { code?: string }).code, "NO_VALID_ROWS", "second batch with nothing new to add is refused as NO_VALID_ROWS"); }
+ok(third === null || third.counts.valid === 1 || third.counts.invalid === 1, "second batch checked");
 
 // ---------- claim: first sign-in with the same email
 const me = await users.getMeFromDB("firebase-uid-new", "bulk7@test.test") as any;

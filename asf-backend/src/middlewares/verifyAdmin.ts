@@ -1,6 +1,7 @@
 import type { RequestHandler } from "express";
 import type { AdminRole } from "../models/adminUser.model.js";
 import AppError from "../utils/appError.js";
+import { tag } from "../utils/rateLimit.js";
 import { resolveAdminAccess, type AdminAccess } from "../modules/admin/adminAccess.js";
 
 type Resolver = (email: string) => Promise<AdminAccess | null>;
@@ -8,7 +9,7 @@ type Resolver = (email: string) => Promise<AdminAccess | null>;
 const READ_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 /**
- * Admin gate (use after verifyToken). Sets res.locals.adminRole and res.locals.adminLegacy.
+ * Admin gate (use after verifyToken). Sets res.locals.adminRole.
  *
  * The role is always read from the database, never from the client. Besides "is an admin",
  * it also protects the older admin routes that do not know about roles yet:
@@ -35,20 +36,19 @@ export const createVerifyAdmin =
     }
 
     res.locals.adminRole = access.role;
-    res.locals.adminLegacy = access.legacy;
     next();
   };
 
-export const verifyAdmin: RequestHandler = createVerifyAdmin(resolveAdminAccess);
+export const verifyAdmin: RequestHandler = tag(createVerifyAdmin(resolveAdminAccess), "verifyAdmin");
 
 /** Allows only the listed roles ("super" always passes). Use after verifyAdmin. */
 export const requireRole =
   (...roles: AdminRole[]): RequestHandler =>
-  (req, res, next) => {
-    const role: unknown = res.locals.adminRole;
-    if (role === "super" || (typeof role === "string" && (roles as string[]).includes(role))) {
-      next();
-      return;
-    }
-    throw new AppError("You do not have permission for this action", 403, "ADMIN_FORBIDDEN");
-  };
+    tag((req, res, next) => {
+      const role: unknown = res.locals.adminRole;
+      if (role === "super" || (typeof role === "string" && (roles as string[]).includes(role))) {
+        next();
+        return;
+      }
+      throw new AppError("You do not have permission for this action", 403, "ADMIN_FORBIDDEN");
+    }, "requireRole");

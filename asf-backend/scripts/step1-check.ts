@@ -217,11 +217,10 @@ const h = (hours: number) => new Date(now.getTime() + hours * 3600_000);
 
 // ---- 6. admin gate and roles -------------------------------------------------------
 {
-  const roles: Record<string, { role: "super" | "editor" | "viewer"; legacy: boolean } | null> = {
-    "super@x.com": { role: "super", legacy: false },
-    "editor@x.com": { role: "editor", legacy: false },
-    "viewer@x.com": { role: "viewer", legacy: false },
-    "old@x.com": { role: "super", legacy: true },
+  const roles: Record<string, { role: "super" | "editor" | "viewer" } | null> = {
+    "super@x.com": { role: "super" },
+    "editor@x.com": { role: "editor" },
+    "viewer@x.com": { role: "viewer" },
     "nobody@x.com": null,
   };
   const a = express();
@@ -231,7 +230,7 @@ const h = (hours: number) => new Date(now.getTime() + hours * 3600_000);
   });
   const gate = createVerifyAdmin(async (email) => roles[email] ?? null);
   a.use(gate);
-  a.get("/read", (req, res) => { res.json({ success: true, role: res.locals.adminRole, legacy: res.locals.adminLegacy }); });
+  a.get("/read", (req, res) => { res.json({ success: true, role: res.locals.adminRole }); });
   a.post("/write", (req, res) => { res.json({ success: true }); });
   a.delete("/remove", (req, res) => { res.json({ success: true }); });
   a.post("/superonly", requireRole(), (req, res) => { res.json({ success: true }); });
@@ -251,10 +250,6 @@ const h = (hours: number) => new Date(now.getTime() + hours * 3600_000);
   assert.equal(x.body.code, "ADMIN_REQUIRED");
   assert.equal((await call("GET", "/read")).status, 403);
   ok("not an admin / no email -> 403 ADMIN_REQUIRED");
-
-  x = await call("GET", "/read", "old@x.com");
-  assert.deepEqual([x.status, x.body.role, x.body.legacy], [200, "super", true]);
-  ok("old User.role === 'admin' still works, as super (transition)");
 
   assert.equal((await call("GET", "/read", "viewer@x.com")).status, 200);
   x = await call("POST", "/write", "viewer@x.com");
@@ -287,11 +282,13 @@ const h = (hours: number) => new Date(now.getTime() + hours * 3600_000);
 
   const u = gateNames(userRouter, "post", "/");
   const r = gateNames(registrationRouter, "post", "/");
-  assert.equal(u.length, 3, `POST /api/users should have verifyToken, portal gate, handler: ${u}`);
-  assert.equal(r.length, 3, `POST /api/registrations should have verifyToken, portal gate, handler: ${r}`);
+  assert.equal(u.length, 4, `POST /api/users should have verifyToken, rate limit, portal gate, handler: ${u}`);
+  assert.equal(r.length, 4, `POST /api/registrations should have verifyToken, rate limit, portal gate, handler: ${r}`);
   assert.equal(u[0], "verifyToken");
   assert.equal(r[0], "verifyToken");
-  ok("POST /api/users and POST /api/registrations: verifyToken, then the participant portal gate, then the handler");
+  assert.equal(u[1], "limitPerAccount");
+  assert.equal(r[1], "limitPerAccount");
+  ok("POST /api/users and POST /api/registrations: verifyToken, a rate limit (Step 15), then the participant portal gate, then the handler");
 
   const s = await listen(app);
   const status = async (method: string, path: string) => (await fetch(`${s.url}${path}`, { method })).status;

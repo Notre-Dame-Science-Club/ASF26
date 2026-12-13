@@ -5,7 +5,7 @@ import ConfirmDialog from '../../ui/ConfirmDialog.jsx'
 import { useToast } from '../../ui/Toast.jsx'
 
 const BASE = '/api/admin/payment-orders'
-const STATES = [['submitted', 'Waiting for verification'], ['paid', 'Paid'], ['rejected', 'Rejected'], ['refunded', 'Refunded'], ['', 'All']]
+const STATES = [['submitted', 'Waiting for verification'], ['paid', 'Paid'], ['rejected', 'Rejected'], ['processing', 'At bKash (gateway)'], ['failed', 'Failed'], ['cancelled', 'Cancelled'], ['expired', 'Expired'], ['refunded', 'Refunded'], ['', 'All']]
 // A leading = + - @ would run as a formula in a spreadsheet.
 const csvCell = (v) => `"${String(v ?? '').replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`
 const when = (d) => (d ? new Date(d).toLocaleString('en-GB', { timeZone: 'Asia/Dhaka' }) : '')
@@ -60,8 +60,8 @@ export default function OrdersTab() {
   }
 
   function exportCsv() {
-    const head = ['Order', 'Name', 'Email', 'Kind', 'Amount', 'State', 'Sender', 'TrxID', 'Sent at', 'Paid at']
-    const body = data.rows.map((r) => [r.orderCode, r.name, r.email, r.kind, r.amount, r.state, r.manual?.senderNumber, r.manual?.trxId, when(r.manual?.sentAt), when(r.paidAt)])
+    const head = ['Order', 'Name', 'Email', 'Kind', 'Method', 'Amount', 'State', 'Sender', 'TrxID', 'Sent at', 'Paid at']
+    const body = data.rows.map((r) => [r.orderCode, r.name, r.email, r.kind, r.method, r.amount, r.state, r.manual?.senderNumber, r.manual?.trxId ?? r.gateway?.trxId, when(r.manual?.sentAt), when(r.paidAt)])
     const url = URL.createObjectURL(new Blob(['\uFEFF' + [head, ...body].map((r) => r.map(csvCell).join(',')).join('\n')], { type: 'text/csv' }))
     Object.assign(document.createElement('a'), { href: url, download: 'payment-orders.csv' }).click()
     URL.revokeObjectURL(url)
@@ -86,19 +86,20 @@ export default function OrdersTab() {
       {err && !dialog && <p className="err" role="alert">{err}</p>}
       <div className="adm-table__scroll">
         <table>
-          <thead><tr><th>Pick</th><th>Participant</th><th>Amount</th><th>Sender</th><th>TrxID</th><th>Sent</th><th>State</th><th>Actions</th></tr></thead>
+          <thead><tr><th>Pick</th><th>Participant</th><th>Amount</th><th>Method</th><th>Sender</th><th>TrxID</th><th>Sent</th><th>State</th><th>Actions</th></tr></thead>
           <tbody>{data.rows.map((r) => (
             <tr key={r.orderCode}>
               <td>{canEdit && r.state === 'submitted' && <input type="checkbox" aria-label={`Select ${r.orderCode}`} checked={picked.includes(r.orderCode)} onChange={(e) => setPicked(e.target.checked ? [...picked, r.orderCode] : picked.filter((c) => c !== r.orderCode))} />}</td>
               <td>{r.name}<br /><span className="muted">{r.email}<br />{r.orderCode}</span></td>
               <td>{r.amount}</td>
+              <td>{r.method === 'gateway' ? 'bKash gateway' : 'Manual'}</td>
               <td>{r.manual?.senderNumber}{r.duplicateSender && <><br /><span className="err">Used by other participants</span></>}</td>
-              <td>{r.manual?.trxId}</td>
+              <td>{r.manual?.trxId ?? r.gateway?.trxId}{r.method === 'gateway' && ['failed', 'processing'].includes(r.state) && r.gateway?.status && <><br /><span className="muted">{r.gateway.status}</span></>}</td>
               <td>{when(r.manual?.sentAt)}</td>
-              <td>{r.state}</td>
+              <td>{r.state}{r.method === 'gateway' && r.state === 'failed' && ['mismatch', 'duplicate_trx'].includes(r.gateway?.status) && <><br /><span className="err">Check in bKash: money may have moved</span></>}</td>
               <td>
                 {canEdit && r.state === 'submitted' && <><button type="button" className="btn btn--sm" onClick={() => open('verify', [r])}>Verify</button>{' '}<button type="button" className="btn btn--ghost btn--sm" onClick={() => open('reject', [r])}>Reject</button></>}
-                {admin.isSuper && r.state === 'paid' && <button type="button" className="btn btn--ghost btn--sm" onClick={() => open('refund', [r])}>Refund</button>}
+                {admin.isSuper && r.state === 'paid' && <button type="button" className="btn btn--ghost btn--sm" title={r.method === 'gateway' ? 'Records the refund here. Send the money back in the bKash merchant panel yourself.' : ''} onClick={() => open('refund', [r])}>Refund</button>}
               </td>
             </tr>
           ))}</tbody>

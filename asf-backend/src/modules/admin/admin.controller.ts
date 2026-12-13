@@ -41,7 +41,6 @@ export const getAdminMe = (req: Request, res: Response): void => {
     data: {
       email: res.locals.email,
       role: res.locals.adminRole,
-      legacy: res.locals.adminLegacy === true,
     },
   });
 };

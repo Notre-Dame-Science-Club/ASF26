@@ -7,7 +7,6 @@ import AppError from "../../utils/appError.js";
 import { audit } from "../../utils/audit.js";
 import { isRegistrationOpen, takesWebRegistration } from "../../utils/eventRules.js";
 import { isStorageUrl } from "../../utils/uploadRules.js";
-import { loadFeeRule } from "../settings/generalFee.js";
 import { loadPortalState } from "../settings/settings.service.js";
 import segmentsService, { parseSubSegment, resolveTeamRules } from "./segments.service.js";
 
@@ -77,10 +76,9 @@ export const getPublicContent = async () => {
   const capped = subs.filter((s: Lean) => typeof s.capacity === "number");
   const taken = await takenByEvent(capped.map((s: Lean) => s._id));
   const isFull = (s: Lean) => typeof s.capacity === "number" && (taken.get(idOf(s._id)) ?? 0) >= s.capacity;
-  const rule = await loadFeeRule();
   const view = (s: Lean): Lean => {
     const r = reasonFor(s, portal, isFull(s));
-    return { ...toPublicEvent(s, r === null, r), registrationFee: rule.fee(s), feeIncludes: rule.includes(s) };
+    return { ...toPublicEvent(s, r === null, r), registrationFee: s.registrationFee ?? 0 };
   };
 
   return [...segments].sort(byOrder).map((seg: Lean) => {

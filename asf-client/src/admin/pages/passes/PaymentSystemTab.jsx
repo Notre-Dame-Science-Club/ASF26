@@ -5,7 +5,7 @@ import useAdminSettings from '../../lib/useAdminSettings.js'
 import { SelectField, TextAreaField, TextField } from '../../ui/Fields.jsx'
 import { useToast } from '../../ui/Toast.jsx'
 
-/* Step 14B-b: payment mode and the manual bKash group (plan v5 U4). The gateway choices come with Step 14D. */
+/* Step 14B-b: payment mode and the manual bKash group (plan v5 U4). Step 14D-c: gateway modes, read-only status line, Test connection. */
 export default function PaymentSystemTab() {
   const can = useAdmin().isSuper
   const api = useAdminApi()
@@ -14,6 +14,12 @@ export default function PaymentSystemTab() {
   const [f, setF] = useState(null)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
+  const [gw, setGw] = useState(null)
+  const [testing, setTesting] = useState(false)
+  const [testMsg, setTestMsg] = useState('')
+
+  const loadGw = async () => { try { setGw((await api.get('/api/admin/payments/gateway-status')).data) } catch { setGw(null) } }
+  useEffect(() => { loadGw() }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!settings) return
@@ -30,10 +36,10 @@ export default function PaymentSystemTab() {
     const { activeMode, number, ...manual } = f
     try {
       await api.patch('/api/admin/settings', {
-        payments: { activeMode, manual: { ...manual, ...(number ? { number } : {}), maxAgeDays: Number(manual.maxAgeDays), maxAttempts: Number(manual.maxAttempts) } },
+        payments: { activeMode, gateway: { enabled: activeMode === 'gateway' || activeMode === 'both' }, manual: { ...manual, ...(number ? { number } : {}), maxAgeDays: Number(manual.maxAgeDays), maxAttempts: Number(manual.maxAttempts) } },
       })
       toast.success('Payment system saved.')
-      await reload()
+      await reload(); await loadGw()
     } catch (x) { setErr(x.errors?.map((i) => i.message).join(' ') || x.message) } finally { setBusy(false) }
   }
 
@@ -41,8 +47,30 @@ export default function PaymentSystemTab() {
     <form className="adm-stack" onSubmit={save} noValidate>
       {!can && <p className="adm-alert" role="note">Only a super admin can change the payment system.</p>}
       <section className="adm-card">
+        <h2 className="adm-h2">Payment system</h2>
+        <p className="muted">Switching affects new payments only. An order keeps the method it was created with.</p>
+        <SelectField label="Payment mode" options={[['off', 'Off (nobody can pay)'], ['manual', 'Manual bKash only'], ['gateway', 'bKash gateway only'], ['both', 'Both (participant chooses)']]} {...bind('activeMode')} />
+      </section>
+      <section className="adm-card">
+        <h2 className="adm-h2">bKash gateway (status)</h2>
+        {gw ? (
+          <dl className="review">
+            <div><dt>Environment</dt><dd>{gw.env || 'not set'}</dd></div>
+            <div><dt>Credentials in Vercel</dt><dd>{gw.credentialsPresent ? 'Yes' : 'No'}</dd></div>
+            <div><dt>Ready to use</dt><dd>{gw.usable ? 'Yes' : `No. ${gw.problem}`}</dd></div>
+            <div><dt>Last connection test</dt><dd>{gw.lastTest ? `${gw.lastTest.ok ? 'OK' : 'Failed'}, ${new Date(gw.lastTest.at).toLocaleString('en-GB', { timeZone: 'Asia/Dhaka' })}` : 'Never'}</dd></div>
+          </dl>
+        ) : <p className="muted">Status not available.</p>}
+        <p className="muted">The four bKash values are set only in the Vercel environment of the backend. They are never shown or stored here.</p>
+        {can && <button type="button" className="btn btn--ghost" disabled={testing || !gw?.usable} onClick={async () => {
+          setTesting(true); setTestMsg('')
+          try { const r = (await api.post('/api/admin/payments/test-gateway')).data; setTestMsg(`${r.ok ? 'OK: ' : 'Failed: '}${r.message}`); await loadGw() }
+          catch (x) { setTestMsg(x.message) } finally { setTesting(false) }
+        }}>{testing ? 'Testing' : 'Test connection'}</button>}
+        {testMsg && <p role="status">{testMsg}</p>}
+      </section>
+      <section className="adm-card">
         <h2 className="adm-h2">Manual bKash (Send Money)</h2>
-        <SelectField label="Payment mode" options={[['off', 'Off (nobody can pay)'], ['manual', 'Manual bKash']]} {...bind('activeMode')} />
         <TextField label="Receiving bKash number" inputMode="numeric" {...bind('number')} />
         <SelectField label="Account type" options={[['Personal', 'Personal'], ['Agent', 'Agent'], ['Merchant', 'Merchant']]} {...bind('label')} />
         <TextField label="Account holder name" {...bind('holderName')} />

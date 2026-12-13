@@ -3,7 +3,7 @@ import type { RequestHandler } from "express";
 import { Schema, model, isValidObjectId } from "mongoose";
 import { z } from "zod";
 
-const ScheduleItem = model("ScheduleItem", new Schema({
+export const ScheduleItem = model("ScheduleItem", new Schema({
   day: { type: Number, required: true },
   time: { type: String, required: true },
   title: { type: String, required: true },

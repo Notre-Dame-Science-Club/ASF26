@@ -2,6 +2,7 @@
 import type { Request, Response } from "express";
 import { z } from "zod";
 import AppError from "../../utils/appError.js";
+import { decorateHolders, offerLineFor } from "../offers/offers.qualify.js";
 import { getMyPass, grantPass, listHolders, passStats, revokePass } from "./passes.service.js";
 
 export const grantSchema = z.strictObject({
@@ -19,13 +20,15 @@ const listQuery = z.strictObject({
 
 export const myPass = async (req: Request, res: Response): Promise<void> => {
   res.set("Cache-Control", "no-store");
-  res.json({ success: true, data: await getMyPass(res.locals.email as string) });
+  const email = res.locals.email as string;
+  res.json({ success: true, data: { ...(await getMyPass(email)), offer: (await offerLineFor(email)) || null } });
 };
 
 export const list = async (req: Request, res: Response): Promise<void> => {
   const parsed = listQuery.safeParse(req.query);
   if (!parsed.success) throw new AppError("Invalid filters", 400, "VALIDATION_FAILED");
-  res.json({ success: true, data: await listHolders(parsed.data) });
+  const data = await listHolders(parsed.data);
+  res.json({ success: true, data: { ...data, items: await decorateHolders(data.items) } });
 };
 
 export const stats = async (req: Request, res: Response): Promise<void> => {

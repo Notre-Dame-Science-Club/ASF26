@@ -76,14 +76,6 @@ const settingsSchema = new Schema(
       idY: { type: Number, default: 95 },
     },
 
-    // Step 14 general fee switch. RETIRED by plan v5 D19: forced off (generalFee.ts ignores it), hidden in Settings. Step 15 removes it.
-    generalFee: {
-      enabled: { type: Boolean, default: false },
-      amount: { type: Number, default: 100 },
-      exemptSegmentIds: { type: [String], default: [] },
-      includes: { type: [String], default: [] },
-    },
-
     // Step 14A (plan v5 U4/U8): passes, payment system, T-shirt offer. Everything off by default, fee 0.
     passes: {
       full: {

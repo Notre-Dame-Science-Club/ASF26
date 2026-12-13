@@ -29,5 +29,8 @@ const schema = new Schema(
 for (const key of ["openKey", "legacyPaymentId", "manual.trxId", "gateway.paymentId", "gateway.trxId"]) schema.index({ [key]: 1 }, { unique: true, sparse: true });
 schema.index({ email: 1, kind: 1, state: 1 });
 schema.index({ kind: 1, state: 1 });
+// Step 15: the gateway sweeper (state + method + age) and the admin list (state, newest first).
+schema.index({ state: 1, method: 1, updatedAt: 1 });
+schema.index({ state: 1, createdAt: -1 });
 
 export default model("PaymentOrder", schema);

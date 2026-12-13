@@ -170,6 +170,8 @@ userSchema.index({ "referredBy.crdr": 1 }, { sparse: true });
 userSchema.index({ "referredBy.club": 1 }, { sparse: true });
 userSchema.index({ participantCode: 1 }, { unique: true, sparse: true });
 userSchema.index({ "pass.type": 1, "pass.source": 1 });
+// Step 15: first_n offer count and the Passes list.
+userSchema.index({ "pass.type": 1, "pass.rank": 1 });
 
 export type UserDocument = InferSchemaType<typeof userSchema>;
 

@@ -1211,3 +1211,172 @@ Next prompt: "Continue Step 14B from 14B-d."
 - Human setup still open: S6 (manual bKash number, who verifies, how often), G1 to G7 (bKash merchant account for the gateway).
 
 Next prompt: "Accept Step 14B on a test database (the list above), then do Step 14C." (If no database is available again, say so and start Step 14C, which needs no database to write; it still needs one to test.)
+
+## 2026-12-12: Step 14C (plan v5 U6, U8): Registration confirmation PDF + /verify page | status: CODE DONE, offline checks pass, NEVER run against a database or a real browser
+
+**Account note:** 14B is treated as accepted by the owner's decision (it still has NOT been run against a database: see the 14B acceptance entry above, its checklist is still the way to prove it). A second account had written `receipt.ts`; this session took that file as the base (only change: one `exactOptionalPropertyTypes` fix on the card border) and built everything around it.
+
+**What exists now**
+- `asf-backend/src/modules/receipts/receipt.ts`: pdf-lib A4 drawing (header with logo + QR, Festival, Participant, Pass, Payment (only when paid), Your events, footer with page numbers). `RECEIPT_LOOK.lightPage = true` gives a plain white page. Standard fonts only: `drawable()` strips anything else; a name with no Latin letters prints a note and the code (`nameDrawable:false`). Cards never split across pages.
+- `receipts.service.ts`: `gatherReceipt(email)` (reads user, CONFIRMED registrations as leader or member, schedule items by event `slug`, paid `payment_orders`, settings), `getMyReceipt` (409 `NO_CONFIRMED_REGISTRATION` when none), `verifyCode` (public: first name, pass type, confirmed count; never email/phone/school), `nameIssues` (admin list of participants whose name has no Latin letters).
+- `receipts.route.ts`: `GET /api/me/registration-confirmation.pdf` (signed in, 20 per hour per account), `GET /api/verify/:code` (public, 60 per 10 minutes per IP, code must match `ASF26-\d{5,8}`, unknown or malformed returns `{valid:false}` with 200, `Cache-Control: no-store`). `GET /api/admin/receipts/name-issues` (any admin role).
+- Assets: `asf-backend/assets/receipt/backdrop.jpg` (1240x1754, from hero-bg.webp, 31 KB) and `logo.png` (360x360 from logo-white.png). `npm run build:receipt-assets` turns them into `src/assets/receiptAssets.ts` (base64, so the bundled serverless function needs no file reads). Replace the two files and re-run to change the look.
+- Schedule model: `ScheduleItem` in `schedule/schedule.ts` is now exported (was private) so the receipt can read it. "Day and time" shows every schedule item whose `eventSlug` equals the event's `slug`, with the date worked out from `settings.fest.startAt` (Day 1 = start date). No item: "Time will be announced".
+- Client: `ReceiptButton.jsx` (shown on Dashboard > My registrations when any registration is confirmed), `pages/Verify.jsx` at `/verify/:code` (noindex), `downloadMyReceipt` and `getVerification` in `lib/api.js`, `Disallow: /verify` in robots.txt.
+- `npm run check:step14c`: 33 offline checks pass (0, 1, 25 events, Bangla-only name, mixed name, 300-letter words, emoji and symbols, light page, no payment, size under 1.5 MB). Optional DB part with `STEP14C_MONGO_URI` (local only; refuses non-local URIs): pending registration not listed, leader sees teammate, member sees leader, code created when missing, verify leaks nothing, PDF from DB.
+- Looked at: 1-event page, a continuation page of the 25-event PDF and the Bangla-name header as images. The QR on the PDF was decoded with OpenCV and gives `https://asf26.ndscbd.net/verify/ASF26-00042`.
+- Passed: backend typecheck + build, client build, `check:step14a` offline 26/26, `check:step14b` offline, client `check:passes` 10/10.
+
+**NOT done / to test by a human**
+1. `STEP14C_MONGO_URI=mongodb://127.0.0.1:27017 npm run check:step14c`.
+2. Real flow: confirm a registration in the admin, sign in as that student, Dashboard > My registrations > Download. Open the PDF on a phone, scan the QR (must open `/verify/ASF26-xxxxx` on the live domain, which only works once this is deployed). Check a team member's PDF and a student with a Bangla-only name.
+3. `VERIFY_BASE_URL` is a constant in `receipts.service.ts` (`https://asf26.ndscbd.net`). The plan did not say the QR may point anywhere else.
+4. T-shirt line: the PDF has the slot (`pass.tshirt`, empty now). 14E (offer tools) is not built, so it stays empty until 14E fills it in `gatherReceipt`.
+5. The admin screen for name issues has only the API (`/api/admin/receipts/name-issues`), no page yet. Small job: one table in the admin Passes or Participants area.
+6. Backdrop is cropped from a 1920x1005 banner and enlarged to A4 (soft but it is a dark blurred background). Use a real portrait backdrop if the club has one.
+7. Optional hardening idea: sign the QR (HMAC) if anyone worries about guessing codes. The code space is small (ASF26-00001...), the page only shows a first name, pass type and a count.
+
+**Plan v5 progress**
+- DONE in code: 0 to 13, 14, 14A, 14B (a to d, not DB-tested), **14C**.
+- NOT started: **14D** bKash Payment Gateway (needs human Step G first: sandbox credentials; only BKASH_* env NAMES in code, never ask for values), **14E** T-shirt offer tools (optional), **15** hardening/testing/release (remove the Step 14 general fee, remove old `/api/payments` routes, load test 100 manual + 50 Full Pass orders near the cap, reconciliation script, RELEASE.md bKash chapter, acceptance items 1 to 25).
+- Human setup still open: S6 (manual bKash number, who verifies, how often), G1 to G7 (bKash merchant account).
+- Known and unchanged: `check:step0, step1, step8, step9, step13` need a database (see the 14B acceptance entry for why).
+
+Next prompt: "Accept 14B and 14C on a test database (checklists above), then do Step 14D if the bKash sandbox credentials exist, else 14E (T-shirt offer tools), then Step 15." If no database again, say so and go on with 14E or Step 15's non-database items (remove old payment routes, RELEASE.md bKash chapter).
+
+### 2026-12-12 database results (run by the owner on a local Docker MongoDB `mongo:7`, Windows PowerShell)
+- `check:step14a`: offline 26/26 + database 50/50 PASS.
+- `check:step14b`: state machine OK, statement match OK, database part OK (20 concurrent orders against cap 5 gave exactly 5, reuse of an open order, audit entries). The manual flow in the browser (checklist in the 14B acceptance entry) is still NOT done.
+- `check:step14c` database part first stopped on a test-fixture mistake (Institution needs `normalizedName`); the script is fixed (also `isActive: true` on the test events) but the fixed version has NOT been run yet.
+
+
+## 2026-12-12: Step 14D (plan v5): bKash Payment Gateway | status: CODE DONE and proven in MOCK mode against a real MongoDB 8 (156 + 38 checks). SANDBOX STEP NOT DONE: it waits for the four bKash sandbox values
+
+**Owner's decision this session:** the four sandbox values (app key, app secret, username, password) will be given LATER and put ONLY in the Vercel environment of the backend. So 14D was coded now without them. **Nothing in this zip contains or needs a credential.** The gateway stays OFF until the values exist (default: `BKASH_ENV` empty).
+
+**Account note:** 14B and 14C are treated as accepted by the owner. This session had a real MongoDB 8 (from conda-forge) and ran: `check:step14a` 26+50, `check:step14b` (20 concurrent orders, cap 5 -> exactly 5), `check:step14c` 43, `check:step14d` 38 offline + 156 database. All pass. The manual-bKash browser checklist (14B acceptance step 3) is still a human job.
+
+### LATER STEP (needs the human): 14D-G, sandbox test with the 4 values
+1. In Vercel (backend project) set: `BKASH_ENV=sandbox`, `BKASH_APP_KEY`, `BKASH_APP_SECRET`, `BKASH_USERNAME`, `BKASH_PASSWORD`, and `API_PUBLIC_URL` (backend address, no trailing slash). Redeploy.
+2. Admin > Passes and Payments > Payment system: the status box must say Ready: Yes. Press **Test connection**.
+3. Run the sheet `docs/BKASH_SANDBOX_TEST_SHEET.md` (success, wrong PIN, cancel, closed browser, repeated callback, forged callback).
+4. Write down the answers the sheet asks for (Execute/Query answers, payerReference, callback parameters, Query path). **The bKash paths and field names in the client were written from bKash's published Tokenized Checkout v1.2.0-beta API as used by its reference integrations; they have NEVER been run against bKash** (this environment cannot reach bKash and has no credentials). If anything differs, only `asf-backend/src/modules/payments/bkash/client.ts` needs to change (the `ENDPOINTS` table, headers, body fields); the flow and the checks do not depend on it.
+5. Only after that: live values in the PRODUCTION environment, `BKASH_ENV=live`, Test connection, one small real payment, reconcile (below).
+
+### What was built
+**Backend (`asf-backend/src/modules/payments/`)**
+- `bkash/client.ts` (14D-a): `gatewayStatus()`, `grantToken` (cached in the server process, refreshed a minute before expiry, falls back to a new grant), `createPayment`, `executePayment`, `queryPayment`, `testConnection`, 8 second timeout, no secret or token is logged or stored. Mock implementation for `BKASH_ENV=mock` (in memory of one server process; refused when `VERCEL_ENV=production`; a fake bKash page at `/api/payments/bkash/mock/:paymentID`).
+  - Base: sandbox `https://tokenized.sandbox.bka.sh/v1.2.0-beta/tokenized`, live `https://tokenized.pay.bka.sh/v1.2.0-beta/tokenized`, override `BKASH_BASE_URL`.
+  - Paths: `POST /checkout/token/grant` (headers `username`, `password`; body `app_key`, `app_secret`), `/checkout/token/refresh`, `/checkout/create` (headers `Authorization: <id_token>` with no Bearer, `X-APP-Key`; body mode 0011, payerReference, callbackURL, amount, currency BDT, intent sale, merchantInvoiceNumber), `/checkout/execute` and `/checkout/payment/status` (body `paymentID`).
+- `bkash/gateway.service.ts` (14D-b): `startGatewayPayment`, `handleCallback`, `checkMyOrder`, `resolveStuckGatewayOrders` (sweeper), and `settle()` which is the ONLY place a gateway order becomes paid: Execute, then Query, then the checks (statusCode 0000, transactionStatus Completed, paymentID, invoice = order code, amount to the cent, currency BDT, TrxID present and new), then ONE atomic `processing -> paid` (`moveOrder` with a match on the paymentID). A repeated or parallel callback pays once (proved with 8 parallel callbacks).
+  - Completed at bKash but amount/invoice differ, or a duplicate TrxID: NOT paid, order `failed` (`gateway.status` mismatch / duplicate_trx), audit row `payment_order.gateway_mismatch` / `gateway_duplicate_trx`. Admin sees "Check in bKash: money may have moved" in Payment orders.
+  - Unknown status word is treated as failure. The status word never pays.
+  - A processing order is never expired without asking bKash first; if bKash cannot be reached it stays processing.
+  - Restart: pressing Pay again on a processing order first checks it, then replaces the paymentID (the old one can no longer settle the order).
+  - Pass, rank, registration fee and the "verified" email follow through the shared `afterPaid()` in `orders.effects.ts` (the admin verify uses the same function now; behaviour unchanged).
+- `orders.move.ts`: `moveOrder` moved here (re-exported from `orders.service.ts`), to avoid an import cycle.
+- `orders.service.ts`: `expireOrders` expires only `created` orders itself and asks `resolveStuckGatewayOrders` about `processing` ones. `createOrder`: if the person has an unused (`created`) order of the OTHER method it is cancelled and a new one is made (mode both); anything further along is returned as before.
+- `payments.route.ts`: public `GET /api/payments/bkash/callback` (60 per 10 min per IP; redirects to `<first CLIENT_URL>/dashboard/payment/result?order=CODE`), `POST /api/payments/bkash/create {orderCode}` (20/h per account), `POST /api/payments/orders/:code/check` (30/h). Public mock page routes answer 404 unless the mock is on.
+- `orders.admin.ts`: `GET /api/admin/payments/gateway-status` (any admin; yes/no only), `POST /api/admin/payments/test-gateway` (super, 10/h; token only, audited as `payment_gateway.test_ok|test_failed`). Order list now returns `gateway.paymentId/trxId/status` (never `gateway.raw`).
+- `internal.route.ts`: the existing `POST /api/internal/email-sweep` also settles stuck gateway orders (bounded to about 4 s), so the existing GitHub scheduled job needs no change. Also `POST /api/internal/payments/sweep` (same CRON_SECRET). The cron must run at least every 10 minutes.
+- `settings.service.ts`: mode `gateway` or `both` is refused (`GATEWAY_NOT_READY`) unless the gateway is usable (env + credentials + API_PUBLIC_URL, or the mock outside production).
+- `passes.service.ts`: `GET /api/me/pass` `purchase` and `eventDues` now carry `methods: { manual, gateway }`, the open order of ANY method (with `method` and `gateway.status`), and the manual details when manual is on or the order is manual.
+- `.env.example`: BKASH_* names, `API_PUBLIC_URL`.
+- Scripts: `npm run check:step14d` (offline contract tests of the client with a pretend bKash + the database drills in mock mode: success through the real HTTP callback, 8 parallel callbacks, wrong PIN, cancel, forged callbacks, amount and invoice tamper, closed browser, abandoned payment, bKash down, duplicate TrxID, restart, mode switching, cap, event fee, HTTP surface, secrets absent from stored data); `npm run reconcile:payments -- statement.csv [--from= --to= --method=]` (renamed in Step 15, now covers manual orders too; read-only: matched, amount differs, paid here but not in the statement, statement lines with no order).
+
+**Client (`asf-client/src/`)**: `components/pass/BuyPass.jsx` (Pay with bKash, manual, both, "Check payment", "Start again", switch method), `pages/PaymentResult.jsx` at `/dashboard/payment/result` (reads the order state from the API, never decides), admin `PaymentSystemTab.jsx` (modes gateway and both, read-only status box, Test connection; saving also sets `gateway.enabled` to match the mode), `OrdersTab.jsx` (more states, Method column, bKash TrxID, refund hint), `lib/api.js` (`startBkashPayment`, `checkPaymentOrder`, `getMyPaymentOrders`).
+
+### Env var NAMES (backend, Vercel; values only there)
+`BKASH_ENV` (mock | sandbox | live; empty = gateway off), `BKASH_APP_KEY`, `BKASH_APP_SECRET`, `BKASH_USERNAME`, `BKASH_PASSWORD`, optional `BKASH_BASE_URL`, `API_PUBLIC_URL`. `CLIENT_URL` (first entry) is where the result page redirect goes.
+
+### Decisions and things to know
+1. `gateway.enabled` and `activeMode` both exist; the admin tab keeps them in step. A gateway payment is offered only when mode is gateway or both AND `gateway.enabled` AND `gatewayStatus().usable`.
+2. Processing window after the payment is created: 60 minutes (`PROCESSING_WINDOW_MS`); the sweeper starts looking after 5 minutes (`SWEEP_AFTER_MS`). A created-but-not-started gateway order still expires after 20 minutes. These count against the Full Pass cap while unexpired, as before.
+3. On the callback with `status=success`, if Execute answers a definite error and Query shows no completed payment, the order is closed as failed (so the participant gets "Try again"). The sweeper never does that (it cannot tell "still typing the PIN" from "abandoned"; it waits for expiry).
+4. The mock keeps its payments in memory of one process: use it for local runs (`BKASH_ENV=mock`, `API_PUBLIC_URL=http://localhost:5000`) and the drill script, not on a Vercel preview with several instances.
+5. Gateway refunds are only RECORDED here (D27); send the money back in the bKash merchant panel.
+6. Not done by choice: IPN/webhook (the plan uses Execute + Query), stored-agreement checkout, payment by `payerReference` = phone number.
+
+### NOT tested
+Anything against the real bKash (sandbox or live); a browser pass over the new dashboard buttons and the result page (client builds and the client check scripts pass; the flow was exercised through the API and the real callback route only); 360 px layout of the new buttons; the Vercel cron timing; `check:step0, 1, 8, 9, 13` (unchanged, they need a database and their own URIs).
+
+### Plan v5 progress
+- DONE in code: 0 to 13, 14, 14A, 14B, 14C, **14D**.
+- LATER (human, needs the 4 values): **14D-G** sandbox run (sheet above), then live values.
+- NOT started: **14E** T-shirt offer tools (optional; fills `pass.tshirt` in the PDF via `gatherReceipt`), **15** hardening/testing/release (remove the Step 14 general fee, remove old `/api/payments` routes after 14B acceptance, load test 100 manual + 50 Full Pass orders near the cap, RELEASE.md bKash chapter: how to switch modes, rotate credentials, go live; acceptance items 1 to 25; the name-issues admin page from 14C).
+- Human setup still open: S6 (manual bKash number, who verifies), G1 to G7 (merchant account), the four sandbox values.
+
+Next prompt: "Step 14E (T-shirt offer tools), then Step 15" or, once the values are set in Vercel, "Run the sandbox sheet for 14D and fix what differs."
+
+
+## 2026-12-12 (later): Step 14E (plan v5): T-shirt offer tools | status: DONE and proven against a real MongoDB 8 (`check:step14e` 10 offline + 56 database = 66 checks, run 3 times, stable)
+
+Everything is OFF and HIDDEN by default (mode off, visibleToPublic false). With the offer off nothing is visible anywhere and a draw is refused.
+
+### What was built
+**Backend**
+- `models/offerDraw.model.ts` (collection `offer_draws`): drawNo (unique), at, pool {kind, subSegment, label}, poolSize, count, winners[{email, notified}], by, redraw.
+- `modules/offers/offers.qualify.ts`: `qualifiesWith` (first_n: Full Pass holder with `pass.rank` set and <= N; lucky_draw: listed in any stored draw; Limited never; a Full Pass without a rank (free through event, admin grant) never in first_n), `offerLineFor(email)` (one line, empty unless the offer is VISIBLE and the person qualifies; used by `GET /api/me/pass` as `offer` and by the confirmation PDF `pass.tshirt`), `decorateHolders` (adds `tshirt` to the admin Passes list; shown to admins regardless of public visibility).
+- `modules/offers/offers.service.ts`: `drawWinners` (super only, offer must be in lucky_draw mode), `listDraws`, `offerSummary`, `secureShuffle` (crypto.randomInt Fisher-Yates).
+- `modules/offers/offers.controller.ts` + routes in `admin.route.ts`: `GET /api/admin/offers/summary`, `GET /api/admin/offers/draws` (any admin), `POST /api/admin/offers/draw` (super; body pool, subSegmentId?, count, confirmRedraw?, afterDraw?).
+- `mail/templates.ts`: new template key `offer_winner` (editable in Admin > Emails like the others).
+- `passes.service.ts` `listHolders` now returns `rank`.
+- `scripts/step14e-check.ts` + `npm run check:step14e` (needs `STEP14E_MONGO_URI`, own database, dropped at start and end; uses the mock bKash for the payments).
+
+**Client**
+- Admin > Passes and Payments > Offers: new **Lucky draw** panel (`DrawPanel.jsx`): pool, event, number of winners, "Draw winners", list of stored draws, **Download winners (CSV)**, a confirmation dialog for "Draw again". For first_n it shows how many people qualify now.
+- Admin Passes list: new columns **Rank** and **T-shirt** (Qualifies).
+- Participant pass card: "T-shirt offer: ..." line when visible and qualifying. The confirmation PDF already had the row (empty rows are not drawn).
+
+### Rules implemented (decisions)
+1. **Pools:** all Full Pass holders; Full Pass holders with a confirmed registration (leader or team member); Full Pass holders confirmed in one event. The pool is ALWAYS limited to Full Pass holders because the plan says the Limited Pass never qualifies (plan U7 also says "all participants with a confirmed registration": that wording was narrowed on purpose; change `poolEmails` in `offers.service.ts` if the club wants Limited people in).
+2. **Stored once, audited:** a draw is one `offer_draws` row plus an audit row `offer.draw`. `drawNo` is unique, so two admins pressing Draw together store ONE draw (the other gets DRAW_RACE).
+3. **Draw again:** needs `confirmRedraw` and the number of the draw it follows (`afterDraw`); it picks EXTRA winners among people who have not won yet, never removes an earlier winner, and is audited as `offer.draw_again`. Nobody left in the pool gives EMPTY_POOL; asking for more winners than people left returns just those left.
+4. **Notified once:** each winner is claimed with one atomic update (`notified: true`) BEFORE the in-app message (type system) and the `offer_winner` email are queued, so a person is never messaged twice. If the server dies in the middle of a draw, some winners may have `notified: false` and no message; the winners CSV shows the Notified column (there is no automatic resend, by design, to rule out duplicates).
+5. **first_n order:** rank is the order in which payments became paid (`fullpass_rank` counter). The drill proved: 30 payments at the same time give ranks 1 to 30 with no gap or duplicate and exactly N qualify; payments one after another get ranks in that order; a refund keeps the rank but the person is no longer Full so does not qualify.
+6. Public pass info (`offer: {text}`) was already in 14A and still needs visible + mode not off + text written.
+
+### NOT tested
+A browser pass over the new Draw panel and the new columns (client builds; the API is proven by the drill); the draw CSV opened in Excel; 360 px layout; real email delivery of `offer_winner` (the queue stores them; MAIL_PROVIDER was none in the drill).
+
+### Plan v5 progress
+- DONE in code: 0 to 13, 14, 14A, 14B, 14C, 14D, **14E**.
+- LATER (human, needs the 4 values): **14D-G** sandbox run (`docs/BKASH_SANDBOX_TEST_SHEET.md`), then live values.
+- NOT started: **Step 15** hardening and release: remove the Step 14 general-fee code and old `/api/payments` routes after 14B acceptance; load test (100 concurrent manual submissions, 50 concurrent Full Pass orders near the cap, timings and MongoDB ops/s); `docs/RELEASE.md` bKash chapter (switch modes, rotate credentials, go live, verify manually, who has the editor role); acceptance items 1 to 25 of plan U11; the name-issues admin page from 14C; indexes and rate limits review for every payment/pass/receipt/verify endpoint (callback already tested with forged and repeated calls in `check:step14d`).
+- Human setup still open: S6, G1 to G7, the four sandbox values.
+
+Next prompt: "Do Step 15 (hardening and release) of Plan v5" (or first the sandbox run once the four values are in Vercel).
+
+
+## 2026-12-13: Step 15 (plan v5): hardening and release | status: DONE in code and proven by scripts; REAL-WORLD items listed under "Left"
+
+Proof, from this session on a local MongoDB 8 (not Atlas): `npm run check:all` = **19 of 19 passed** (`STEP_MONGO_URI=mongodb://127.0.0.1:27017 npm run check:all` in `asf-backend`; it runs check:step1, 3, 4, 6, 7, 8, 9, 10, 11, 13, 14a, 14b, 14c, 14d, 14e, 15, audit:routes, scan:secrets, load:test). `ui-audit.py`: 12 public pages x 360 and 1280 px: no sideways scroll, no serious accessibility violation (axe, WCAG 2 A and AA). Client `check:*` and `npm run build` pass.
+
+**Read first, new docs (all in `docs/`):** `RELEASE.md` (what runs where, env var NAMES, first deploy order, CORS, mail DNS, sweeper, roles, backups and restore, key rotation, after the festival, troubleshooting, **bKash chapter**), `ACCEPTANCE.md` (items 1 to 25 with status and proof, what Step 15 found, known gaps), `MANUAL_TEST_SHEET.md` (browser items), `ROUTE_AUDIT.md` (generated), `LOAD_TEST_RESULT.md` (generated), `BKASH_SANDBOX_TEST_SHEET.md`.
+
+### A real bug found and fixed
+**Event capacity could be oversold:** 100 simultaneous registrations for a 60-seat event stored 100. Fixed with `utils/lock.ts` (`withLock`, a MongoDB lock row that expires after about 15 s, with back-off so waiting people do not burn database operations); `registrations.service.ts` takes the seat inside the lock (new error code `EVENT_FULL`), the Full Pass cap uses the same helper. Load test now: exactly 60. Trade-off to remember: a capped event serves roughly 10 to 15 registrations per second; others wait a moment or see 503 BUSY "Many people are registering right now".
+
+### Changes
+- **Removed:** the old `/api/payments` list, /me, /:id, status routes (and `payments.controller/service`); `/api/email-logs`, `/api/referral-records`; the retired `/api/applications` stubs; old admin routes under non-admin paths (`GET /api/registrations`, `PATCH /api/registrations/:id/status`, segment writes and `/all`, `POST /api/announcements`, `GET/PATCH /api/submissions` admin ones, referral-code create/list/me/status, institution create/edit); the camelCase route aliases; the Step 14 **general fee** (code, setting, model field, client card, `feeIncludes`); the `User.role === "admin"` admin fallback (`AdminAccess.legacy` is gone). Data and models were not touched; the old `Payment` model is still used by the event-fee registration flow.
+- **Before deploying this release on an old database run `npm run migrate:admins` (lists) then `-- --apply`** so no old-style admin is locked out. (ADMIN_BOOTSTRAP_EMAILS always works.)
+- **Rate limits** added (`limitPerAccount` / `limitPerIp` are now named so `audit:routes` can see them): profile create and edit, promo edit, teammate lookup, registration create and cancel, submissions, notifications, `/api/me/pass`, `/api/payments/orders/mine`, upload ticket (the inline counter was replaced by the middleware), promo validate, mock bKash pages.
+- **Security headers** on every API answer (nosniff, frame deny, no-referrer, permissions policy, HSTS in production, `x-powered-by` off, `Cache-Control: no-store` on private API paths; public lists stay cacheable); website headers in `asf-client/vercel.json` (no CSP, see gaps). `express.json` limit 200 kb.
+- **Error code** `PAYMENT_MODE_OFF` when the mode is off (plan item 21); `PAYMENT_CLOSED` when the mode is on but not for that method.
+- **Indexes** added: payment_orders (state+method+updatedAt, state+createdAt), users (pass.type+pass.rank), notifications (userEmail+createdAt). `npm run ensure:indexes` creates every declared index on the production database (never drops).
+- **Client:** `/segments` header and `.phead h1` no longer scroll sideways at 360 px (`styles.css`); `scripts/ui-audit.py`.
+- **New scripts (asf-backend):** `check:all`, `check:step15` (headers, CORS exactness, removed routes, EVERY signed-in route refuses no token (real route table), admin identity, rate limits fire, public routes leak no personal data, indexes and TTLs, manual payment rules, reject email carries the reason, verify, refund, statement match), `audit:routes [--write]`, `scan:secrets [dir]` (also run on the unzipped release), `load:test`, `backup [--out dir | --verify dir]`, `clear:photos [--yes]`, `ensure:indexes`, `migrate:admins [--apply]`, `reconcile:payments`. The old `step0` check was deleted (replaced by step15). `step1`, `step13`, `step14a`, `step14d` checks were updated to the new behaviour (step13's expectation was already stale before this step).
+
+### Left (needs a person, or a later session)
+1. **bKash sandbox and live runs** (needs the four values in Vercel): `docs/BKASH_SANDBOX_TEST_SHEET.md`, then `RELEASE.md` chapter 14 "Going live". Unchanged from the 14D note: paths and field names are from bKash's published API and were never run against bKash.
+2. **Signed-in screens in a real browser** (dashboard buttons, result page, admin Payment system and Draw panels, PDF look, 360 px of dashboards and admin): `docs/MANUAL_TEST_SHEET.md`.
+3. **Content-Security-Policy** for the website: not set (needs a browser pass with Firebase and fonts).
+4. **Real Atlas load**: the numbers in `LOAD_TEST_RESULT.md` are from a local MongoDB. Operations per request are what to plan with (registration 21, Full Pass order 15, manual submit 8, application 5). A burst of 100 registrations is about 2,100 operations: on Atlas free (about 100 ops/s) it drains in tens of seconds. Consider an M2+ cluster for the opening day, or spread announcements.
+5. **Scheduled job** file (`.github/workflows/email-sweep.yml`) and `hostinger/` are NOT in this zip (they live in the club's repository): set the cron to every 5 minutes (it also settles stuck bKash orders).
+6. **Name-issues admin page** (noted in 14C) was not built: it is a feature, not hardening.
+7. Human setup still open from the plan: S6 (manual bKash number and who verifies), G1 to G7 (merchant account), weekly `npm run backup` and `reconcile:payments`, deleting uploaded photos about 20 June 2027 then `npm run clear:photos -- --yes`.
+
+### Plan v5 progress
+All build steps (0 to 15 including 14A to 14E) are done in code. What remains is operations and the real-world items above.
+
+Next prompt, once the four bKash sandbox values are in Vercel: "Run the sandbox sheet for 14D and fix what differs." Before the festival: "Walk me through the manual test sheet" (or give me the failures you found).

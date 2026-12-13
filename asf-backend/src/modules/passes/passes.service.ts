@@ -19,6 +19,7 @@ import SubSegment from "../../models/subSegment.model.js";
 import { nextParticipantCode } from "../../models/counter.model.js";
 import AppError from "../../utils/appError.js";
 import { audit } from "../../utils/audit.js";
+import { gatewayStatus } from "../payments/bkash/client.js";
 import { getSettingsDoc, portalView } from "../settings/settings.service.js";
 
 export type PassType = "limited" | "full";
@@ -257,17 +258,24 @@ export const getMyPass = async (emailInput: string) => {
   };
 };
 
-/** What the dashboard can do about buying. The bKash number goes only to a signed-in person while manual is on. */
+/** Which payment methods a NEW payment can use right now (plan U4/D20). Existing orders keep their own method. */
+const payMethods = (pay: ReturnType<typeof readPaymentSettings>) => ({
+  manual: ["manual", "both"].includes(pay.activeMode) && Boolean(pay.manual.number),
+  gateway: ["gateway", "both"].includes(pay.activeMode) && pay.gateway.enabled && gatewayStatus().usable,
+});
+/** Open orders, minus an unstarted one that has run out of time. A function, so "now" is read on every call. */
+const openOrder = () => ({ openKey: { $exists: true }, $nor: [{ state: "created" as const, expiresAt: { $lte: new Date() } }] });
+const ORDER_FIELDS = { _id: 0, orderCode: 1, state: 1, amount: 1, method: 1, manual: 1, "gateway.status": 1 };
+
+/** What the dashboard can do about buying. The bKash number goes only to a signed-in person while manual is on (or the order is manual). */
 const purchaseState = async (email: string, full: { salesOpen: boolean; soldOut: boolean }) => {
   const pay = readPaymentSettings(await getSettingsDoc());
-  const order = await PaymentOrder.findOne(
-    { email: email.toLowerCase(), kind: "full_pass", method: "manual", openKey: { $exists: true }, $nor: [{ state: "created", expiresAt: { $lte: new Date() } }] },
-    { _id: 0, orderCode: 1, state: 1, amount: 1, manual: 1 }
-  ).lean();
-  const on = ["manual", "both"].includes(pay.activeMode) && Boolean(pay.manual.number);
+  const order = await PaymentOrder.findOne({ email: email.toLowerCase(), kind: "full_pass", ...openOrder() }, ORDER_FIELDS).lean();
+  const methods = payMethods(pay);
+  const on = methods.manual || methods.gateway;
   const available = Boolean(order) || (on && full.salesOpen);
   const message = available ? "" : full.soldOut ? "Full Pass sold out" : on ? "Sales are closed" : "Payment opens soon";
-  return { available, message, order, manual: available ? pay.manual : null };
+  return { available, message, order, manual: available && (methods.manual || order?.method === "manual") ? pay.manual : null, methods };
 };
 
 /** Event fees this person (as leader) still has to pay, or is waiting on. */
@@ -276,17 +284,16 @@ const eventDues = async (email: string) => {
     .select("subSegment feeCharged").lean();
   if (!regs.length) return [];
   const pay = readPaymentSettings(await getSettingsDoc());
-  const on = ["manual", "both"].includes(pay.activeMode) && Boolean(pay.manual.number);
+  const methods = payMethods(pay);
   const [orders, events] = await Promise.all([
-    PaymentOrder.find({ email, kind: "event_fee", method: "manual", openKey: { $exists: true }, $nor: [{ state: "created", expiresAt: { $lte: new Date() } }] },
-      { _id: 0, orderCode: 1, state: 1, amount: 1, manual: 1, registrationId: 1 }).lean(),
+    PaymentOrder.find({ email, kind: "event_fee", ...openOrder() }, { ...ORDER_FIELDS, registrationId: 1 }).lean(),
     SubSegment.find({ _id: { $in: regs.map((r) => r.subSegment) } }).select("name").lean(),
   ]);
   return regs.flatMap((r) => {
     const order = orders.find((o) => String(o.registrationId) === String(r._id)) ?? null;
-    if (!order && !on) return [];
+    if (!order && !(methods.manual || methods.gateway)) return [];
     const name = events.find((e) => String(e._id) === String(r.subSegment))?.name ?? "Event";
-    return [{ registrationId: String(r._id), name, amount: r.feeCharged, order, manual: pay.manual }];
+    return [{ registrationId: String(r._id), name, amount: r.feeCharged, order, manual: methods.manual || order?.method === "manual" ? pay.manual : null, methods }];
   });
 };
 
@@ -323,6 +330,7 @@ export const listHolders = async (f: { type?: PassType | undefined; source?: str
       participantCode: u.participantCode ?? null,
       type: u.pass?.type === "full" ? "full" : "limited",
       source: u.pass?.source ?? null,
+      rank: typeof u.pass?.rank === "number" ? u.pass.rank : null,
       grantedAt: u.pass?.grantedAt ?? null,
       adminGrant: u.pass?.adminGrant?.active ? { by: u.pass.adminGrant.by, at: u.pass.adminGrant.at, reason: u.pass.adminGrant.reason } : null,
     })),

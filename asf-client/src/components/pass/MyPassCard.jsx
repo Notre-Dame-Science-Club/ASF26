@@ -47,6 +47,7 @@ export default function MyPassCard({ refreshKey = 0 }) {
         <p className="muted mypass__lead">{isFull ? 'Your pass includes:' : 'Your pass:'}</p>
         <ul className="pcmp__list">{pass.lines.map((l) => <li key={l}>{l}</li>)}</ul>
       </>)}
+      {pass.offer && <p role="note"><b>T-shirt offer:</b> {pass.offer}</p>}
       {pass.note && <p className="muted">{pass.note}</p>}
       {canUpgrade && (<>
         {full.lines?.length > 0 && (<>

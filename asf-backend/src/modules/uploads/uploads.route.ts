@@ -1,3 +1,4 @@
+import { limitPerAccount } from "../../utils/rateLimit.js";
 import { Router } from "express";
 import { z } from "zod";
 import { verifyToken } from "../../middlewares/verifyToken.js";
@@ -15,7 +16,7 @@ const schema = z.strictObject({
 });
 const router = Router();
 
-router.post("/ticket", verifyToken, validate(schema), async (req, res) => {
+router.post("/ticket", verifyToken, limitPerAccount("upload", 20, 60), validate(schema), async (req, res) => {
   const { purpose, mime, size } = req.body as z.infer<typeof schema>;
   const { uid, email } = res.locals;
   const secret = process.env.ASF_UPLOAD_SECRET;
@@ -33,11 +34,6 @@ router.post("/ticket", verifyToken, validate(schema), async (req, res) => {
     if (state !== "open") throw new AppError("Applications are not open", 403, state === "closed" ? "PORTAL_CLOSED" : "PORTAL_NOT_OPEN");
   }
 
-  // 20 tickets per account per hour, shared across serverless instances.
-  const hour = Math.floor(Date.now() / 3_600_000);
-  if ((await bump(`rate:upload:${uid}:${hour}`, new Date((hour + 2) * 3_600_000))) > 20) {
-    throw new AppError("Too many uploads. Try again later.", 429, "RATE_LIMITED");
-  }
 
   const exp = Math.floor(Date.now() / 1000) + 600;
   res.json({ success: true, data: { endpoint, ticket: signTicket({ uid, purpose, mimes: [mime], maxBytes, exp }, secret) } });

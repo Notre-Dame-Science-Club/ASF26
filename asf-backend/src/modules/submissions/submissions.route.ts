@@ -4,27 +4,22 @@ import { Router } from "express";
 
 import { verifyToken } from "../../middlewares/verifyToken.js";
 import submissionController from "./submissions.controller.js";
-import { verifyAdmin } from "../../middlewares/verifyAdmin.js";
+import { limitPerAccount } from "../../utils/rateLimit.js";
 const submissionRouter = Router();
 
 submissionRouter.use(verifyToken);
 
 // create a submission
-submissionRouter.post("/", checkSubmissionKind, submissionController.createSubmission);
+submissionRouter.post("/", limitPerAccount("submission", 60, 60), checkSubmissionKind, submissionController.createSubmission);
 
 submissionRouter.get("/me", submissionController.getMySubmissions);
 
-submissionRouter.get("/",verifyAdmin, submissionController.getAllSubmissions);
 
 submissionRouter.get("/:submissionId", submissionController.getSubmission);
 
-submissionRouter.patch("/:submissionId", checkSubmissionKind, submissionController.updateSubmission);
+submissionRouter.patch("/:submissionId", limitPerAccount("submission-edit", 120, 60), checkSubmissionKind, submissionController.updateSubmission);
 
-submissionRouter.patch(
-  "/:submissionId/status",verifyAdmin,
-  submissionController.updateSubmissionStatus
-);
 
-submissionRouter.delete("/:submissionId", submissionController.deleteSubmission);
+submissionRouter.delete("/:submissionId", limitPerAccount("submission-delete", 30, 60), submissionController.deleteSubmission);
 
 export default submissionRouter;

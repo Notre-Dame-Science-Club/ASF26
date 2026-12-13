@@ -42,6 +42,9 @@ export const getSegments = () => request('/api/segments')
 export const getPublicSettings = () => request('/api/settings/public')
 export const getPortals = () => publicRequest('/api/portals')
 export const createPaymentOrder = (body) => request('/api/payments/orders', { method: 'POST', body })
+export const startBkashPayment = (orderCode) => request('/api/payments/bkash/create', { method: 'POST', body: { orderCode } })
+export const checkPaymentOrder = (code) => request(`/api/payments/orders/${code}/check`, { method: 'POST' })
+export const getMyPaymentOrders = () => request('/api/payments/orders/mine')
 export const submitManualPayment = (code, body) => request(`/api/payments/orders/${code}/manual`, { method: 'POST', body })
 export const getMyPortals = () => request('/api/me/portals')
 export const getMyRegistrations = () => request('/api/registrations/mine')
@@ -72,6 +75,16 @@ export async function downloadMyCertificate(portal) {
   Object.assign(document.createElement('a'), { href: url, download: 'ASF26-certificate.pdf' }).click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
+
+// Step 14C: registration confirmation PDF (signed in) and the public verify lookup behind the QR code.
+export async function downloadMyReceipt() {
+  const res = await fetch(`${BASE}/api/me/registration-confirmation.pdf`, { headers: { Authorization: `Bearer ${await auth.currentUser.getIdToken()}` } })
+  if (!res.ok) throw new Error((await res.json().catch(() => null))?.message || 'Could not download the confirmation.')
+  const url = URL.createObjectURL(await res.blob())
+  Object.assign(document.createElement('a'), { href: url, download: 'ASF26-registration-confirmation.pdf' }).click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+export const getVerification = (code) => publicRequest(`/api/verify/${encodeURIComponent(code)}`)
 
 // Submissions for online events
 export const getMySubmissions = () => request('/api/submissions/me')

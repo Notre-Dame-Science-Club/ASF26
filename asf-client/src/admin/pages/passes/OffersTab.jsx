@@ -4,6 +4,7 @@ import useAdminApi from '../../lib/useAdminApi.js'
 import useAdminSettings from '../../lib/useAdminSettings.js'
 import { CheckField, SelectField, TextAreaField, TextField } from '../../ui/Fields.jsx'
 import { useToast } from '../../ui/Toast.jsx'
+import DrawPanel from './DrawPanel.jsx'
 
 const MODES = [['off', 'Off (no offer)'], ['first_n', 'First N Full Pass payers'], ['lucky_draw', 'Lucky draw']]
 
@@ -64,7 +65,7 @@ export default function OffersTab() {
         <form className="adm-stack" onSubmit={save} noValidate>
           <section className="adm-card" aria-labelledby="of-h">
             <h2 id="of-h" className="adm-h2">T-shirt offer</h2>
-            <p className="muted">An optional extra for Full Pass payers. It is OFF by default and nothing is shown to the public until you turn on public visibility and write the text. Picking the winners is a separate tool that comes later (Step 14E).</p>
+            <p className="muted">An optional extra for Full Pass payers. It is OFF by default and nothing is shown to the public until you turn on public visibility and write the text.</p>
             <SelectField label="Offer" value={form.mode} onChange={(v) => set({ mode: v })} options={MODES} disabled={!can} error={show('mode')} />
             {form.mode === 'first_n' && (
               <TextField label="Number of people (N)" type="number" min={1} max={100000} inputMode="numeric" value={form.firstN} onChange={(v) => set({ firstN: v })} disabled={!can} error={show('firstN')} hint="The first N people whose Full Pass came from a payment." />
@@ -82,6 +83,7 @@ export default function OffersTab() {
           )}
         </form>
       )}
+      {settings && <DrawPanel mode={settings.offers.mode} />}
     </div>
   )
 }

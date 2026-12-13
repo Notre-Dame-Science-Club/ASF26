@@ -56,8 +56,7 @@ const num = parse({ payments: { manual: { number: "+880 1711-000000" } } });
 eq(num.success && num.data.payments?.manual?.number, "01711000000", "bKash number normalised to 01XXXXXXXXX");
 ok(!parse({ payments: { manual: { number: "12345" } } }).success, "non-BD bKash number refused");
 ok(!parse({ payments: { activeMode: "cash" } }).success, "unknown payment mode refused");
-ok(!parse({ generalFee: { enabled: true, amount: 100, exemptSegmentIds: [], includes: [] } }).success, "D19: general fee cannot be switched on");
-ok(parse({ generalFee: { enabled: false, amount: 100, exemptSegmentIds: [], includes: [] } }).success, "general fee OFF still accepted");
+ok(!parse({ generalFee: { enabled: false, amount: 100, exemptSegmentIds: [], includes: [] } }).success, "Step 15: the removed generalFee setting is refused (strict schema)");
 ok(!parse({ offers: { mode: "raffle" } }).success, "unknown offer mode refused");
 eq([...FULL_PASS_EVENT_SLUGS].sort(), ["jagadish-chandra-bose", "jamal-nazrul-islam", "nikola-tesla", "scrapbook", "wall-magazine"], "D18 flagged slugs");
 console.log(`Part 1 (offline): ${n} checks passed.`);
@@ -90,7 +89,6 @@ const regService = (await import("../src/modules/registrations/registrations.ser
 const passes = await import("../src/modules/passes/passes.service.js");
 const settings = await import("../src/modules/settings/settings.service.js");
 const content = await import("../src/modules/segments/content.service.js");
-const { loadFeeRule } = await import("../src/modules/settings/generalFee.js");
 
 await dbConnect();
 await mongoose.connection.dropDatabase();
@@ -214,10 +212,6 @@ await passes.revokePass("b@t.test", "x", ADMIN);
 const rh4 = await regService.createRegistrationIntoDB("c", { subSegmentId: String(hunt2._id), registrationType: "team", teamName: "H4", teamMemberEmails: ["b@t.test"], paymentMethod: "bkash", transactionId: "TRXHUNT004" } as never);
 eq(rh4.feeCharged, 200, "not covered: 100 BDT per head even for a Full holder");
 
-// General fee is forced off (D19), whatever the database says
-await settings.getSettingsDoc();
-await mongoose.connection.db!.collection("settings").updateOne({ key: "main" }, { $set: { "generalFee.enabled": true, "generalFee.amount": 300 } });
-eq((await loadFeeRule()).fee({ registrationFee: 0 }), 0, "general fee forced off even when stored as on");
 
 // Admin settings -> public settings
 await settings.updateAdminSettings({ passes: { full: { fee: 500, enabled: true, lines: ["Lunch on Friday", "Snacks and coffee"], salesOpen: true } }, payments: { activeMode: "manual", manual: { number: "01711000000" } } } as never, ADMIN);
