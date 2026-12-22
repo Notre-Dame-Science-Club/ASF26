@@ -101,3 +101,8 @@
 @media (max-width: 640px) {
   .pcmp__grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* /start: choose a role */
+.roles { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.roles__card { display: grid; gap: .4rem; align-content: start; }
+.roles__card .row { margin-top: .8rem; }

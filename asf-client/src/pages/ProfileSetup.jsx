@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import PageHead from '../components/PageHead.jsx'
 import InstitutionPicker from '../components/InstitutionPicker.jsx'
 import PromoCodeFields from '../components/PromoCodeFields.jsx'
@@ -79,6 +79,7 @@ export default function ProfileSetup() {
           <PromoCodeFields value={promo} onChange={setPromo} idPrefix="setup-promo" />
           {err && <p className="err" role="alert">{err}</p>}
           <div className="row"><button className="btn" disabled={busy}>Save profile</button></div>
+          <p className="muted">Not registering as a participant? <Link to="/start">Choose a different role</Link></p>
         </form>
       </section>
     </>

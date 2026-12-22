@@ -27,6 +27,7 @@ export default function PortalRoute({ portal, children }) {
       <p className="muted">This Google account ({firebaseUser.email}) has not applied as {portal === 'crdr' ? 'a CR or DR' : 'a Club Partner'}. Apply first, or log in with the Google account you used to apply.</p>
       <div className="row">
         <Link to={info.join} className="btn">Apply now</Link>
+        <Link to="/start" className="btn btn--ghost">Choose another role</Link>
         <Link to="/" className="btn btn--ghost">Back to home</Link>
       </div>
     </section>

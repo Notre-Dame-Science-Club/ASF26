@@ -118,7 +118,8 @@ export const buildReceiptPdf = async (data: ReceiptData, opts: { lightPage?: boo
   const heading = (text: string) => {
     ensure(40);
     y -= 8;
-    page.drawText(drawable(text).toUpperCase(), { x: M, y: y - 11, size: 10.5, font: bold, color: look.light ? accent : cream });
+    page.drawRectangle({ x: M, y: y - 12, width: 4, height: 14, color: look.light ? accent : rgb(0.93, 0.22, 0.36) });
+    page.drawText(drawable(text).toUpperCase(), { x: M + 11, y: y - 11, size: 10.5, font: bold, color: look.light ? accent : cream });
     y -= 20;
   };
 
@@ -131,6 +132,7 @@ export const buildReceiptPdf = async (data: ReceiptData, opts: { lightPage?: boo
     const h = pad * 2 + prepared.reduce((s, r) => s + r.lines.length * lead, 0);
     ensure(h + 6);
     page.drawRectangle({ x: M, y: y - h, width: W, height: h, color: rgb(1, 1, 1), opacity: look.light ? 1 : 0.93, ...(look.light ? { borderColor: rgb(0.85, 0.75, 0.77), borderWidth: 0.8 } : {}) });
+    page.drawRectangle({ x: M, y: y - h, width: 3, height: h, color: accent });
     let cy = y - pad - 9;
     for (const r of prepared) {
       page.drawText(drawable(r.k), { x: M + pad, y: cy, size: 8.5, font: bold, color: muted });
@@ -140,21 +142,30 @@ export const buildReceiptPdf = async (data: ReceiptData, opts: { lightPage?: boo
     y -= h + 8;
   };
 
-  // ---- Page 1 header --------------------------------------------------------------------------
+  // ---- Page 1 header: festival logo with the festival title beside it, as in the website hero ----
   newPage(true);
-  const logoH = 84, logoW = (logo.width / logo.height) * logoH;
+  const headInk = look.light ? ink : rgb(1, 1, 1);
+  const logoH = 100, logoW = (logo.width / logo.height) * logoH;
+  if (look.light) page.drawRectangle({ x: M - 4, y: y - logoH - 4, width: logoW + 8, height: logoH + 8, color: rgb(0.3, 0.03, 0.1) });
   page.drawImage(logo, { x: M, y: y - logoH, width: logoW, height: logoH });
 
   const qrBox = 84;
-  const textX = M + logoW + 16;
-  const textW = W - logoW - 16 - qrBox - 14;
-  const headInk = look.light ? ink : rgb(1, 1, 1);
-  let hy = y - 12;
-  for (const ln of wrap(data.festival.title, bold, 11.5, textW)) { page.drawText(ln, { x: textX, y: hy, size: 11.5, font: bold, color: headInk }); hy -= 14; }
-  page.drawText("Registration Confirmation", { x: textX, y: hy - 6, size: 17, font: bold, color: look.light ? accent : cream });
-  hy -= 28;
+  const textX = M + logoW + 18;
+  const textW = W - logoW - 18 - qrBox - 14;
+  let hy = y - 20;
+  // The exact festival title, large, a few lines at most.
+  let tsize = 17;
+  while (tsize > 11 && wrap(data.festival.title.toUpperCase(), bold, tsize, textW).length > 3) tsize -= 1;
+  for (const ln of wrap(data.festival.title.toUpperCase(), bold, tsize, textW)) { page.drawText(ln, { x: textX, y: hy, size: tsize, font: bold, color: headInk }); hy -= tsize + 3; }
+  // Ribbon with the document name
+  const ribbon = "REGISTRATION CONFIRMATION";
+  const rw = bold.widthOfTextAtSize(ribbon, 9.5) + 22;
+  hy -= 5;
+  page.drawRectangle({ x: textX, y: hy - 6, width: rw, height: 20, color: look.light ? accent : cream });
+  page.drawText(ribbon, { x: textX + 11, y: hy, size: 9.5, font: bold, color: look.light ? rgb(1, 1, 1) : rgb(0.3, 0.03, 0.1) });
+  hy -= 24;
   page.drawText(`Participant code: ${drawable(data.participant.code)}`, { x: textX, y: hy, size: 10, font: bold, color: headInk });
-  hy -= 14;
+  hy -= 13;
   page.drawText(`Created: ${drawable(dhakaStamp(data.generatedAt))} (Asia/Dhaka)`, { x: textX, y: hy, size: 8.5, font: regular, color: look.light ? muted : cream });
 
   // QR: a white square so it scans from a dark page too
@@ -168,7 +179,9 @@ export const buildReceiptPdf = async (data: ReceiptData, opts: { lightPage?: boo
     if (qr.isDark(r, c)) page.drawRectangle({ x: qx + pad + c * cell, y: qy + qrBox - pad - (r + 1) * cell, width: cell + 0.15, height: cell + 0.15, color: rgb(0, 0, 0) });
   }
   page.drawText("Scan to verify", { x: qx + (qrBox - bold.widthOfTextAtSize("Scan to verify", 7.5)) / 2, y: qy - 10, size: 7.5, font: bold, color: look.light ? muted : cream });
-  y -= Math.max(logoH, qrBox + 22) + 12;
+  y -= Math.max(logoH, qrBox + 22) + 8;
+  for (let dx = 0; dx + 7 <= W; dx += 12) page.drawRectangle({ x: M + dx, y, width: 7, height: 2.2, color: look.light ? accent : cream, opacity: 0.85 });
+  y -= 10;
 
   // ---- Blocks ---------------------------------------------------------------------------------
   heading("Festival");

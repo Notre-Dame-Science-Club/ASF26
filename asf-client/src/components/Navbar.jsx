@@ -25,7 +25,7 @@ export default function Navbar() {
     { to: PORTAL_INFO.club.login, label: PORTAL_INFO.club.loginLabel, state: stateOf('club') },
     { to: PORTAL_INFO.participant.login, label: PORTAL_INFO.participant.loginLabel, state: stateOf('participant') },
   ]
-  // One role: a plain button to that dashboard (no role known yet: the participant dashboard, as before). Several roles: a menu.
+  // One role: a plain button to that dashboard (no dashboard yet: /start asks which role first). Several roles: a menu.
   const dashboards = dashboardLinks(memberships)
 
   return (
@@ -43,7 +43,7 @@ export default function Navbar() {
           {firebaseUser ? (<>
             {dashboards.length > 1
               ? <NavMenu label="Dashboard" items={dashboards} />
-              : <Link to={dashboards[0]?.to || '/dashboard'} className="btn btn--sm">Dashboard</Link>}
+              : <Link to={dashboards[0]?.to || '/start'} className="btn btn--sm">Dashboard</Link>}
             <button className="btn btn--ghost btn--sm" onClick={logout}>Logout</button>
           </>) : (<>
             <NavMenu label="Login" items={login} />
