@@ -13,6 +13,9 @@ import HowToJoin from './pages/HowToJoin.jsx'
 import Faq from './pages/Faq.jsx'
 import Login from './pages/Login.jsx'
 import Signup from './pages/Signup.jsx'
+import PhoneLogin from './pages/PhoneLogin.jsx'
+import PhoneVerify from './pages/PhoneVerify.jsx'
+import PhoneSignup from './pages/PhoneSignup.jsx'
 import ProfileSetup from './pages/ProfileSetup.jsx'
 import Dashboard from './pages/Dashboard.jsx'
 import ChooseRole from './pages/ChooseRole.jsx'
@@ -76,6 +79,9 @@ export default function App() {
           <Route path="/club/dashboard" element={<PortalRoute portal="club"><PortalDashboard portal="club" /></PortalRoute>} />
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
+          <Route path="/login/phone" element={<PhoneLogin />} />
+          <Route path="/login/phone/verify" element={<PhoneVerify />} />
+          <Route path="/signup/phone" element={<PhoneSignup />} />
           <Route path="/setup" element={<ProfileSetup />} />
           <Route path="/start" element={<ChooseRole />} />
           <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />

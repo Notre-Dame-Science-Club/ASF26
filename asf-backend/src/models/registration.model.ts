@@ -14,6 +14,13 @@ const teamMemberSchema = new Schema(
       required: true,
       trim: true,
     },
+
+    // Set when the teammate was added by phone number (normalized
+    // +8801XXXXXXXXX form); email remains the member identity.
+    phone: {
+      type: String,
+      trim: true,
+    },
   },
   { _id: false }
 );

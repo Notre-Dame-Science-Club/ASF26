@@ -5,11 +5,13 @@ import User, {
   bloodGroups,
 } from "../../models/user.model.js";
 import Institution from "../../models/institution.model.js";
+import TelegramAccount from "../../models/telegramAccount.model.js";
 import AppError from "../../utils/appError.js";
 import { hasAnyRegistration, resolvePromoCodes } from "../promoters/credits.service.js";
 import type { CreateUserInput, UserIdentity } from "./users.interface.js";
 import { divisionOfDistrict, DIVISIONS } from "../../utils/bdGeo.js";
 import { isFacebookUrl, normalizeBdPhone } from "../../utils/validators.js";
+import { findUserByStoredPhone, normalizePhone } from "../../utils/phoneLookup.js";
 
 /** Step 10: division + district must be a real pair from Appendix C. */
 const checkPlace = (division: string, district: string) => {
@@ -126,7 +128,9 @@ const createUserIntoDB = async (
 
   // Step 13: the student was pre-registered by a club. Finish that account instead of making a second one.
   // The club code on it stays (it is locked: registrations already exist); codes typed here are ignored.
-  const pre = await User.findOne({ email: identity.email.toLowerCase(), preRegistered: true });
+  const pre = identity.emailVerified
+    ? await User.findOne({ email: identity.email.toLowerCase(), preRegistered: true })
+    : null;
 
   if (pre) {
     pre.firebaseUid = identity.firebaseUid;
@@ -179,6 +183,24 @@ const createUserIntoDB = async (
 
     // Step 14A: participant code ASF26-00001 at profile creation. A failure here never blocks the profile
     // (GET /api/users/me and the backfill script give the code later).
+    // Telegram-first profile (phone login): attach the Telegram identity
+    // so the bot account and this profile are one person, and the bot
+    // Reg ID is adopted as the participant code below.
+    if (identity.firebaseUid.startsWith("telegram:")) {
+      const telegramId = identity.firebaseUid.slice("telegram:".length);
+      try {
+        await User.updateOne(
+          { _id: user._id, telegramId: { $exists: false } },
+          { $set: { telegramId } },
+        );
+        await TelegramAccount.updateOne(
+          { telegramId },
+          { $set: { linkedUserId: user._id } },
+        );
+      } catch (error) {
+        console.error("Could not link Telegram account to profile", error);
+      }
+    }
     try {
       const code = await ensureParticipantCode(user.email);
       if (code) user.participantCode = code;
@@ -325,20 +347,38 @@ const updatePromoCodesIntoDB = async (firebaseUid: string, input: { crdrCode?: u
   return { referredBy: next, promoLocked: false };
 };
 
-const getTeammateFromDB = async (firebaseUid: string, emailInput: unknown) => {
+const getTeammateFromDB = async (
+  firebaseUid: string,
+  input: { email?: unknown; phone?: unknown }
+) => {
+  const byPhone = Boolean(toText(input?.phone));
   const notFound = new AppError(
-    "No student from your institution found with this email",
+    byPhone
+      ? "No student from your institution found with this phone number"
+      : "No student from your institution found with this email",
     404
   );
 
   const requester = await User.findOne({ firebaseUid });
-  const email = toText(emailInput).toLowerCase();
-
-  if (!requester || !email) {
+  if (!requester) {
     throw notFound;
   }
 
-  const target = await User.findOne({ email });
+  let target = null;
+  let phone: string | undefined;
+  if (byPhone) {
+    phone = normalizePhone(toText(input.phone)) ?? undefined;
+    if (!phone) {
+      throw new AppError("Enter a valid phone number", 400);
+    }
+    target = await findUserByStoredPhone(phone);
+  } else {
+    const email = toText(input?.email).toLowerCase();
+    if (!email) {
+      throw notFound;
+    }
+    target = await User.findOne({ email });
+  }
 
   if (
     !target ||
@@ -348,7 +388,7 @@ const getTeammateFromDB = async (firebaseUid: string, emailInput: unknown) => {
     throw notFound;
   }
 
-  return { email: target.email, name: target.name };
+  return { email: target.email, name: target.name, ...(phone ? { phone } : {}) };
 };
 
 const usersService = {

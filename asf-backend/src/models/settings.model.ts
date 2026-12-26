@@ -36,7 +36,7 @@ const settingsSchema = new Schema(
       title: { type: String, default: DEFAULT_FEST_TITLE },
       startAt: { type: Date, default: DEFAULT_FEST_START },
       endAt: { type: Date, default: DEFAULT_FEST_END },
-      venue: { type: String, default: "Notre Dame College, Dhaka", trim: true },
+      venue: { type: String, default: "Notre Dame College, Dhaka 1000", trim: true },
       datesText: { type: String, default: "18, 19 and 20 March 2027", trim: true },
     },
 

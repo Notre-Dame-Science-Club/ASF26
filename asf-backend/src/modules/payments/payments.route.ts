@@ -59,7 +59,9 @@ PaymentsRouter.post("/bkash/create", limitPerAccount("bkcreate", 20, 60), limitP
   res.json({ success: true, data: await startGatewayPayment(res.locals.email as string, req.body.orderCode) });
 });
 PaymentsRouter.post("/orders/:code/check", limitPerAccount("bkcheck", 30, 60), async (req, res) => {
-  res.json({ success: true, data: await checkMyOrder(res.locals.email as string, String(req.params.code)) });
+  const email = res.locals.email as string;
+  const code = String(req.params.code);
+  res.json({ success: true, data: await checkMyOrder(email, code) });
 });
 PaymentsRouter.get("/orders/mine", limitPerAccount("order-read", 120, 10), async (_req, res) => {
   res.json({ success: true, data: await myOrders(res.locals.email as string) });

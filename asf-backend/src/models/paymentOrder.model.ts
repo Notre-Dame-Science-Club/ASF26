@@ -16,7 +16,7 @@ const schema = new Schema(
     // Set only while the order is open; the unique index allows one open order per person and target.
     openKey: { type: String },
     manual: { senderNumber: String, trxId: String, sentAt: Date, attempts: { type: Number, default: 0 }, rejectReason: String },
-    gateway: { paymentId: String, trxId: String, status: String, raw: Schema.Types.Mixed },
+    gateway: { paymentId: String, trxId: String, status: String, reference: String, raw: Schema.Types.Mixed },
     legacyPaymentId: String, // set by the migration script
     paidAt: Date,
     verifiedBy: String,
@@ -26,7 +26,7 @@ const schema = new Schema(
   },
   { collection: "payment_orders", timestamps: true, versionKey: false }
 );
-for (const key of ["openKey", "legacyPaymentId", "manual.trxId", "gateway.paymentId", "gateway.trxId"]) schema.index({ [key]: 1 }, { unique: true, sparse: true });
+for (const key of ["openKey", "legacyPaymentId", "manual.trxId", "gateway.paymentId", "gateway.trxId", "gateway.reference"]) schema.index({ [key]: 1 }, { unique: true, sparse: true });
 schema.index({ email: 1, kind: 1, state: 1 });
 schema.index({ kind: 1, state: 1 });
 // Step 15: the gateway sweeper (state + method + age) and the admin list (state, newest first).

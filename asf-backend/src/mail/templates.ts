@@ -29,6 +29,7 @@ export const DEFAULT_TEMPLATES: Record<string, Template> = {
   pass_payment_verified: t("Payment verified: {{item}}", "Your payment of {{amount}} BDT for {{item}} is verified (TrxID {{trxId}})."),
   pass_payment_rejected: t("Payment not accepted: {{item}}", "We could not accept your payment details for {{item}}.\nReason: {{reason}}\n\nSign in to your dashboard to correct them."),
   offer_winner: t("You were chosen for the festival T-shirt", `Congratulations! You were chosen in the T-shirt draw of ${FEST}.\n\nThe organisers will tell you how to collect it. You can see this on your dashboard: {{dashboardUrl}}`),
+  welcome: t("Welcome to Annual Science Fest 2026", `Welcome, and thank you for signing in to ${FEST}.\n\nYour account is ready. Complete your profile and register for events from your dashboard: {{dashboardUrl}}\n\nWe are glad to have you with us.`),
   announcement: t("{{title}}", "{{message}}"),
   bulk_invite: t("You have been pre-registered", `{{clubName}} registered you for ${FEST}.\nEvents: {{eventNames}}\n\nSign in with this Google email to claim your account and add the few details we still need: {{dashboardUrl}}`),
 };

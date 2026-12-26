@@ -3,6 +3,7 @@ export interface CreateRegistrationInput {
   registrationType?: string;
   teamName?: string;
   teamMemberEmails?: string[];
+  teamMemberPhones?: string[];
   formResponses?: Record<string, unknown>;
   paymentMethod?: string;
   transactionId?: string;

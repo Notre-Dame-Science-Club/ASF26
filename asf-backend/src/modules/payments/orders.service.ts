@@ -69,7 +69,7 @@ export const createOrder = async (email: string, input: Input) => {
         amount,
         method: input.method,
         openKey,
-        expiresAt: new Date(Date.now() + (input.method === "gateway" ? HOUR / 3 : 24 * HOUR)),
+        expiresAt: new Date(Date.now() + (input.method === "manual" ? 24 * HOUR : HOUR / 3)),
       });
       await audit(email, "payment_order.created", "payment_order", order.orderCode, null, { kind: input.kind, amount, method: input.method });
       return order;

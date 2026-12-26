@@ -20,47 +20,82 @@ import adminRouter from "./modules/admin/admin.route.js";
 import meRouter from "./modules/me/me.route.js";
 import { portalsRouter, publicSettingsRouter } from "./modules/settings/public.route.js";
 import internalRouter from "./modules/internal/internal.route.js";
+import telegramInternalRouter, {
+  telegramOtpRouter,
+  verifyInternalSignatureOnly,
+} from "./modules/telegram/telegram.route.js";
 import uploadsRouter from "./modules/uploads/uploads.route.js";
 import promotersRouter from "./modules/promoters/promoters.route.js";
 import clubBulkRouter from "./modules/bulk/bulk.route.js";
 import { verifyRouter } from "./modules/receipts/receipts.route.js";
 import { errorHandler } from "./middlewares/errorHandler.js";
+import { originCheck } from "./middlewares/originCheck.js";
 
 const app: Application = express();
+app.disable("x-powered-by");
+app.set("trust proxy", false); // rate limits read platform headers explicitly; never trust arbitrary proxy chains
 
+// CORS: exact origins only, never "*". Production always allows the fest
+// domain even if CLIENT_URL is unset/mistyped; CLIENT_URL adds exact extras
+// (comma-separated, no trailing slash). Localhost only outside production.
+const PROD_ORIGINS = ["https://asf26.ndscbd.net"];
 app.use(cors({
   origin: (origin, callback) => {
     const allowed =
       !origin ||
       config.client_urls.includes(origin) ||
+      (config.isProduction && PROD_ORIGINS.includes(origin)) ||
       (!config.isProduction && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin));
     callback(null, allowed);
   },
   credentials: true,
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"],
+  maxAge: 600,
 }));
 
+// Optional origin lock (no-op until ORIGIN_CHECK_SECRET is set, see
+// middlewares/originCheck.ts and SECURITY.md).
+app.use(originCheck);
+
 // Step 15: security headers on every response. (The client is served by Vercel from its own vercel.json, see that file.)
-app.disable("x-powered-by");
 app.use((req, res, next) => {
   res.set({
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
     "Referrer-Policy": "no-referrer",
-    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
     "Cross-Origin-Resource-Policy": "same-site",
+    "Cross-Origin-Opener-Policy": "same-origin",
+    "X-Permitted-Cross-Domain-Policies": "none",
+    // API serves JSON/PDF only, never HTML pages: lock CSP fully down.
+    "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     ...(config.isProduction ? { "Strict-Transport-Security": "max-age=31536000; includeSubDomains" } : {}),
   });
   // Nothing from the API (sign-in data, money, admin) may be kept by a shared cache. Public lists set their own Cache-Control.
   if (!/^\/api\/(segments|schedule|committee|about|settings|portals|institutions)(\/|$)/.test(req.path) && !res.getHeader("Cache-Control")) res.set("Cache-Control", "no-store");
   next();
 });
-app.use(express.json({ limit: "200kb" }));
-app.use(express.urlencoded({ extended: true }));
+// Raw body capture for the signed bot routes: the HMAC signature is over
+// the exact bytes received, so keep them before JSON parsing discards them.
+app.use(express.json({
+  limit: "200kb",
+  verify: (req, _res, buf) => {
+    if (req.url?.startsWith("/api/internal/telegram/")) {
+      (req as { rawBody?: Buffer }).rawBody = Buffer.from(buf);
+    }
+  },
+}));
+app.use(express.urlencoded({ extended: true, limit: "200kb" }));
 app.use(cookieParser());
 
 app.get("/", (req, res) => {
   res.send("Hello, World!");
 });
+
+// Signed bot routes: reject unconfigured/unsigned calls before any
+// database work (the router repeats the check and claims the nonce).
+app.use("/api/internal/telegram", verifyInternalSignatureOnly);
 
 // Serverless: wait for MongoDB before any API route runs.
 app.use("/api", async (_req, _res, next) => {
@@ -90,6 +125,8 @@ app.get("/api/schedule", listSchedule);
 app.get("/api/committee", listCommittee);
 app.get("/api/about", getAbout);
 app.use("/api/admin", adminRouter);
+app.use("/api/internal/telegram", telegramInternalRouter);
+app.use("/api/auth/telegram-otp", telegramOtpRouter);
 app.use("/api/internal", internalRouter);
 app.use("/api/uploads", uploadsRouter);
 app.use("/api/promoters", promotersRouter);

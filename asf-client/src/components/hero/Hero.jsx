@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import '../../styles/hero.css'
 import logoMarkup from './logoMarkup.js'
 import initHeroFx from './heroFx.js'
-import { CLUB, FEST, FEST_TITLE, tba } from '../../data/site.js'
+import { CALENDAR, CLUB, FEST, FEST_TITLE, tba } from '../../data/site.js'
 
 /*
   Home hero. The festival logo on the left, the title, date and buttons on the right.
@@ -64,8 +64,8 @@ export default function Hero() {
             <span className="tl" aria-hidden="true"><i style={{ '--i': 3 }} className="hero__year">&amp; 36th GKC</i></span>
           </h1>
           <dl className="facts">
-            <div><dt><Ico d="M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" />Date</dt><dd className="facts__date">{tba(FEST.date)}</dd></div>
-            <div><dt><Ico d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z" extra={<circle cx="12" cy="10" r="2.6" />} />Venue</dt><dd>{tba(FEST.venue)}</dd></div>
+            <div><dt><Ico d="M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" />Date</dt><dd className="facts__date"><a href={CALENDAR.google} target="_blank" rel="noopener noreferrer">{tba(FEST.date)}</a></dd></div>
+            <div><dt><Ico d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z" extra={<circle cx="12" cy="10" r="2.6" />} />Venue</dt><dd><a href={FEST.venueUrl} target="_blank" rel="noopener noreferrer">{tba(FEST.venue)}</a></dd></div>
           </dl>
           <div className="row hx__cta">
             <Link to="/#join" className="btn" onClick={toJoin}>Register now</Link>

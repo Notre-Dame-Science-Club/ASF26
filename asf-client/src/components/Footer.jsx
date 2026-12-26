@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import '../styles/footer.css'
-import { CLUB, FEST, FEST_TITLE } from '../data/site.js'
+import { CALENDAR, CLUB, FEST, FEST_TITLE } from '../data/site.js'
 import { LEGACY_YEARS, FEST_SINCE } from '../data/fest.js'
 import { I } from './Icons.jsx'
 
@@ -22,8 +22,6 @@ const LINKS = [
 const CONTACT = [
   { href: CLUB.phoneLink, label: CLUB.phone, icon: I.phone },
   { href: `mailto:${CLUB.email}`, label: CLUB.email, icon: I.mail },
-  { href: CLUB.maps, label: CLUB.address, icon: I.pin, external: true },
-  { href: CLUB.maps, label: 'Open in Google Maps', icon: I.out, external: true },
 ]
 
 const SOCIALS = [
@@ -58,8 +56,8 @@ export default function Footer() {
             <h2 className="foot__h">{FEST_TITLE}</h2>
             <p className="muted">The largest college-level science festival in Bangladesh, held every year since {FEST_SINCE}. {LEGACY_YEARS} years of curiosity, competition and discovery.</p>
             <dl className="foot__facts">
-              <div><dt>Date</dt><dd>{FEST.date}</dd></div>
-              <div><dt>Venue</dt><dd>{FEST.venue}</dd></div>
+              <div><dt>Date</dt><dd><a href={CALENDAR.google} target="_blank" rel="noopener noreferrer" className="foot__link">{FEST.date}</a><br /><a href={CALENDAR.google} target="_blank" rel="noopener noreferrer" className="foot__link">📅 Add to calendar</a>{' · '}<a href={CALENDAR.ics} className="foot__link">Apple / other (.ics)</a></dd></div>
+              <div><dt>Venue</dt><dd><a href={FEST.venueUrl} target="_blank" rel="noopener noreferrer" className="foot__link">{FEST.venue}</a></dd></div>
             </dl>
           </div>
           <div>

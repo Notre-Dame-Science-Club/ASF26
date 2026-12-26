@@ -4,6 +4,7 @@ import SubSegment from "../../models/subSegment.model.js";
 import { bump } from "../../models/counter.model.js";
 import { enqueueEmail } from "../../mail/queue.js";
 import { recomputePassesSafe } from "../passes/passes.service.js";
+import { telegramDeps } from "../telegram/telegram.deps.js";
 
 type Order = { orderCode: string; email: string; kind: string; amount: number; registrationId?: unknown; manual?: { trxId?: string | null; rejectReason?: string | null } | null };
 
@@ -14,6 +15,21 @@ export const notifyOrder = async (order: Order, event: "received" | "verified" |
     if (order.kind === "event_fee") {
       const reg = await Registration.findById(order.registrationId).lean();
       item = (await SubSegment.findById(reg?.subSegment, { name: 1 }).lean())?.name ?? "event fee";
+    }
+    // Telegram confirmation for linked users (best effort).
+    try {
+      const payer = await User.findOne({ email: order.email }, { telegramId: 1 }).lean();
+      if (payer?.telegramId) {
+        const line =
+          event === "verified"
+            ? `✅ Payment verified: ৳${order.amount} for ${item} (${order.orderCode}).`
+            : event === "received"
+              ? `🧾 Payment received: ৳${order.amount} for ${item} (${order.orderCode}). Verification is pending.`
+              : `⚠️ Payment could not be verified: ৳${order.amount} for ${item} (${order.orderCode}). Check your web portal.`;
+        await telegramDeps.sendBotMessage(String(payer.telegramId), line);
+      }
+    } catch (error) {
+      console.error("Payment Telegram notice failed", order.orderCode, error);
     }
     await enqueueEmail({
       templateKey: `pass_payment_${event}`,

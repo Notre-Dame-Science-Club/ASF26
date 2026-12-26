@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { createRegistration, getTeammate } from '../lib/api.js'
+import { createRegistration, getTeammate, getTeammateByPhone } from '../lib/api.js'
 import { FEST, PAY_METHODS, tba } from '../data/site.js'
 import PassCompare from './pass/PassCompare.jsx'
 import usePassInfo from '../lib/usePassInfo.js'
@@ -9,6 +9,7 @@ export default function EventForm({ subSegment: s, profile, onDone }) {
   const [answers, setAnswers] = useState({})
   const [teamName, setTeamName] = useState('')
   const [mateEmail, setMateEmail] = useState('')
+  const [matePhone, setMatePhone] = useState('')
   const [mates, setMates] = useState([])
   const [mateErr, setMateErr] = useState('')
   const [method, setMethod] = useState('')
@@ -24,9 +25,20 @@ export default function EventForm({ subSegment: s, profile, onDone }) {
   const fee = s.feeMode === 'per_head' ? s.registrationFee * size : s.registrationFee
   const setAnswer = (k) => (e) => setAnswers({ ...answers, [k]: e.target.value })
 
-  async function addMate() {
-    const email = mateEmail.trim().toLowerCase()
+  async function addMate(byPhone = false) {
     setMateErr('')
+    if (byPhone) {
+      const phone = matePhone.trim()
+      if (!phone) return
+      try {
+        const mate = (await getTeammateByPhone(phone)).data
+        if (mate.email === profile.email) return setMateErr('You are already the team leader.')
+        if (mates.some((m) => m.email === mate.email)) return setMateErr('This teammate is already added.')
+        setMates([...mates, mate]); setMatePhone('')
+      } catch (e) { setMateErr(e.message) }
+      return
+    }
+    const email = mateEmail.trim().toLowerCase()
     if (!email) return
     if (email === profile.email) return setMateErr('You are already the team leader.')
     if (mates.some((m) => m.email === email)) return setMateErr('This teammate is already added.')
@@ -38,7 +50,7 @@ export default function EventForm({ subSegment: s, profile, onDone }) {
     if (team && size < minSize) return setErr(`Add at least ${minSize - size} more teammate${minSize - size > 1 ? 's' : ''}. This event needs ${minSize} to ${s.teamMax} members.`)
     setBusy(true)
     try {
-      await createRegistration({ subSegmentId: s._id, registrationType: type, teamName, teamMemberEmails: mates.map((m) => m.email), formResponses: answers, paymentMethod: method, transactionId: txn })
+      await createRegistration({ subSegmentId: s._id, registrationType: type, teamName, teamMemberEmails: mates.filter((m) => !m.phone).map((m) => m.email), teamMemberPhones: mates.filter((m) => m.phone).map((m) => m.phone), formResponses: answers, paymentMethod: method, transactionId: txn })
       onDone()
     } catch (x) { setErr(x.message); setBusy(false) }
   }
@@ -54,10 +66,12 @@ export default function EventForm({ subSegment: s, profile, onDone }) {
       {team && (<>
         <label>Team name<input value={teamName} onChange={(e) => setTeamName(e.target.value)} required /></label>
         <label>Teammate email<input type="email" value={mateEmail} onChange={(e) => setMateEmail(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addMate() } }} autoComplete="off" /></label>
-        <div><button type="button" className="btn btn--ghost btn--sm" disabled={full} onClick={addMate}>Add</button></div>
+        <div><button type="button" className="btn btn--ghost btn--sm" disabled={full} onClick={() => addMate()}>Add</button></div>
+        <label>Teammate phone number<input type="tel" value={matePhone} onChange={(e) => setMatePhone(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addMate(true) } }} autoComplete="off" /></label>
+        <div><button type="button" className="btn btn--ghost btn--sm" disabled={full} onClick={() => addMate(true)}>Add</button></div>
         {mateErr && <p className="err" role="alert">{mateErr}</p>}
         {mates.length > 0 && <div className="chips">{mates.map((m) => (
-          <span key={m.email} className="chip">{m.name} ({m.email})<button type="button" aria-label={`Remove ${m.name}`} onClick={() => setMates(mates.filter((x) => x.email !== m.email))}>×</button></span>
+          <span key={m.email} className="chip">{m.name} ({m.phone || m.email})<button type="button" aria-label={`Remove ${m.name}`} onClick={() => setMates(mates.filter((x) => x.email !== m.email))}>×</button></span>
         ))}</div>}
         <p className="muted">Team size: {size} (you included). Allowed: {minSize === s.teamMax ? s.teamMax : minSize === 1 ? `1 (alone) up to ${s.teamMax}` : `${minSize} to ${s.teamMax}`}. All members must be from your school or college{s.sameGender ? ' and of the same gender' : ''}.</p>
       </>)}

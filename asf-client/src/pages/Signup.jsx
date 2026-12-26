@@ -11,6 +11,7 @@ export default function Signup() {
       <PortalGate portal="participant">
         <section className="wrap panel narrow">
           <GoogleButton label="Sign up with Google" />
+          <div className="row"><Link className="btn" to="/signup/phone">Sign Up with Phone Number</Link></div>
           <p className="muted">Already have an account? <Link to="/login">Log in</Link></p>
         </section>
       </PortalGate>

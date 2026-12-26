@@ -13,7 +13,7 @@ import { normalizeBdPhone, isFacebookUrl } from '../lib/validators.js'
 export default function ProfileSetup() {
   const navigate = useNavigate()
   const { firebaseUser, profile, loading, refreshProfile } = useAuth()
-  const [f, setF] = useState({ name: '', phone: '', studentClass: '', gender: '', bloodGroup: '', address: '' })
+  const [f, setF] = useState({ name: '', email: '', phone: '', studentClass: '', gender: '', bloodGroup: '', address: '' })
   const [extra, setExtra] = useState({ division: '', district: '', whatsapp: '', facebookUrl: '' })
   const [promo, setPromo] = useState({ crdrCode: '', clubCode: '' })
   const [institution, setInstitution] = useState(null)
@@ -48,6 +48,7 @@ export default function ProfileSetup() {
     try {
       const whatsapp = normalizeBdPhone(extra.whatsapp.trim())
       await createProfile({
+        ...(firebaseUser?.email ? {} : { email: f.email.trim().toLowerCase() }),
         name: f.name.trim(), phone, studentClass: f.studentClass, institution: institution._id, gender: f.gender, bloodGroup: f.bloodGroup, address: f.address.trim(),
         division: extra.division, district: extra.district,
         ...(crdrCode ? { crdrCode } : {}), ...(clubCode ? { clubCode } : {}),
@@ -65,6 +66,9 @@ export default function ProfileSetup() {
       <section className="wrap narrow">
         <form className="panel form" onSubmit={submit}>
           <label>Full name<input value={f.name} onChange={set('name')} autoComplete="name" required /></label>
+          {!firebaseUser?.email && (
+            <label>Email<input value={f.email} onChange={set('email')} type="email" autoComplete="email" required /></label>
+          )}
           <div className="grid2">
             <label>Phone number<input value={f.phone} onChange={set('phone')} type="tel" autoComplete="tel" placeholder="01XXXXXXXXX" required /></label>
             <label>Class<select value={f.studentClass} onChange={set('studentClass')} required><option value="">Choose your class</option>{CLASSES.map((c) => <option key={c}>{c}</option>)}</select></label>

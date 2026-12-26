@@ -18,8 +18,20 @@ const has = (r: (typeof rows)[number], name: string) => r.mw.includes(name);
 const limited = (r: (typeof rows)[number]) => has(r, "limitPerAccount") || has(r, "limitPerIp");
 const signedIn = (r: (typeof rows)[number]) => has(r, "verifyToken");
 const MONEY = /^\/api\/(payments|me\/pass|me\/receipt|verify|promoters\/me\/certificate|admin\/(payments|offers|passes))/;
-// Internal routes: each one checks CRON_SECRET in its own handler.
-const INTERNAL_OK = new Set(["POST /api/internal/email-sweep", "POST /api/internal/payments/sweep"]);
+// Internal routes: cron ones check CRON_SECRET; Telegram ones check an HMAC signature.
+// Telegram bot routes check an HMAC signature + replay nonce instead of CRON_SECRET.
+const INTERNAL_OK = new Set([
+  "POST /api/internal/email-sweep",
+  "POST /api/internal/payments/sweep",
+  "POST /api/internal/telegram/link",
+  "POST /api/internal/telegram/start",
+  "POST /api/internal/telegram/lookup",
+  "POST /api/internal/telegram/phone",
+  "POST /api/internal/telegram/call-phone",
+  "POST /api/internal/telegram/payment-status",
+  "POST /api/internal/telegram/register",
+  "POST /api/internal/telegram/cancel",
+]);
 // Signed-in write routes that need no limiter, with the reason (read by a human; keep it short and true).
 const NO_LIMIT_NEEDED: Record<string, string> = {};
 

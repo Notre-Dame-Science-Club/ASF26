@@ -17,6 +17,7 @@ import User from "../../models/user.model.js";
 import Registration from "../../models/registration.model.js";
 import SubSegment from "../../models/subSegment.model.js";
 import { nextParticipantCode } from "../../models/counter.model.js";
+import TelegramAccount from "../../models/telegramAccount.model.js";
 import AppError from "../../utils/appError.js";
 import { audit } from "../../utils/audit.js";
 import { gatewayStatus } from "../payments/bkash/client.js";
@@ -151,9 +152,38 @@ export const publicPassInfo = async (doc?: Doc) => {
 /** Gives the person a participant code if they have none. Safe to call many times and in parallel. */
 export const ensureParticipantCode = async (emailInput: string): Promise<string | null> => {
   const email = clean(emailInput);
-  const user = await User.findOne({ email }).select("participantCode").lean();
+  const user = await User.findOne({ email }).select("participantCode telegramId firebaseUid").lean();
   if (!user) return null;
   if (user.participantCode) return user.participantCode;
+  // Telegram-first: the bot Reg ID becomes the participant code (no
+  // second code). Found via the linked telegramId, the telegram:<id>
+  // Firebase uid from phone login, or the account's linkedUserId.
+  const telegramId =
+    user.telegramId ??
+    (typeof user.firebaseUid === "string" && user.firebaseUid.startsWith("telegram:")
+      ? user.firebaseUid.slice("telegram:".length)
+      : undefined);
+  const botAccount =
+    (telegramId
+      ? await TelegramAccount.findOne({ telegramId }, { regId: 1 }).lean()
+      : null) ??
+    (await TelegramAccount.findOne(
+      { linkedUserId: user._id },
+      { regId: 1 },
+    ).lean());
+  if (botAccount?.regId) {
+    try {
+      const done = await User.updateOne(
+        { email, participantCode: { $exists: false } },
+        { $set: { participantCode: botAccount.regId } },
+      );
+      if (done.modifiedCount) return botAccount.regId;
+      const again = await User.findOne({ email }).select("participantCode").lean();
+      if (again?.participantCode) return again.participantCode;
+    } catch (error) {
+      if ((error as { code?: number }).code !== 11000) throw error;
+    }
+  }
   for (let attempt = 0; attempt < 3; attempt++) {
     const code = await nextParticipantCode();
     try {

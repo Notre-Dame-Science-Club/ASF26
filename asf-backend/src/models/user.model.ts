@@ -160,6 +160,25 @@ const userSchema = new Schema(
     // adminGrant is the admin's own decision (grant with a reason); recomputePass reads it as one of the reasons.
     // rank is the Full Pass payment order (T-shirt offer, set by Step 14B when a payment becomes paid).
     pass: { type: passSchema, default: () => ({}) },
+
+    // Telegram bot linking (2026-12-24). telegramId is set only by the
+    // one-time-token deep-link flow while signed in (never by a typed
+    // email). Unique sparse index below: one website account per Telegram.
+    telegramId: { type: String, trim: true },
+    telegramUsername: { type: String, trim: true },
+    telegramLinkedAt: { type: Date },
+    // When the account email was verified through the bot code flow (the
+    // Google sign-in email is already verified; this records the bot proof).
+    emailVerifiedAt: { type: Date },
+    // One-time link token, stored hashed (SHA-256 hex) with a short expiry.
+    telegramLinkTokenHash: { type: String, trim: true },
+    telegramLinkTokenExpiresAt: { type: Date },
+    // Bot email-code state for a linked account verifying its own email.
+    pendingEmail: { type: String, lowercase: true, trim: true },
+    emailCodeHash: { type: String, trim: true },
+    emailCodeExpiresAt: { type: Date },
+    emailCodeAttempts: { type: Number, default: 0 },
+    emailCodeSentAt: { type: Date },
   },
   {
     timestamps: true,
@@ -169,6 +188,8 @@ const userSchema = new Schema(
 userSchema.index({ "referredBy.crdr": 1 }, { sparse: true });
 userSchema.index({ "referredBy.club": 1 }, { sparse: true });
 userSchema.index({ participantCode: 1 }, { unique: true, sparse: true });
+userSchema.index({ telegramId: 1 }, { unique: true, sparse: true });
+userSchema.index({ telegramLinkTokenHash: 1 }, { unique: true, sparse: true });
 userSchema.index({ "pass.type": 1, "pass.source": 1 });
 // Step 15: first_n offer count and the Passes list.
 userSchema.index({ "pass.type": 1, "pass.rank": 1 });

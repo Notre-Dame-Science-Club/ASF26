@@ -87,7 +87,7 @@ export const gatherReceipt = async (emailInput: string): Promise<ReceiptData> =>
     return {
       what: o.kind === "full_pass" ? pass.full.title : `Event fee: ${ev?.name ?? "event"}`,
       amount: o.amount,
-      method: o.method === "gateway" ? "bKash (online)" : "bKash (manual)",
+      method: o.method === "gateway" ? "bKash (online)" : o.method === "manual" ? "bKash (manual)" : "Online payment",
       date: paidDate(o as never),
       trxEnd: trx.length >= 4 ? trx.slice(-4) : "",
     };

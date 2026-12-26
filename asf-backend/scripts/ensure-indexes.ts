@@ -5,6 +5,10 @@
  */
 import mongoose from "mongoose";
 const { dbConnect } = await import("../src/config/db.js");
+// Importing the app registers every Mongoose model (routes -> services ->
+// models); without this, mongoose.modelNames() is empty and no index is
+// created. Needs the same env as the backend (MONGODB_URI, Firebase, ...).
+await import("../src/app.js");
 await dbConnect();
 try {
   for (const name of mongoose.modelNames().sort()) {

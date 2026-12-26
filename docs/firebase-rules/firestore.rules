@@ -1,0 +1,27 @@
+rules_version = '2';
+// ASF26 Firestore rules SKELETON — review before deploying.
+// The client currently uses Firebase Auth only (no Firestore reads/writes
+// found in asf-client/src), so deny-all is the safe default. If a feature
+// later reads/writes Firestore directly, add owner-only matches ABOVE the
+// deny-all and test owner / other-user / admin / signed-out in the
+// Firebase Rules Playground + emulator first. Role, price and payment
+// fields must never be client-writable.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Example shape only (uncomment + adapt names if ever needed):
+    // function signedIn() { return request.auth != null; }
+    // function isAdmin() { return signedIn() && request.auth.token.admin == true; }
+    // match /registrations/{id} {
+    //   allow read: if isAdmin() || (signedIn() && resource.data.ownerId == request.auth.uid);
+    //   allow create: if signedIn() && request.resource.data.ownerId == request.auth.uid
+    //     && request.resource.data.status == 'pending';
+    //   allow update: if isAdmin() || (signedIn() && resource.data.ownerId == request.auth.uid
+    //     && !request.resource.data.diff(resource.data).affectedKeys()
+    //          .hasAny(['ownerId', 'role', 'price', 'status', 'paymentStatus']));
+    //   allow delete: if isAdmin();
+    // }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

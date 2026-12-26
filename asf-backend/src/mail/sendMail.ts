@@ -9,9 +9,128 @@ const need = (name: string): string => {
   return v;
 };
 
+/**
+ * Brevo API keys, in the order they are tried:
+ *   1. BREVO_API_KEYS      comma / semicolon / newline separated list
+ *   2. BREVO_API_KEY       the original single key (still works on its own)
+ *   3. BREVO_API_KEY_1, BREVO_API_KEY_2, ... BREVO_API_KEY_10
+ * Duplicates are dropped. At most 10 keys are used, so one send can never
+ * loop through an unbounded list inside a serverless time limit.
+ *
+ * IMPORTANT: keys created inside the SAME Brevo account share that account's
+ * sending quota, so rotating between them does not get past a daily limit.
+ * Failover only adds capacity when the keys belong to different Brevo
+ * accounts, and every one of those accounts must have the sender
+ * (MAIL_FROM) verified. Check Brevo's terms before using extra accounts
+ * purely to get around a plan limit.
+ */
+export function brevoKeys(env: Record<string, string | undefined> = process.env): string[] {
+  const out: string[] = [];
+  const add = (raw?: string) => {
+    for (const part of (raw ?? "").split(/[\s,;]+/)) {
+      const key = part.trim();
+      if (key && !out.includes(key)) out.push(key);
+    }
+  };
+  add(env.BREVO_API_KEYS);
+  add(env.BREVO_API_KEY);
+  for (let i = 1; i <= 10; i++) add(env[`BREVO_API_KEY_${i}`]);
+  return out.slice(0, 10);
+}
+
+// Keys that just hit a limit/auth problem are skipped for a while within this
+// server instance (helps bulk sends). Serverless instances are short-lived,
+// so this is a bonus, not the mechanism: the rotation below is.
+const keyCooldownUntil = new Map<string, number>();
+
+type BrevoFailure = { status: number; code: string; message: string; resetSeconds?: number | undefined };
+
+/**
+ * Rotate to the next key only when Brevo definitely did NOT accept the mail
+ * and the reason is tied to that key/account: rate limit, out of credits,
+ * bad/deactivated key, account under validation, sender not verified there.
+ * Never rotate on a timeout or 5xx: Brevo may already have accepted that
+ * mail, and sending again from another account would duplicate it. Those
+ * errors are thrown so the existing queue retry handles them.
+ * A plain 400 (bad recipient, bad parameter) would fail on every key, so it
+ * stops immediately instead of burning attempts on all keys.
+ */
+export function isBrevoFailoverFailure(f: BrevoFailure): boolean {
+  if ([401, 402, 403, 429].includes(f.status)) return true;
+  const text = `${f.code} ${f.message}`.toLowerCase();
+  return /not_enough_credits|quota|credit|rate.?limit|too many|daily limit|account_under_validation|under validation|unauthori[sz]ed|deactivat|sender.*(not|un)(valid|verif|authori)|ip.*not authori/.test(text);
+}
+
+function cooldownMs(f: BrevoFailure): number {
+  if (f.status === 429 && f.resetSeconds && f.resetSeconds > 0) {
+    return Math.min(f.resetSeconds * 1000, 60 * 60_000);
+  }
+  // Out of credits / bad key will not fix itself in seconds.
+  return 60 * 60_000;
+}
+
+async function sendViaBrevo(m: Mail, from: { name: string; address: string }): Promise<{ provider: string; messageId: string }> {
+  const keys = brevoKeys();
+  if (!keys.length) throw new Error("Missing env var BREVO_API_KEY (or BREVO_API_KEYS)");
+
+  const now = Date.now();
+  const ready = keys.filter((k) => (keyCooldownUntil.get(k) ?? 0) <= now);
+  // If every key is cooling down, still try them all: the cooldown is only a
+  // local guess and the queue should not lose mail because of it.
+  const order = ready.length ? [...ready, ...keys.filter((k) => !ready.includes(k))] : keys;
+
+  const failures: string[] = [];
+  for (const key of order) {
+    const keyNo = keys.indexOf(key) + 1; // position in env order, for logs only; never log the key
+    let res: Response;
+    try {
+      res = await fetch("https://api.brevo.com/v3/smtp/email", {
+        method: "POST",
+        headers: { "api-key": key, "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          sender: { name: from.name, email: from.address },
+          to: [{ email: m.to }],
+          ...(m.cc?.length ? { cc: m.cc.map((email) => ({ email })) } : {}),
+          subject: m.subject,
+          htmlContent: m.html,
+          textContent: m.text,
+        }),
+        signal: AbortSignal.timeout(10000),
+      });
+    } catch (error) {
+      // Timeout / network error: acceptance is unknown, do not rotate.
+      throw new Error(`Brevo key #${keyNo} request failed (${(error as Error).name}); not rotating, queue will retry`);
+    }
+
+    if (res.ok) {
+      const data = (await res.json().catch(() => ({}))) as { messageId?: string };
+      keyCooldownUntil.delete(key);
+      // provider records WHICH key sent it (brevo, brevo#2, ...) in email_logs.
+      return { provider: keyNo === 1 ? "brevo" : `brevo#${keyNo}`, messageId: data.messageId ?? "" };
+    }
+
+    const body = (await res.json().catch(() => ({}))) as { code?: string; message?: string };
+    const failure: BrevoFailure = {
+      status: res.status,
+      code: String(body.code ?? ""),
+      message: String(body.message ?? ""),
+      resetSeconds: Number(res.headers.get("x-sib-ratelimit-reset")) || undefined,
+    };
+    const label = `key #${keyNo}: ${failure.status}${failure.code ? ` ${failure.code}` : ""}`;
+    if (!isBrevoFailoverFailure(failure)) {
+      throw new Error(`Brevo answered ${failure.status}${failure.code ? ` (${failure.code})` : ""}${failure.message ? `: ${failure.message}` : ""}`);
+    }
+    keyCooldownUntil.set(key, Date.now() + cooldownMs(failure));
+    failures.push(label);
+    console.warn(`Brevo ${label}; rotating to next key`);
+  }
+
+  throw new Error(`Brevo: all ${keys.length} key(s) failed (${failures.join("; ")})`);
+}
+
 export async function sendMail(m: Mail): Promise<{ provider: string; messageId: string }> {
   const provider = need("MAIL_PROVIDER");
-  const from = { name: process.env.MAIL_FROM_NAME || "Notre Dame Science Club", address: need("MAIL_FROM") };
+  const from = { name: process.env.MAIL_FROM_NAME || "Annual Science Fest 2026", address: need("MAIL_FROM") };
 
   if (provider === "smtp") {
     const port = Number(process.env.SMTP_PORT || 465);
@@ -40,5 +159,10 @@ export async function sendMail(m: Mail): Promise<{ provider: string; messageId: 
     return { provider, messageId: data.id ?? "" };
   }
 
-  throw new Error("MAIL_PROVIDER must be smtp or resend");
+  if (provider === "brevo") {
+    // Keys are read from the server environment only, never from the client.
+    return sendViaBrevo(m, from);
+  }
+
+  throw new Error("MAIL_PROVIDER must be smtp, resend or brevo");
 }

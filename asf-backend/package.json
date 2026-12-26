@@ -46,7 +46,9 @@
     "migrate:admins": "tsx scripts/migrate-legacy-admins.ts",
     "build:receipt-assets": "node scripts/build-receipt-assets.mjs",
     "backfill:pass-flags": "tsx scripts/backfill-pass-flags.ts",
-    "backfill:participants": "tsx scripts/backfill-participant-codes.ts"
+    "backfill:participants": "tsx scripts/backfill-participant-codes.ts",
+    "test:telegram": "tsx --test tests/telegram.test.ts",
+    "test:team-phone": "tsx --test tests/team-phone.test.ts"
   },
   "dependencies": {
     "@vercel/functions": "^3.1.0",

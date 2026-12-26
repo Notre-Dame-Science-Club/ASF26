@@ -92,7 +92,7 @@ export default function OrdersTab() {
               <td>{canEdit && r.state === 'submitted' && <input type="checkbox" aria-label={`Select ${r.orderCode}`} checked={picked.includes(r.orderCode)} onChange={(e) => setPicked(e.target.checked ? [...picked, r.orderCode] : picked.filter((c) => c !== r.orderCode))} />}</td>
               <td>{r.name}<br /><span className="muted">{r.email}<br />{r.orderCode}</span></td>
               <td>{r.amount}</td>
-              <td>{r.method === 'gateway' ? 'bKash gateway' : 'Manual'}</td>
+              <td>{r.method === 'gateway' ? 'bKash gateway' : r.method === 'manual' ? 'Manual' : (r.method || 'Manual')}</td>
               <td>{r.manual?.senderNumber}{r.duplicateSender && <><br /><span className="err">Used by other participants</span></>}</td>
               <td>{r.manual?.trxId ?? r.gateway?.trxId}{r.method === 'gateway' && ['failed', 'processing'].includes(r.state) && r.gateway?.status && <><br /><span className="muted">{r.gateway.status}</span></>}</td>
               <td>{when(r.manual?.sentAt)}</td>

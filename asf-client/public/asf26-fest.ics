@@ -1,0 +1,26 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//NDSC//ASF26 Fest Bot//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:asf26-fest-2027@asf26.ndscbd.net
+DTSTAMP:20261225T000000Z
+DTSTART;VALUE=DATE:20270318
+DTEND;VALUE=DATE:20270321
+SUMMARY:Notre Dame Annual Science Festival 2026 & 36th GKC
+LOCATION:Notre Dame College\, Dhaka 1000
+DESCRIPTION:18–20 March 2027 at Notre Dame College\, Dhaka 1000\nMap: https://www.google.com/maps/search/?api=1&query=23.731%2C90.4209\nWebsite: https://asf26.ndscbd.net\nContact: mail@asf26.ndscbd.net
+URL:https://asf26.ndscbd.net
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Notre Dame Annual Science Festival 2026 & 36th GKC starts tomorrow
+TRIGGER:-P1D
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Notre Dame Annual Science Festival 2026 & 36th GKC starts soon
+TRIGGER:-PT1H
+END:VALARM
+END:VEVENT
+END:VCALENDAR

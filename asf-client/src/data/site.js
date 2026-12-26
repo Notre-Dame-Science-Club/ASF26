@@ -12,10 +12,9 @@ export const CLUB = {
   copyright: 'Notre Dame Science Club, Dhaka. All rights reserved © 2026',
   logo: '/img/logo-white.png',
   festLogo: '/img/fest-logo.svg',   // official festival logo (navbar and footer)
-  maps: 'https://maps.google.com/?q=Notre+Dame+College+Dhaka',
   phone: '+880-1568-171970',
   phoneLink: 'tel:+8801568171970',
-  email: 'contact@ndscbd.net',
+  email: 'mail@asf26.ndscbd.net',
   address: 'G.P.O Box 5, Toyenbee Circular Rd, Dhaka 1000',
   facebook: 'https://www.facebook.com/ndscbd.official/',
   instagram: 'https://www.instagram.com/ndscbd.official/',
@@ -25,7 +24,12 @@ export const CLUB = {
   ndscLogo: '/img/ndsc-logo.svg',
 }
 
-export const FEST = { date: '18, 19 and 20 March 2027', venue: 'Notre Dame College, Dhaka', fee: 'Free, except Hunt the Hidden (100 BDT per person, 200 BDT per team)', payNumber: '' }
+export const CALENDAR = {
+  google: 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=Notre+Dame+Annual+Science+Festival+2026+%26+36th+GKC&dates=20270318%2F20270321&details=Notre+Dame+Annual+Science+Festival+2026+%26+36th+GKC%0A18%2C+19+and+20+March+2027+at+Notre+Dame+College%2C+Dhaka+1000%0AWebsite%3A+https%3A%2F%2Fasf26.ndscbd.net%0AContact%3A+mail%40asf26.ndscbd.net&location=Notre+Dame+College%2C+Dhaka+1000',
+  ics: '/asf26-fest.ics',
+}
+
+export const FEST = { date: '18, 19 and 20 March 2027', venue: 'Notre Dame College, Dhaka 1000', venueUrl: 'https://www.google.com/maps/search/?api=1&query=23.731%2C90.4209', fee: 'Free, except Hunt the Hidden (100 BDT per person, 200 BDT per team)', payNumber: '' }
 export const tba = (v) => v || 'To be announced'
 
 /* Add partners here as they are announced. Home shows the section only when the list has items.
@@ -48,7 +52,7 @@ export { SEGMENTS, ALL_EVENTS }
 export const STEPS = [
   { t: 'Create your account', d: 'Sign up with Google and fill in your profile. Your institution cannot be changed later.' },
   { t: 'Pick your events', d: 'Open your dashboard and choose the events you want to join. Events are filtered by your class as of November 2026.' },
-  { t: 'Fill the event form', d: 'Each event has its own form. Team events need teammates from your institution, added by email. Paid events need a transaction ID. Got a promo code from a CR, DR or club partner? Enter it here.' },
+  { t: 'Fill the event form', d: 'Each event has its own form. Team events need teammates from your institution, added by email or phone number. Paid events need a transaction ID. Got a promo code from a CR, DR or club partner? Enter it here.' },
   { t: 'Wait for the check', d: 'The organizers verify your registration. You will see the result in Messages in your dashboard.' },
   { t: 'Submit your work', d: 'For online events, send your submission link from the Submissions tab of your dashboard before the deadline.' },
 ]
@@ -60,7 +64,7 @@ export const FAQ = [
   { q: 'Which category am I in?', a: 'Categories follow your class as of November 2026: Primary (Class 1–5), Junior (Class 6–8), Secondary (Class 9–10) and Higher Secondary (Class 11–12). If you are in Class 5 in November 2026, you count as Class 5 for the whole festival.' },
   { q: 'How do I know my registration is confirmed?', a: 'Open Messages in your dashboard. The site sends no SMS.' },
   { q: 'My registration was not confirmed. Can I try again?', a: 'Yes. Read the reason in Messages, fix the problem and register for the event again from your dashboard.' },
-  { q: 'How do I add teammates?', a: 'Your teammates need an account with the same institution as yours. Add them by email in the event form. They will see the team in their dashboard and do not need to register again.' },
+  { q: 'How do I add teammates?', a: 'Your teammates need an account with the same institution as yours. Add them by email or phone number in the event form. They will see the team in their dashboard and do not need to register again.' },
   { q: 'How do I submit for an online event?', a: 'Register for the event first. Then open the Submissions tab in your dashboard, paste your Google Drive (or hosting) link and send it before the deadline. Make sure sharing is set to "Anyone with the link can view".' },
   { q: 'Do I need to register for the Public Quiz?', a: 'Not in advance. Registration for the Public Quiz is on the spot, and it is open to everyone including visitors.' },
   { q: 'How do I join the Paradox Forum debate?', a: 'Teams are formed with selected members of debating teams from certain schools and colleges. There is no web registration for it.' },

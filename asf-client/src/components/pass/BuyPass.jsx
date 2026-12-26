@@ -53,10 +53,10 @@ export default function BuyPass({ purchase, title, onChange, label = `Get the ${
   const errLine = err && <p className="err" role="alert">{err}</p>
 
   /* ---- an order that goes through the gateway ---- */
-  if (order?.method === 'gateway') {
+  if (order && order.method !== 'manual') {
     if (order.state === 'processing') return (
       <div role="status">
-        <p><b>Your bKash payment is being confirmed.</b></p>
+        <p><b>Your payment is being confirmed.</b></p>
         <p className="muted">If you already paid in bKash, press Check payment. If you closed the bKash page before paying, you can start again.</p>
         <button type="button" className="btn" disabled={busy} onClick={check}>{busy ? 'Checking' : 'Check payment'}</button>{' '}
         <button type="button" className="btn btn--ghost" disabled={busy} onClick={() => payWithBkash(order.orderCode)}>Start again</button>
@@ -65,7 +65,7 @@ export default function BuyPass({ purchase, title, onChange, label = `Get the ${
     )
     return (
       <div>
-        <p>Pay <b>{order.amount} BDT</b> securely on bKash's own page.</p>
+        <p>Pay <b>{order.amount} BDT</b> securely on the payment page.</p>
         {methods.gateway && <BkashButton existing={order.orderCode} />}{' '}
         {methods.manual && <button type="button" className="btn btn--ghost" disabled={busy} onClick={() => run(() => createPaymentOrder({ ...create, method: 'manual' }))}>Send money manually instead</button>}
         {errLine}

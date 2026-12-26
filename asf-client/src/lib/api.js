@@ -37,6 +37,7 @@ export const updateMyProfile = (body) => request('/api/users/me/profile', { meth
 export const searchInstitutions = (search) => request(`/api/institutions?search=${encodeURIComponent(search)}`)
 export const createInstitution = (name) => request('/api/institutions', { method: 'POST', body: { name } })
 export const getTeammate = (email) => request(`/api/users/teammate?email=${encodeURIComponent(email)}`)
+export const getTeammateByPhone = (phone) => request(`/api/users/teammate?phone=${encodeURIComponent(phone)}`)
 export const getSegments = () => request('/api/segments')
 // Dates, venue, general fee and contact details set in the admin panel (planned endpoint, see the backend plan)
 export const getPublicSettings = () => request('/api/settings/public')
@@ -101,3 +102,9 @@ export const getMyBulkBatch = (id) => request(`/api/club-bulk/batches/${id}`)
 
 // Step 14A (plan v5): passes. The admin calls (list, stats, grant, revoke) go through admin/lib/useAdminApi.js, not through here.
 export const getMyPass = () => request('/api/me/pass')
+
+// Telegram OTP login: phone number in, OTP arrives in Telegram (not SMS).
+export const requestTelegramOtp = (phone) =>
+  request('/api/auth/telegram-otp/request', { method: 'POST', body: { phone } })
+export const verifyTelegramOtp = (phone, code) =>
+  request('/api/auth/telegram-otp/verify', { method: 'POST', body: { phone, code } })

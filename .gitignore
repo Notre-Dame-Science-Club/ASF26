@@ -34,3 +34,5 @@ scripts/auth_id_mapping.json
 # Local dev stack: generated JWTs and Docker artifacts
 .env.local.localstack
 .env.local
+*.whl
+dist-test/

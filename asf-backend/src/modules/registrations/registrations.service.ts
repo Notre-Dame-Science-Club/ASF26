@@ -10,6 +10,8 @@ import notificationsService from "../notifications/notifications.service.js";
 import { recomputeCreditsSafe, cleanCode } from "../promoters/credits.service.js";
 import { recomputePassesSafe } from "../passes/passes.service.js";
 import { enqueueEmail } from "../../mail/queue.js";
+import { findUserByStoredPhone, normalizePhone, telegramIdForUser } from "../../utils/phoneLookup.js";
+import { telegramDeps } from "../telegram/telegram.deps.js";
 import type {
   CreateRegistrationInput,
   RegistrationFilters,
@@ -190,7 +192,7 @@ const createRegistrationIntoDB = async (
   }
 
   let teamName = "";
-  const teamMembers: { email: string; name: string }[] = [];
+  const teamMembers: { email: string; name: string; phone?: string }[] = [];
 
   if (registrationType === "team") {
     teamName = toText(input.teamName);
@@ -206,16 +208,45 @@ const createRegistrationIntoDB = async (
       throw new AppError("Teammate email is invalid", 400);
     }
 
-    if (new Set(emails).size !== emails.length) {
-      throw new AppError("Teammate emails must be different", 400);
+    // Teammates may also be added by the phone number stored in the DB
+    // (bot calling/login number or profile phone). A phone resolves to
+    // the same account the email path would find; all checks below run
+    // on the resolved account, so adding one person by email and again
+    // by phone is a duplicate.
+    const phones = (Array.isArray(input.teamMemberPhones) ? input.teamMemberPhones : [])
+      .map((phone: unknown) => toText(phone));
+
+    const resolved: { member: InstanceType<typeof User>; phone?: string }[] = [];
+    for (const email of emails) {
+      const member = await User.findOne({ email });
+      if (!member) {
+        throw new AppError(`${email} does not have an account`, 400);
+      }
+      resolved.push({ member });
+    }
+    for (const rawPhone of phones) {
+      const phone = normalizePhone(rawPhone);
+      if (!phone) {
+        throw new AppError("Teammate phone number is invalid", 400);
+      }
+      const member = await findUserByStoredPhone(phone);
+      if (!member) {
+        throw new AppError(`${phone} does not have an account`, 400);
+      }
+      resolved.push({ member, phone });
     }
 
-    if (emails.includes(user.email)) {
+    const memberEmails = resolved.map(({ member }) => member.email);
+    if (new Set(memberEmails).size !== memberEmails.length) {
+      throw new AppError("Teammates must be different people", 400);
+    }
+
+    if (memberEmails.includes(user.email)) {
       throw new AppError("You cannot add yourself as a teammate", 400);
     }
 
     // Step 10: teamMin may be 1 for "maximum N" events, so a team of one (no teammates) is allowed there.
-    const size = emails.length + 1;
+    const size = resolved.length + 1;
 
     if (size < subSegment.teamMin || size > subSegment.teamMax) {
       throw new AppError(
@@ -224,12 +255,8 @@ const createRegistrationIntoDB = async (
       );
     }
 
-    for (const email of emails) {
-      const member = await User.findOne({ email });
-
-      if (!member) {
-        throw new AppError(`${email} does not have an account`, 400);
-      }
+    for (const { member, phone } of resolved) {
+      const email = member.email;
 
       if (subSegment.teamScope !== "none" && String(member.institution) !== String(user.institution)) {
         throw new AppError(`${email} belongs to a different institution`, 400);
@@ -253,7 +280,7 @@ const createRegistrationIntoDB = async (
         );
       }
 
-      teamMembers.push({ email, name: member.name });
+      teamMembers.push({ email, name: member.name, ...(phone ? { phone } : {}) });
     }
   }
 
@@ -373,6 +400,24 @@ const createRegistrationIntoDB = async (
       relatedCollection: "registrations",
     }
   );
+
+  // Members added by phone also get a Telegram notice when their
+  // account is linked to the bot (best-effort; email + in-app notice
+  // above already went to everyone). No SMS.
+  for (const member of teamMembers.filter((m) => m.phone)) {
+    try {
+      const owner = await User.findOne({ email: member.email }).select("telegramId").lean();
+      const telegramId = owner ? await telegramIdForUser(owner) : null;
+      if (telegramId) {
+        await telegramDeps.sendBotMessage(
+          telegramId,
+          `${user.name} added you to team ${teamName} for ${subSegment.name}. Open the fest website dashboard to see your team.`
+        );
+      }
+    } catch {
+      // Bot not configured or unreachable: registration already saved.
+    }
+  }
 
   return registration;
 };

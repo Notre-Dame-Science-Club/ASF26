@@ -15,11 +15,11 @@ import { myPass } from "../passes/passes.controller.js";
 const meRouter = Router();
 
 meRouter.get("/portals", verifyToken, async (req, res) => {
-  const email = res.locals.email as string;
+  const email = res.locals.email as string | undefined;
   const uid = res.locals.uid as string;
   const [participant, admin, crdr, club] = await Promise.all([
-    User.exists({ email }),
-    resolveAdminAccess(email),
+    User.exists(email ? { $or: [{ email }, { firebaseUid: uid }] } : { firebaseUid: uid }),
+    email ? resolveAdminAccess(email) : Promise.resolve(null),
     Application.findOne({ portal: "crdr", firebaseUid: uid }, { applicationStatus: 1, applicationCode: 1, applicationType: 1 }).lean(),
     Application.findOne({ portal: "club", firebaseUid: uid }, { applicationStatus: 1, applicationCode: 1, applicationType: 1 }).lean(),
   ]);

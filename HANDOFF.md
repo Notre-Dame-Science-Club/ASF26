@@ -1386,3 +1386,48 @@ Next prompt, once the four bKash sandbox values are in Vercel: "Run the sandbox 
 - **Registration card PDF (backend):** `modules/receipts/receipt.ts` header redrawn: the festival logo (`assets/receipt/logo.png` replaced by the festival logo, 640 px, transparent; `src/assets/receiptAssets.ts` regenerated with `node scripts/build-receipt-assets.mjs`) with the festival title in large bold capitals beside it, a "Registration confirmation" ribbon, the participant code, QR on the right, dashed divider. Section headings have an accent bar, cards an accent stripe. The light-page option draws a dark box behind the logo. The old NDSC club logo is no longer used on the card.
 - **Checked:** backend typecheck 0 errors, backend and client builds, `check:step14c` 33 passed (DB part skipped), sample PDFs rendered (dark and light) and looked at.
 - **NOT checked:** `/start` and the navbar change in a real browser with a real Google sign-in.
+
+## Telegram bot backend 2026-12-24 (bot-first linking/email)
+- Backend only, client untouched. Full guide: `DEPLOY-TELEGRAM.md` (zip root). Supersedes the buildchecked hardened zip.
+- **Added:** `src/modules/telegram/` (signature.ts pure HMAC, telegram.service.ts logic over injected store, telegram.deps.ts Mongo/Brevo/welcome wiring, telegram.route.ts), `src/models/telegramAccount.model.ts` (bot-first accounts, deliberately not `users` rows), `src/models/internalNonce.model.ts` (Mongo TTL replay store), `tests/telegram.test.ts` (22 mock tests, `npm run test:telegram`).
+- **Routes:** signed `POST /api/internal/telegram/link|email/start|email/verify|lookup` (contract shapes, 503 fail-closed without `INTERNAL_SHARED_SECRET`, signature pre-check before DB middleware in app.ts, raw-body capture in express.json verify hook); signed-in `POST /api/users/me/telegram/link-token` mints the 15-min deep link. Frontend button + BotFather Web Login/OIDC are the next step.
+- **Changed:** `user.model.ts` (telegramId unique sparse, link-token hash/expiry, email-code fields, emailVerifiedAt), `config/env.ts` (`INTERNAL_SHARED_SECRET` optional, `TELEGRAM_BOT_USERNAME` default annualfestbot), `mail/welcome.ts` (`sendWelcomeForTelegram`: no 24h window, same once-only welcome_mails row), `middlewares/originCheck.ts` (exempts signed telegram routes), `scripts/audit-routes.ts` (allow-list), `scripts/ensure-indexes.ts` (now imports app so models register; before it listed nothing), `.env.example`, `package.json` test script.
+- **Rules:** never auto-merge on typed email (`email_taken`); lookup returns verified email only; code 10 min/5 attempts/60s cooldown/5-per-hour per telegram+email (Mongo counters); repeat verify idempotent, welcome once.
+- **Checked:** tests 22/22, typecheck pass, tsup build pass, audit:routes 149/0 problems, HTTP smoke unsigned 401 / unconfigured 503 / valid-sig passes signature layer. NOT live: Atlas, Brevo delivery, Telegram webhook, Vercel.
+
+## v13 close-out 2026-12-25 (CURRENT — supersedes the historical sections above)
+
+This is the current state. Everything above this section is history
+(earlier steps/versions); where it conflicts with this entry, this
+entry wins. Do not treat historical sections as current.
+
+- **Phone login/signup:** signup happens in the Telegram bot
+  (@annualfestbot); the website logs in with the confirmed phone
+  number, and the one-time code arrives in the user's Telegram chat
+  (never SMS, never on the call number). The PhoneSignup preview card
+  is fully clickable and launches https://t.me/annualfestbot (inner
+  Start / Open Telegram App options kept; no auto-launch on page load).
+- **Reg ID = participant code:** the site backend alone issues the
+  Reg ID (ASF26-00001 sequence, signed
+  `POST /api/internal/telegram/register`); it is the participant code,
+  shown in the bot on registration success and in My registration.
+  The bot never invents one — while the backend is unreachable it
+  shows pending text and syncs the Reg ID once connected.
+- **Institutions:** searchable EIIN institution list (4,168 entries)
+  plus an "Others" option in registration.
+- **Payments:** direct bKash only. PortPos was REMOVED in v13 —
+  ask Man's confirmation before adding PortPos in any future zip.
+  aamarPay is also removed completely; do not re-add either without
+  explicit direction.
+- **Checks (2026-12-25):** backend typecheck pass, telegram tests
+  40/40, client build pass, route audit 156 routes / 0 problems
+  (`docs/ROUTE_AUDIT.md`, regenerated 2026-12-25). Live deployment
+  still to be preview-tested by the admins.
+
+- **Team members by phone (25 Dec 2026):** event team form accepts
+  teammate email OR phone number. Phone resolves against stored DB
+  numbers (telegram_accounts callPhone/phone, then profile phone) to
+  the same account; same institution/gender/eligibility/duplicate
+  checks; normalized +8801... stored on the team member record;
+  phone-added members also get a Telegram bot notice when linked.
+  No new env vars.

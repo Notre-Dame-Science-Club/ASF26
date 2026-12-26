@@ -7,6 +7,9 @@ import { sendError } from "../../utils/sendError.js";
 // Step 10: the profile body is validated here (unknown fields rejected); detailed rules live in the service.
 const optionalText = (max: number) => z.string().trim().max(max).nullable().optional();
 const createBody = z.strictObject({
+  // Only for Telegram OTP sign-ins, which carry no email; Google
+  // sign-ins ignore this and always use the verified token email.
+  email: z.string().trim().email().max(254).optional(),
   name: z.string().trim().min(2, "Name must be at least 2 characters").max(80),
   phone: z.string().trim().min(1, "Phone number is required").max(20),
   studentClass: z.string().trim().min(1, "Class is required").max(20),
@@ -40,10 +43,18 @@ export const createUser = async (
 ): Promise<void> => {
   try {
     const body = createBody.parse(req.body ?? {}) as CreateUserInput;
+    const email = (res.locals.email as string | undefined) ?? body.email?.toLowerCase();
+    if (!email) {
+      res.status(400).json({
+        success: false,
+        message: "Email is required to complete your profile.",
+      });
+      return;
+    }
     const user = await userService.createUserIntoDB(body, {
       firebaseUid: res.locals.uid,
-      email: res.locals.email,
-      emailVerified: res.locals.emailVerified,
+      email,
+      emailVerified: Boolean(res.locals.emailVerified),
     });
 
     res.status(201).send({
@@ -102,10 +113,10 @@ export const getTeammate = async (
   res: Response
 ): Promise<void> => {
   try {
-    const teammate = await userService.getTeammateFromDB(
-      res.locals.uid,
-      req.query.email
-    );
+    const teammate = await userService.getTeammateFromDB(res.locals.uid, {
+      email: req.query.email,
+      phone: req.query.phone,
+    });
 
     res.status(200).send({
       success: true,

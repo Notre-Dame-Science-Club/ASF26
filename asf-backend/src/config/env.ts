@@ -44,6 +44,15 @@ const config = {
   firebase_project_id: firebaseProjectId,
   firebase_client_email: firebaseClientEmail,
   firebase_private_key: firebasePrivateKey,
+  // Telegram bot internal API (2026-12-24). Optional: unset = the signed
+  // /api/internal/telegram/* endpoints fail closed with 503 and the bot
+  // tells users linking is not open yet. Same value in the bot Worker's
+  // secrets. Never in the frontend, GitHub or chat.
+  internal_shared_secret: process.env.INTERNAL_SHARED_SECRET?.trim() || undefined,
+  // Bot Worker base URL for backend -> bot OTP messages (/internal/notify).
+  telegram_bot_url: process.env.TELEGRAM_BOT_URL?.trim().replace(/\/+$/, "") || undefined,
+  telegram_bot_username:
+    (process.env.TELEGRAM_BOT_USERNAME?.trim() || "annualfestbot").replace(/^@/, ""),
 };
 
 export default config;
