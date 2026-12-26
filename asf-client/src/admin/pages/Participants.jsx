@@ -32,9 +32,9 @@ export default function Participants() {
   const change = (key, value) => { setFilters((f) => ({ ...f, [key]: value })); setPage(1) }
 
   const columns = [
-    { key: 'name', label: 'Name', render: (u) => <>{u.name}<br /><span className="muted">{u.email}</span></> },
+    { key: 'name', label: 'Name', render: (u) => <>{u.name}<br /><span className="muted">{u.source === 'telegram' ? `Telegram signup${u.regId ? ` · ${u.regId}` : ''}${u.category ? ` · ${u.category}` : ''}` : u.email}</span></> },
     { key: 'phone', label: 'Phone', render: (u) => u.phone || '' },
-    { key: 'inst', label: 'Institution', render: (u) => <>{u.institution?.name || ''}<br /><span className="muted">Class {u.studentClass}{u.division ? `, ${u.division}` : ''}</span></> },
+    { key: 'inst', label: 'Institution', render: (u) => u.source === 'telegram' ? <span className="muted">Profile not completed</span> : <>{u.institution?.name || ''}<br /><span className="muted">Class {u.studentClass}{u.division ? `, ${u.division}` : ''}</span></> },
     { key: 'codes', label: 'Promo codes', render: (u) => [u.referredBy?.crdr, u.referredBy?.club].filter(Boolean).join(', ') || 'None' },
     { key: 'regs', label: 'Registrations', render: (u) => `${u.registrations.total} (${u.registrations.confirmed} confirmed, ${u.registrations.pending} pending)` },
   ]

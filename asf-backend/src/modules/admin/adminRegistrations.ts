@@ -5,6 +5,7 @@ import Registration from "../../models/registration.model.js";
 import Payment from "../../models/payment.model.js";
 import SubSegment from "../../models/subSegment.model.js";
 import User from "../../models/user.model.js";
+import TelegramAccount from "../../models/telegramAccount.model.js";
 import registrationsService from "../registrations/registrations.service.js";
 import { audit } from "../../utils/audit.js";
 
@@ -127,7 +128,7 @@ export const bulk = async (req: Request, res: Response, next: NextFunction) => {
 // Step 12b: numbers for the dashboard. Totals use EVERY registration (deleted events too), so they match the table.
 export const stats = async (_req: Request, res: Response, next: NextFunction) => {
   try {
-    const [byEvent, perDay, events, signUps, leaders, members, total, withPromo] = await Promise.all([
+    const [byEvent, perDay, events, websiteSignUps, telegramSignUps, leaders, members, total, withPromo] = await Promise.all([
       Registration.aggregate<{ _id: { event: unknown; status: string }; n: number }>([
         { $group: { _id: { event: "$subSegment", status: "$registrationStatus" }, n: { $sum: 1 } } },
       ]),
@@ -137,6 +138,8 @@ export const stats = async (_req: Request, res: Response, next: NextFunction) =>
       ]),
       SubSegment.find({ kind: { $ne: "group" } }).select("name segmentName mode deletedAt").lean(),
       User.countDocuments(),
+      // Phone/Telegram signups have no users row until first OTP login.
+      TelegramAccount.countDocuments({ regId: { $exists: true, $ne: null }, $and: [{ $or: [{ cancelledAt: { $exists: false } }, { cancelledAt: null }] }, { $or: [{ linkedUserId: { $exists: false } }, { linkedUserId: null }] }] }),
       Registration.distinct("email"),
       Registration.distinct("teamMembers.email"),
       Registration.countDocuments(),
@@ -170,7 +173,7 @@ export const stats = async (_req: Request, res: Response, next: NextFunction) =>
         totals: { registrations: total, ...totals },
         perDay: perDay.map((d) => ({ date: d._id, count: d.n })),
         funnel: {
-          signUps, participants: new Set([...leaders, ...members].map((e) => String(e).toLowerCase())).size,
+          signUps: websiteSignUps + telegramSignUps, telegramSignUps, participants: new Set([...leaders, ...members].map((e) => String(e).toLowerCase())).size,
           registrations: total, withPromo, promoShare: total ? Math.round((withPromo / total) * 1000) / 10 : 0,
         },
       },

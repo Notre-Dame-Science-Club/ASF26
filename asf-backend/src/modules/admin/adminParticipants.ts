@@ -4,6 +4,7 @@ import { z } from "zod";
 import User from "../../models/user.model.js";
 import Institution from "../../models/institution.model.js";
 import Registration from "../../models/registration.model.js";
+import TelegramAccount from "../../models/telegramAccount.model.js";
 
 const text = z.string().trim().max(120).optional();
 const querySchema = z.strictObject({
@@ -59,6 +60,41 @@ const withCounts = async <T extends { email: string }>(users: T[]) => {
   return users.map((u) => ({ ...u, registrations: counts.get(u.email) ?? { total: 0, confirmed: 0, pending: 0 } }));
 };
 
+
+// Phone/Telegram signups live in telegram_accounts, not users (no email or
+// profile yet). Admin must still see them: merge unlinked bot registrations
+// into the participants list, marked source:"telegram" with their Reg ID.
+const telegramSignups = async (f: Query) => {
+  if (f.institution || f.studentClass || f.gender || f.division) return [];
+  if (f.registered === "yes") return [];
+  const filter: Record<string, unknown> = {
+    regId: { $exists: true, $ne: null },
+    $and: [
+      { $or: [{ cancelledAt: { $exists: false } }, { cancelledAt: null }] },
+      { $or: [{ linkedUserId: { $exists: false } }, { linkedUserId: null }] },
+    ],
+  };
+  if (f.q) {
+    const rx = new RegExp(escapeRx(f.q), "i");
+    (filter.$and as unknown[]).push({ $or: [{ regName: rx }, { callPhone: rx }, { phone: rx }, { regId: rx }] });
+  }
+  const docs = await TelegramAccount.find(filter)
+    .select("regName firstName telegramUsername callPhone phone regId regCategory createdAt")
+    .sort({ createdAt: -1 }).limit(5000).lean();
+  return docs.map((d) => ({
+    _id: d._id,
+    name: d.regName || d.firstName || "Telegram signup",
+    email: "",
+    phone: d.callPhone || d.phone || "",
+    source: "telegram" as const,
+    regId: d.regId,
+    category: d.regCategory,
+    telegramUsername: d.telegramUsername,
+    createdAt: d.createdAt,
+    registrations: { total: 0, confirmed: 0, pending: 0 },
+  }));
+};
+
 const parse = (req: Request, res: Response) => {
   const result = querySchema.safeParse(req.query);
   if (!result.success) res.status(400).json({ success: false, code: "VALIDATION_FAILED", message: "Invalid filter" });
@@ -72,12 +108,17 @@ export const list = async (req: Request, res: Response, next: NextFunction) => {
     const f = parse(req, res);
     if (!f) return;
     const filter = await buildFilter(f);
-    const [users, total] = await Promise.all([
-      User.find(filter).select(FIELDS).sort({ createdAt: -1 }).skip((f.page - 1) * f.limit).limit(f.limit)
+    const [users, telegram] = await Promise.all([
+      User.find(filter).select(FIELDS).sort({ createdAt: -1 }).limit(5000)
         .populate("institution", "name").lean(),
-      User.countDocuments(filter),
+      telegramSignups(f),
     ]);
-    res.json({ success: true, data: { items: await withCounts(users), total, page: f.page, limit: f.limit } });
+    const merged = [...(await withCounts(users)), ...telegram].sort(
+      (a, b) => new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime(),
+    );
+    const total = merged.length;
+    const items = merged.slice((f.page - 1) * f.limit, f.page * f.limit);
+    res.json({ success: true, data: { items, total, page: f.page, limit: f.limit } });
   } catch (error) { next(error); }
 };
 
@@ -91,14 +132,21 @@ export const exportCsv = async (req: Request, res: Response, next: NextFunction)
   try {
     const f = parse(req, res);
     if (!f) return;
-    const users = await User.find(await buildFilter(f)).select(FIELDS).sort({ createdAt: -1 }).limit(5000)
-      .populate("institution", "name").lean();
-    const rows = await withCounts(users);
-    const head = ["Name", "Email", "Phone", "WhatsApp", "Class", "Gender", "Institution", "Division", "District", "CR/DR code", "Club code", "Registrations", "Confirmed", "Pending", "Signed up (UTC)"];
+    const [users, telegram] = await Promise.all([
+      User.find(await buildFilter(f)).select(FIELDS).sort({ createdAt: -1 }).limit(5000)
+        .populate("institution", "name").lean(),
+      telegramSignups(f),
+    ]);
+    const rows = [...(await withCounts(users)), ...telegram].sort(
+      (a, b) => new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime(),
+    );
+    const head = ["Name", "Email", "Phone", "WhatsApp", "Class", "Gender", "Institution", "Division", "District", "CR/DR code", "Club code", "Registrations", "Confirmed", "Pending", "Source", "Reg ID", "Signed up (UTC)"];
     const lines = rows.map((u) => {
-      const inst = u.institution as unknown as { name?: string } | null;
-      return [u.name, u.email, u.phone, u.whatsapp, u.studentClass, u.gender, inst?.name, u.division, u.district,
-        u.referredBy?.crdr, u.referredBy?.club, u.registrations.total, u.registrations.confirmed, u.registrations.pending,
+      const inst = (u as { institution?: unknown }).institution as { name?: string } | null;
+      const tg = u as { source?: string; regId?: string };
+      return [u.name, u.email, u.phone, (u as { whatsapp?: string }).whatsapp, (u as { studentClass?: string }).studentClass, (u as { gender?: string }).gender, inst?.name, (u as { division?: string }).division, (u as { district?: string }).district,
+        (u as { referredBy?: { crdr?: string; club?: string } }).referredBy?.crdr, (u as { referredBy?: { crdr?: string; club?: string } }).referredBy?.club, u.registrations.total, u.registrations.confirmed, u.registrations.pending,
+        tg.source ?? "website", tg.regId ?? "",
         (u as { createdAt?: Date }).createdAt].map(cell).join(",");
     });
     res.setHeader("Content-Type", "text/csv; charset=utf-8");
