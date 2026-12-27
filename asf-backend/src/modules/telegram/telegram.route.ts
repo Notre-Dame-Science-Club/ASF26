@@ -229,11 +229,11 @@ export const mintTelegramLinkToken: RequestHandler = async (_req, res) => {
 export const telegramOtpRouter = Router();
 telegramOtpRouter.post(
   "/request",
-  limitPerIp("telegram-otp-request", 10, 60),
+  limitPerIp("telegram-otp-request", 120, 60),
   handle(otpRequestBody, (body) => requestLoginOtp(telegramDeps, body)),
 );
 telegramOtpRouter.post(
   "/verify",
-  limitPerIp("telegram-otp-verify", 20, 60),
+  limitPerIp("telegram-otp-verify", 240, 60),
   handle(otpVerifyBody, (body) => verifyLoginOtp(telegramDeps, body)),
 );

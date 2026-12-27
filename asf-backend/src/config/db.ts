@@ -18,7 +18,7 @@ export const dbConnect = async (): Promise<typeof mongoose> => {
       connectionPromise = mongoose.connect(config.MONGODB_URI, {
         dbName: config.DB_NAME ?? "asf26",
         // Serverless: keep the pool small (Atlas Free allows 500 connections in total).
-        maxPoolSize: 5,
+        maxPoolSize: 3,
         // Fail before the request times out, so the real reason is logged.
         serverSelectionTimeoutMS: 8000,
       });

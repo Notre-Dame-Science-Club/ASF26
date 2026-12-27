@@ -104,6 +104,7 @@ const telegramAccountSchema = new Schema<TelegramAccountDocument>(
 telegramAccountSchema.index({ email: 1 }, { unique: true, sparse: true });
 telegramAccountSchema.index({ linkedUserId: 1 }, { sparse: true });
 telegramAccountSchema.index({ phone: 1 }, { unique: true, sparse: true });
+telegramAccountSchema.index({ callPhone: 1 }, { sparse: true });
 telegramAccountSchema.index({ regId: 1 }, { unique: true, sparse: true });
 
 const TelegramAccount = model<TelegramAccountDocument>(
