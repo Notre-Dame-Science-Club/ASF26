@@ -5,6 +5,7 @@ import User, {
   bloodGroups,
 } from "../../models/user.model.js";
 import Institution from "../../models/institution.model.js";
+import { sameInstitution } from "../../utils/sameInstitution.js";
 import TelegramAccount from "../../models/telegramAccount.model.js";
 import AppError from "../../utils/appError.js";
 import { hasAnyRegistration, resolvePromoCodes } from "../promoters/credits.service.js";
@@ -383,7 +384,7 @@ const getTeammateFromDB = async (
   if (
     !target ||
     target.email === requester.email ||
-    String(target.institution) !== String(requester.institution)
+    !(await sameInstitution(target.institution, requester.institution))
   ) {
     throw notFound;
   }
