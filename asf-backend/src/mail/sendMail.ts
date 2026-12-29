@@ -28,7 +28,9 @@ export function brevoKeys(env: Record<string, string | undefined> = process.env)
   const out: string[] = [];
   const add = (raw?: string) => {
     for (const part of (raw ?? "").split(/[\s,;]+/)) {
-      const key = part.trim();
+      // Strip surrounding quotes: pasting "xkeysib-..." (with quotes) into a
+      // Vercel env var is a common cause of Brevo 401 unauthorized.
+      const key = part.trim().replace(/^["']+|["']+$/g, "");
       if (key && !out.includes(key)) out.push(key);
     }
   };
@@ -42,6 +44,10 @@ export function brevoKeys(env: Record<string, string | undefined> = process.env)
 // server instance (helps bulk sends). Serverless instances are short-lived,
 // so this is a bonus, not the mechanism: the rotation below is.
 const keyCooldownUntil = new Map<string, number>();
+// Last key that actually sent, tried first next time in this instance, so a
+// bulk job stops re-testing a dead key #1 before every recipient.
+let lastGoodKey: string | undefined;
+const warnedBadFormat = new Set<number>();
 
 type BrevoFailure = { status: number; code: string; message: string; resetSeconds?: number | undefined };
 
@@ -73,11 +79,22 @@ async function sendViaBrevo(m: Mail, from: { name: string; address: string }): P
   const keys = brevoKeys();
   if (!keys.length) throw new Error("Missing env var BREVO_API_KEY (or BREVO_API_KEYS)");
 
+  keys.forEach((k, i) => {
+    if (!k.startsWith("xkeysib-") && !warnedBadFormat.has(i + 1)) {
+      warnedBadFormat.add(i + 1);
+      console.warn(`Brevo key #${i + 1} does not start with xkeysib- (SMTP key pasted by mistake?); Brevo will answer 401`);
+    }
+  });
+
   const now = Date.now();
   const ready = keys.filter((k) => (keyCooldownUntil.get(k) ?? 0) <= now);
   // If every key is cooling down, still try them all: the cooldown is only a
   // local guess and the queue should not lose mail because of it.
-  const order = ready.length ? [...ready, ...keys.filter((k) => !ready.includes(k))] : keys;
+  const order = ready.length ? [...ready, ...keys.filter((k) => !ready.includes(k))] : [...keys];
+  if (lastGoodKey && order.includes(lastGoodKey)) {
+    order.splice(order.indexOf(lastGoodKey), 1);
+    order.unshift(lastGoodKey);
+  }
 
   const failures: string[] = [];
   for (const key of order) {
@@ -105,6 +122,7 @@ async function sendViaBrevo(m: Mail, from: { name: string; address: string }): P
     if (res.ok) {
       const data = (await res.json().catch(() => ({}))) as { messageId?: string };
       keyCooldownUntil.delete(key);
+      lastGoodKey = key;
       // provider records WHICH key sent it (brevo, brevo#2, ...) in email_logs.
       return { provider: keyNo === 1 ? "brevo" : `brevo#${keyNo}`, messageId: data.messageId ?? "" };
     }
@@ -122,7 +140,7 @@ async function sendViaBrevo(m: Mail, from: { name: string; address: string }): P
     }
     keyCooldownUntil.set(key, Date.now() + cooldownMs(failure));
     failures.push(label);
-    console.warn(`Brevo ${label}; rotating to next key`);
+    console.warn(`Brevo ${label}${failure.message ? ` (${failure.message})` : ""}; rotating to next key`);
   }
 
   throw new Error(`Brevo: all ${keys.length} key(s) failed (${failures.join("; ")})`);
@@ -130,7 +148,8 @@ async function sendViaBrevo(m: Mail, from: { name: string; address: string }): P
 
 export async function sendMail(m: Mail): Promise<{ provider: string; messageId: string }> {
   const provider = need("MAIL_PROVIDER");
-  const from = { name: process.env.MAIL_FROM_NAME || "Annual Science Fest 2026", address: need("MAIL_FROM") };
+  const fromName = (process.env.MAIL_FROM_NAME || "").trim() || "Notre Dame Science Club";
+  const from = { name: fromName, address: need("MAIL_FROM") };
 
   if (provider === "smtp") {
     const port = Number(process.env.SMTP_PORT || 465);

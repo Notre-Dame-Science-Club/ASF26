@@ -45,8 +45,9 @@ export const setResult = async (req: Request, res: Response, next: NextFunction)
           relatedId: reg._id,
           relatedCollection: "registrations",
         });
-        for (const to of emails) {
-          await enqueueEmail({ templateKey: `round_${result}`, to, vars: { eventName }, relatedType: "registration", relatedId: id, immediate: false });
+        const people = [{ email: reg.email, name: reg.name }, ...reg.teamMembers.map((m) => ({ email: m.email, name: m.name }))];
+        for (const person of people) {
+          await enqueueEmail({ templateKey: `round_${result}`, to: person.email, ...(person.name ? { toName: person.name } : {}), vars: { name: person.name?.trim() || "participant", eventName }, relatedType: "registration", relatedId: id, immediate: false });
         }
       } catch {
         console.error("Could not notify a team about a round result");

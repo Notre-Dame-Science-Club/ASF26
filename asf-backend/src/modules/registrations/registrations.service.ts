@@ -11,6 +11,17 @@ import { recomputeCreditsSafe, cleanCode } from "../promoters/credits.service.js
 import { recomputePassesSafe } from "../passes/passes.service.js";
 import { enqueueEmail } from "../../mail/queue.js";
 import { findUserByStoredPhone, normalizePhone, telegramIdForUser } from "../../utils/phoneLookup.js";
+import Institution from "../../models/institution.model.js";
+import { normalizeName } from "../../utils/normalizeName.js";
+
+// Institution is an ObjectId; duplicate records for one college
+// ("Name" vs "Name [EIIN]") must still count as the same institution.
+const sameInstitution = async (a: unknown, b: unknown): Promise<boolean> => {
+  if (String(a) === String(b)) return true;
+  const docs = await Institution.find({ _id: { $in: [a, b] } }).select("name normalizedName").lean();
+  if (docs.length < 2) return false;
+  return normalizeName(docs[0]!.name) === normalizeName(docs[1]!.name);
+};
 import { telegramDeps } from "../telegram/telegram.deps.js";
 import type {
   CreateRegistrationInput,
@@ -258,7 +269,7 @@ const createRegistrationIntoDB = async (
     for (const { member, phone } of resolved) {
       const email = member.email;
 
-      if (subSegment.teamScope !== "none" && String(member.institution) !== String(user.institution)) {
+      if (subSegment.teamScope !== "none" && !(await sameInstitution(member.institution, user.institution))) {
         throw new AppError(`${email} belongs to a different institution`, 400);
       }
 
@@ -377,7 +388,7 @@ const createRegistrationIntoDB = async (
   // Free events are confirmed at once; paid ones wait for payment verification.
   await queueRegistrationEmails(
     fee > 0 ? "registration_received" : "registration_confirmed",
-    [user.email, ...teamMembers.map((member) => member.email)],
+    [{ email: user.email, name: user.name }, ...teamMembers.map((member) => ({ email: member.email, name: member.name }))],
     { eventName: await getEventName(registration.subSegment) },
     String(registration._id)
   );
@@ -529,14 +540,14 @@ const getRegistrationsFromDB = async (filters: RegistrationFilters) => {
 // An email problem must never fail the registration itself. Sweeper / immediate attempt sends it.
 const queueRegistrationEmails = async (
   templateKey: string,
-  emails: string[],
+  recipients: { email: string; name?: string }[],
   vars: { eventName: string; reason?: string },
   relatedId: string,
   immediate = true
 ) => {
-  for (const to of emails) {
+  for (const { email: to, name } of recipients) {
     try {
-      await enqueueEmail({ templateKey, to, vars, relatedType: "registration", relatedId, immediate });
+      await enqueueEmail({ templateKey, to, ...(name ? { toName: name } : {}), vars: { ...vars, name: name?.trim() || "participant" }, relatedType: "registration", relatedId, immediate });
     } catch {
       console.error("Could not queue a registration email");
     }
@@ -646,8 +657,8 @@ const updateRegistrationStatusIntoDB = async (
 
   await queueRegistrationEmails(
     `registration_${status}`,
-    [registration.email, ...registration.teamMembers.map((member) => member.email)],
-    { eventName, reason },
+    [{ email: registration.email, name: registration.name }, ...registration.teamMembers.map((member) => ({ email: member.email, name: member.name }))],
+    { eventName, reason: reason?.trim() || "not specified" },
     String(registration._id),
     immediate
   );

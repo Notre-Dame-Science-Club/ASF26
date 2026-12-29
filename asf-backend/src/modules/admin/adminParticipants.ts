@@ -3,6 +3,7 @@ import type { Request, Response, NextFunction } from "express";
 import { z } from "zod";
 import User from "../../models/user.model.js";
 import Institution from "../../models/institution.model.js";
+import { normalizeName } from "../../utils/normalizeName.js";
 import Registration from "../../models/registration.model.js";
 import TelegramAccount from "../../models/telegramAccount.model.js";
 
@@ -24,7 +25,17 @@ const escapeRx = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const buildFilter = async (f: Query) => {
   const and: Record<string, unknown>[] = [];
-  if (f.institution) and.push({ institution: f.institution });
+  if (f.institution) {
+    // Include duplicate Institution records of the same college
+    // ("Name" vs "Name [EIIN]") so mates are never split by id.
+    const doc = await Institution.findById(f.institution).select("name").lean();
+    const ids = doc
+      ? (await Institution.find().select("name").lean())
+          .filter((d) => normalizeName(d.name) === normalizeName(doc.name))
+          .map((d) => d._id)
+      : [f.institution];
+    and.push({ institution: { $in: ids } });
+  }
   if (f.studentClass) and.push({ studentClass: f.studentClass });
   if (f.gender) and.push({ gender: f.gender });
   if (f.division) and.push({ division: f.division });

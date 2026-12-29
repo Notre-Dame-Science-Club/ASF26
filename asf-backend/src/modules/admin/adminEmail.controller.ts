@@ -4,6 +4,11 @@ import { waitUntil } from "@vercel/functions";
 import { z } from "zod";
 import EmailLog from "../../models/emailLog.model.js";
 import EmailTemplate from "../../models/emailTemplate.model.js";
+import User from "../../models/user.model.js";
+import Application from "../../models/application.model.js";
+import Registration from "../../models/registration.model.js";
+import Payment from "../../models/payment.model.js";
+import { promoCodeFor } from "../applications/promoCode.js";
 import { enqueueEmail, processQueue } from "../../mail/queue.js";
 import { DEFAULT_TEMPLATES, render, toHtml } from "../../mail/templates.js";
 import { audit } from "../../utils/audit.js";
@@ -23,7 +28,7 @@ const querySchema = z.object({
 
 const varsOf = (key: string) => {
   const t = DEFAULT_TEMPLATES[key]!;
-  return [...new Set([...`${t.subject} ${t.bodyText}`.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]!))];
+  return [...new Set([...`${t.subject} ${t.bodyText}`.matchAll(/\{\{\s*(\w+)\s*\}\}|\[(\w+)\]|\{(\w+)\}/g)].map((m) => (m[1] || m[2] || m[3])!))];
 };
 const keyOf = (req: Request) => {
   const key = String(req.params.key);
@@ -75,9 +80,45 @@ export const saveTemplate = async (req: Request, res: Response) => {
   res.json({ success: true });
 };
 
+// Real values for admin preview/test-send: the signed-in admin's own records
+// first, latest real record otherwise. Never sample "[name]" placeholders.
+const realVars = async (email: string): Promise<Record<string, string>> => {
+  const me = email.toLowerCase();
+  const [user, app, reg, pay] = await Promise.all([
+    User.findOne({ email: me }).select("name institution").lean(),
+    Application.findOne({ email: me }).sort({ createdAt: -1 }).lean()
+      .then(async (a) => a ?? Application.findOne({ isTestData: { $ne: true } }).sort({ createdAt: -1 }).lean()),
+    Registration.findOne({ email: me }).sort({ createdAt: -1 }).populate("subSegment", "name").lean()
+      .then(async (r) => r ?? Registration.findOne({}).sort({ createdAt: -1 }).populate("subSegment", "name").lean()),
+    Payment.findOne({ email: me }).sort({ createdAt: -1 }).lean()
+      .then(async (x) => x ?? Payment.findOne({}).sort({ createdAt: -1 }).lean()),
+  ]);
+  const eventName = ((reg?.subSegment ?? {}) as { name?: string }).name ?? "";
+  const promo = app ? (await promoCodeFor(app._id).catch(() => null))?.code ?? "" : "";
+  const vars: Record<string, string> = {
+    name: user?.name?.trim() || app?.name?.trim() || reg?.name?.trim() || me.split("@")[0] || "participant",
+    dashboardUrl: `${(process.env.APP_URL || "https://asf26.ndscbd.net").replace(/\/+$/, "")}/dashboard`,
+    applicationCode: app?.applicationCode ?? "",
+    promoCode: promo,
+    clubName: app?.clubName ?? "",
+    eventName,
+    eventNames: eventName,
+    position: app?.applicationType === "club_partner" ? "Club Partner"
+      : app?.applicationType === "dr" ? "Divisional Representative" : "Campus Representative",
+    institution: app?.institutionName ?? "",
+    item: eventName,
+    amount: pay ? String(pay.amount) : "",
+    trxId: pay?.transactionId ?? "",
+    reason: reg?.rejectionReason ?? app?.review?.reason ?? "",
+    title: "Announcement from Notre Dame Science Club",
+    message: "Please visit the fest website for details.",
+  };
+  return Object.fromEntries(Object.entries(vars).filter(([, v]) => v.trim() !== ""));
+};
+
 export const previewTemplate = async (req: Request, res: Response) => {
-  const vars = Object.fromEntries(varsOf(keyOf(req)).map((v) => [v, `[${v}]`]));
-  res.json({ success: true, data: render({ ...req.body, bodyHtml: toHtml(req.body.bodyText) }, vars) });
+  const vars = await realVars(String(res.locals.email));
+  res.json({ success: true, data: render({ ...req.body, bodyHtml: toHtml(req.body.bodyText) }, vars, keyOf(req)) });
 };
 
 export const testTemplate = async (req: Request, res: Response) => {
@@ -86,7 +127,7 @@ export const testTemplate = async (req: Request, res: Response) => {
   const recent = await EmailLog.countDocuments({ relatedType: "test", relatedId: me, createdAt: { $gt: new Date(Date.now() - 3600_000) } });
   if (recent >= 10) throw new AppError("Test limit reached. Try again in an hour.", 429, "RATE_LIMITED");
   if (!(await seed(key)).enabled) throw new AppError("Enable and save the template first", 409);
-  const vars = Object.fromEntries(varsOf(key).map((v) => [v, `[${v}]`]));
+  const vars = await realVars(me);
   await enqueueEmail({ templateKey: key, to: me, vars, relatedType: "test", relatedId: me });
   res.json({ success: true });
 };

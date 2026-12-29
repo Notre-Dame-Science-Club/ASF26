@@ -58,6 +58,7 @@ function eventFromApi(sub, seg, staticEvents) {
     ...base,
     id: pick(sub.slug, base.id),
     name: pick(sub.name, base.name),
+    imageUrl: sub.imageUrl || undefined,
     sub: pick(sub.subtitle, base.sub),
     about: pick(sub.about, sub.description, base.about, ''),
     mode: pick(sub.mode, base.mode, 'onsite'),

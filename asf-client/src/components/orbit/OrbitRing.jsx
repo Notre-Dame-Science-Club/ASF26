@@ -22,11 +22,12 @@ export default function OrbitRing({ segments, activeId, onSelect }) {
           <button
             key={s.id}
             type="button"
-            className={`orbit__node${on ? ' is-on' : ''}`}
+            className={`orbit__node${on ? ' is-on' : ''}${s.logoUrl ? ' has-logo' : ''}`}
             style={{ left: `${50 + R * Math.cos(a)}%`, top: `${50 + R * Math.sin(a)}%`, width: `${size}%` }}
             aria-pressed={on}
             onClick={() => onSelect(s.id)}
           >
+            {s.logoUrl && <img className="orbit__logo" src={s.logoUrl} alt="" onError={(ev) => { ev.currentTarget.style.display = 'none' }} />}
             <span>{s.name}</span>
           </button>
         )

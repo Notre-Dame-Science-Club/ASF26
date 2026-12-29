@@ -116,6 +116,14 @@ const logoOk = (url: string, current?: string): string => {
   throw new AppError("Upload the logo with the upload button", 400, "VALIDATION_FAILED");
 };
 
+/** Same rule for the picture of an event. */
+const imageOk = (url: unknown, current = ""): void => {
+  if (url === undefined) return;
+  const u = typeof url === "string" ? url.trim() : url;
+  if (u === "" || u === current || (typeof u === "string" && isStorageUrl(u, "admin_content"))) return;
+  throw new AppError("Upload the picture with the upload button", 400, "VALIDATION_FAILED");
+};
+
 const registrationTotals = async (ids: Types.ObjectId[]) => {
   const rows = ids.length
     ? await Registration.aggregate([
@@ -279,6 +287,7 @@ export const createEventAdmin = async (bodyIn: unknown, actor: Actor) => {
   const body = asObject(bodyIn);
   const seg = await resolveSegment(body.segmentId);
   delete body.segmentId;
+  imageOk(body.imageUrl);
 
   const name = text(body.name ?? "", "name", 120, true);
   const slug = (body.slug ? text(body.slug, "slug", 80) : slugify(name)).toLowerCase();
@@ -315,6 +324,7 @@ export const updateEventAdmin = async (id: string, bodyIn: unknown, actor: Actor
 
   if (body.slug !== undefined && body.slug !== existing.slug) throw new AppError("The slug of an event never changes (the website keys on it)", 400, "SLUG_LOCKED");
   delete body.slug;
+  imageOk(body.imageUrl, (before.imageUrl as string | undefined) ?? "");
 
   // Moving to another segment.
   let newSegmentName: string | undefined;

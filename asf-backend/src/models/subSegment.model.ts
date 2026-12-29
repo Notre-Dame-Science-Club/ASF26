@@ -213,6 +213,8 @@ const subSegmentSchema = new Schema(
     provided: { type: String, trim: true, default: "" },
     judging: { type: String, trim: true, default: "" },
     rules: { type: [String], default: [] },
+    // Picture of this event (event page). Separate from the segment logo (Segment.logoUrl).
+    imageUrl: { type: String, trim: true, default: "" },
   },
   {
     timestamps: true,

@@ -2,6 +2,7 @@ import { getAuth } from "firebase-admin/auth";
 import firebaseApp from "../config/firebase.js";
 import config from "../config/env.js";
 import WelcomeMail from "../models/welcomeMail.model.js";
+import User from "../models/user.model.js";
 import { enqueueEmail } from "./queue.js";
 
 const baseUrl = () => (process.env.APP_URL || config.client_urls[0] || "").replace(/\/+$/, "");
@@ -52,7 +53,11 @@ export async function sendWelcomeOnFirstLogin(user: { uid: string; email: string
     handled.add(user.uid);
     if (!isNew) return;
 
-    const name = typeof user.name === "string" && user.name.trim() ? user.name.trim() : user.email.split("@")[0] ?? "there";
+    let name = typeof user.name === "string" ? user.name.trim() : "";
+    if (!name || /^\[\w+\]$/.test(name)) {
+      const dbUser = await User.findOne({ email: user.email }).select("name").lean().catch(() => null);
+      name = dbUser?.name?.trim() || user.email.split("@")[0] || "there";
+    }
     try {
       await enqueueEmail({
         templateKey: "welcome",
@@ -70,5 +75,55 @@ export async function sendWelcomeOnFirstLogin(user: { uid: string; email: string
   } catch (error) {
     cooldown.set(user.uid, Date.now() + 60_000);
     console.error("Welcome email step failed", error);
+  }
+}
+
+/**
+ * Welcome mail for a Telegram-first account, fired when its email is
+ * verified in the bot (and retried on a repeat verify).
+ *
+ * Deliberate difference from sendWelcomeOnFirstLogin: there is no 24-hour
+ * account-age window here. For a Telegram account the verification moment
+ * IS the account becoming real, even if the person first opened the bot
+ * days earlier, so the welcome fires then. The once-only guarantee is the
+ * same: the unique WelcomeMail row per email. If that email already has a
+ * row (welcomed via Google, or recorded skipped as an old Google account),
+ * nothing is sent again. Never throws.
+ */
+export async function sendWelcomeForTelegram(input: {
+  email: string;
+  name: string;
+  telegramId: string;
+}): Promise<void> {
+  const email = input.email.toLowerCase();
+  try {
+    if (await WelcomeMail.exists({ email })) return;
+    try {
+      await WelcomeMail.create({
+        email,
+        firebaseUid: `telegram:${input.telegramId}`,
+        status: "queued",
+      });
+    } catch (error) {
+      if (typeof error === "object" && error !== null && "code" in error && error.code === 11000) {
+        return; // another request claimed it first
+      }
+      throw error;
+    }
+    try {
+      await enqueueEmail({
+        templateKey: "welcome",
+        to: email,
+        vars: { name: (input.name && !/^\[\w+\]$/.test(input.name.trim()) ? input.name.trim() : email.split("@")[0]) || "there", dashboardUrl: `${baseUrl()}/dashboard` },
+        relatedType: "welcome",
+        relatedId: `telegram:${input.telegramId}`,
+      });
+    } catch (error) {
+      // Not queued: free the slot so a repeat verify retries.
+      await WelcomeMail.deleteOne({ email });
+      throw error;
+    }
+  } catch (error) {
+    console.error("Telegram welcome email step failed", error);
   }
 }

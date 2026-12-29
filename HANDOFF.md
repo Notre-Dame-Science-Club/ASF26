@@ -1431,3 +1431,9 @@ entry wins. Do not treat historical sections as current.
   checks; normalized +8801... stored on the team member record;
   phone-added members also get a Telegram bot notice when linked.
   No new env vars.
+
+### Segment logos and event pictures (2026-12-29) | status: written; builds and client checks pass; NOT tested against the live database or Hostinger
+- Report: logos uploaded in admin did not show on the home segment section or the Segments page. The save -> API -> page path reads correctly in code; the live data could not be checked from the build session, so the exact cause is NOT confirmed.
+- Changed: home orbit ring nodes now show the segment logo (before, only the centre did); /api/segments edge cache cut from 300s (+600s stale) to 30s (+60s); admin image field says "Does not load" with the link instead of "No logo yet".
+- New: `SubSegment.imageUrl` (admin, Events, "Event picture"), shown on /events/<slug>. Separate from `Segment.logoUrl`, which shows small beside the segment name there. No picture = dashed placeholder.
+- Deploy BOTH asf-backend and asf-client. Old backend would reject or drop `imageUrl`.

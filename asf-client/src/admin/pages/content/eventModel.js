@@ -14,7 +14,7 @@ export const CATEGORY_PRESETS = ALL_CATEGORIES.map((c) => ({ key: c.key, label: 
 const presetByKey = Object.fromEntries(CATEGORY_PRESETS.map((c) => [c.key, c]))
 
 export const BLANK_EVENT = {
-  name: '', subtitle: '', segmentId: '', slug: '', kind: 'event', groupName: '', isVisible: true, isActive: true,
+  name: '', imageUrl: '', subtitle: '', segmentId: '', slug: '', kind: 'event', groupName: '', isVisible: true, isActive: true,
   registrationMode: 'web', mode: 'onsite', registrationType: 'solo', teamMin: '2', teamMax: '3', teamScope: 'institution', sameGender: false,
   categories: [],
   about: '', notice: '', language: '', roundsText: '', stages: [], bring: '', provided: '', prohibited: '', judging: '', policy: '', note: '',
@@ -29,7 +29,7 @@ export function toForm(e, segments) {
   const segId = e.segment ? String(e.segment) : (segments.find((s) => s.name === e.segmentName)?._id || '')
   const p = e.prizeAmounts || {}
   return {
-    name: e.name || '', subtitle: e.subtitle || '', segmentId: segId, slug: e.slug || '', kind: e.kind || 'event', groupName: e.groupName || '',
+    name: e.name || '', imageUrl: e.imageUrl || '', subtitle: e.subtitle || '', segmentId: segId, slug: e.slug || '', kind: e.kind || 'event', groupName: e.groupName || '',
     isVisible: e.isVisible !== false, isActive: e.isActive !== false,
     registrationMode: e.registrationMode || 'web', mode: e.mode || 'onsite', registrationType: e.registrationType || 'solo',
     teamMin: String(e.teamMin ?? 1), teamMax: String(e.teamMax ?? 1), teamScope: e.teamScope || 'institution', sameGender: Boolean(e.sameGender),
@@ -51,7 +51,7 @@ export function toForm(e, segments) {
 /* Form state -> API body. Throws a plain Error for things the server cannot be told clearly about. */
 export function toBody(f) {
   const body = {
-    name: f.name.trim(), subtitle: f.subtitle.trim(), kind: f.kind, groupName: f.groupName.trim(), isVisible: f.isVisible, isActive: f.isActive,
+    name: f.name.trim(), imageUrl: f.imageUrl, subtitle: f.subtitle.trim(), kind: f.kind, groupName: f.groupName.trim(), isVisible: f.isVisible, isActive: f.isActive,
     registrationMode: f.registrationMode, mode: f.mode, registrationType: f.registrationType, teamScope: f.teamScope, sameGender: f.sameGender,
     categories: f.categories.map((c) => ({ key: c.key, label: c.label, range: c.range, classes: c.classes })),
     about: f.about.trim(), notice: f.notice.trim(), language: f.language.trim(), roundsText: f.roundsText.trim(),

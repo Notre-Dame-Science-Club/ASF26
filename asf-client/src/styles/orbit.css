@@ -48,3 +48,8 @@
   .orbit__events { max-height: none; overflow: visible; }
 }
 @media (prefers-reduced-motion: reduce) { .orbit__track { animation: none; } }
+
+/* Segment logo inside its ring node (only when one is uploaded). */
+.orbit__node.has-logo { align-content: center; justify-items: center; gap: 3%; }
+.orbit__logo { display: block; width: 50%; height: auto; aspect-ratio: 1; object-fit: contain; }
+.orbit__node.has-logo span { font-size: clamp(7px, 1.9cqw, 11px); line-height: 1.05; }

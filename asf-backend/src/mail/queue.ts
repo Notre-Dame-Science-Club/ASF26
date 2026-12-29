@@ -26,7 +26,7 @@ async function processOne(filter: Record<string, unknown> = {}): Promise<"sent" 
   try {
     const tpl = await loadTemplate(row.templateKey!);
     if (!tpl.enabled) throw new Error("Template is disabled");
-    const mail = render(tpl, (row.vars ?? {}) as Vars);
+    const mail = render(tpl, (row.vars ?? {}) as Vars, row.templateKey ?? undefined);
     const result = await sendMail({ to: row.recipientEmail, cc: [...row.cc], idempotencyKey: String(row._id), ...mail });
     await EmailLog.updateOne({ _id: row._id }, {
       $set: { emailStatus: "sent", sentAt: new Date(), subject: mail.subject, provider: result.provider, providerMessageId: result.messageId },
@@ -46,7 +46,7 @@ export async function enqueueEmail(input: { templateKey: string; to: string; toN
   const defaults = DEFAULT_TEMPLATES[input.templateKey];
   if (!defaults) throw new Error(`Unknown template ${input.templateKey}`);
   const { to, immediate = true, ...rest } = input;
-  const row = await EmailLog.create({ ...rest, recipientEmail: to, subject: render(defaults, input.vars ?? {}).subject || input.templateKey });
+  const row = await EmailLog.create({ ...rest, recipientEmail: to, subject: render(defaults, input.vars ?? {}, input.templateKey).subject || input.templateKey });
   // Bulk actions pass immediate:false and call processQueue() once instead of one send per row.
   if (immediate) waitUntil(processOne({ _id: row._id }).catch(() => console.error("Immediate email attempt failed")));
   return row._id;

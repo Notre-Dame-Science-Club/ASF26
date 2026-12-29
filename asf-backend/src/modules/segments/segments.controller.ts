@@ -17,7 +17,7 @@ export const getSegments = async (
     // Step 11: content mode. Server computes registrationOpen; short cache so admin edits show within a minute.
     const segments = await getPublicContent();
 
-    res.set("Cache-Control", "public, max-age=0, s-maxage=300, stale-while-revalidate=600");
+    res.set("Cache-Control", "public, max-age=0, s-maxage=30, stale-while-revalidate=60");
     res.status(200).send({
       success: true,
       message: "Segments fetched successfully",

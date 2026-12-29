@@ -20,6 +20,7 @@ export interface ContentFields {
   provided: string;
   judging: string;
   rules: string[];
+  imageUrl: string;
 }
 
 const fail = (message: string): never => {
@@ -53,6 +54,7 @@ const TEXT_FIELDS: [keyof ContentFields, number][] = [
   ["prohibited", 800],
   ["provided", 800],
   ["judging", 1200],
+  ["imageUrl", 500],
 ];
 
 const LIST_FIELDS: [keyof ContentFields, number, number][] = [

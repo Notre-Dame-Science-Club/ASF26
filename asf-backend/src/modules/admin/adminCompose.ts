@@ -49,7 +49,8 @@ export const count = async (req: Request, res: Response, next: NextFunction) => 
 
 export const test = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    await enqueueEmail({ templateKey: "announcement", to: res.locals.email, vars: req.body });
+    const me = await User.findOne({ email: res.locals.email }, { name: 1 }).lean();
+    await enqueueEmail({ templateKey: "announcement", to: res.locals.email, vars: { ...req.body, name: me?.name?.trim() || "participant" } });
     res.json({ success: true });
   } catch (error) { next(error); }
 };
@@ -67,8 +68,23 @@ export const send = async (req: Request, res: Response, next: NextFunction) => {
       return;
     }
     // Rows only: the sweeper sends them in batches.
+    const [users, apps, leaders, members] = await Promise.all([
+      User.find({ email: { $in: emails } }, { email: 1, name: 1 }).lean(),
+      Application.find({ $or: [{ email: { $in: emails } }, { clubEmail: { $in: emails } }] }, { email: 1, clubEmail: 1, name: 1, clubName: 1 }).lean(),
+      Registration.find({ email: { $in: emails } }, { email: 1, name: 1 }).lean(),
+      Registration.find({ "teamMembers.email": { $in: emails } }, { teamMembers: 1 }).lean(),
+    ]);
+    const names = new Map<string, string>();
+    for (const u of users) if (u.name?.trim()) names.set(u.email.toLowerCase(), u.name.trim());
+    for (const a of apps) {
+      if (a.name?.trim()) names.set(String(a.email).toLowerCase(), a.name.trim());
+      if (a.clubName?.trim() && a.clubEmail) names.set(String(a.clubEmail).toLowerCase(), a.clubName.trim());
+    }
+    for (const r of leaders) if (r.name?.trim()) names.set(r.email.toLowerCase(), r.name.trim());
+    for (const r of members) for (const m of r.teamMembers) if (m.name?.trim()) names.set(m.email.toLowerCase(), m.name.trim());
     await EmailLog.insertMany(emails.map((to) => ({
-      templateKey: "announcement", recipientEmail: to, subject: title, vars: { title, message },
+      templateKey: "announcement", recipientEmail: to, subject: title,
+      vars: { title, message, name: names.get(to) || "participant" },
       relatedType: "campaign", relatedId: campaignId,
     })));
     await audit(res.locals.email, "email.compose", "email", campaignId, null, { title, audience: who, count: emails.length });

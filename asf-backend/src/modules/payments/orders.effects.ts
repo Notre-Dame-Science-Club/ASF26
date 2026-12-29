@@ -34,7 +34,12 @@ export const notifyOrder = async (order: Order, event: "received" | "verified" |
     await enqueueEmail({
       templateKey: `pass_payment_${event}`,
       to: order.email,
-      vars: { item, amount: String(order.amount), trxId: order.manual?.trxId ?? "", reason: order.manual?.rejectReason ?? "" },
+      vars: {
+        name: (await User.findOne({ email: order.email }, { name: 1 }).lean())?.name?.trim() || "participant",
+        item, amount: String(order.amount),
+        trxId: order.manual?.trxId?.trim() || "not provided",
+        reason: order.manual?.rejectReason?.trim() || "not specified",
+      },
       relatedType: "payment_order",
       relatedId: order.orderCode,
       immediate,

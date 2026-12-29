@@ -1,4 +1,5 @@
 import { TextField, TextAreaField, SelectField, CheckField, DateTimeField } from '../../ui/Fields.jsx'
+import LogoField from './LogoField.jsx'
 import { CATEGORY_PRESETS, toggleCategory, HUNT_PRESET } from './eventModel.js'
 
 const YESNO_MODE = [['onsite', 'On-site'], ['online', 'Online']]
@@ -41,6 +42,10 @@ export default function EventForm({ f, set, err = {}, segments, isNew, readOnly,
           <CheckField label="Show on the website" checked={f.isVisible} disabled={lock} onChange={(v) => set({ isVisible: v })} hint="Hidden events are removed from every public page." />
           <CheckField label="Registration allowed" checked={f.isActive} disabled={lock} onChange={(v) => set({ isActive: v })} hint="Switch off to stop new registrations but keep the page." />
         </div>
+      </Group>
+
+      <Group title="Event picture" hint="Shown on this event's own page. This is not the segment logo (that is set under Segments). Press Save after uploading.">
+        <LogoField label="Picture" noun="picture" value={f.imageUrl} disabled={lock} onChange={(v) => set({ imageUrl: v })} />
       </Group>
 
       <Group title="Participation" hint={isGroup ? 'This is a group event: people register for its tracks, so these settings only matter on the tracks.' : undefined}>

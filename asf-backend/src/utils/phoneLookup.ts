@@ -17,7 +17,10 @@ export async function findUserByStoredPhone(rawPhone: string) {
   if (!phone) return null;
   const local = phone.startsWith("+880") ? `0${phone.slice(4)}` : phone;
 
-  const byProfile = await User.findOne({ phone: { $in: [phone, local] } });
+  // Profile phones may be stored as typed: spaces, dashes, 8801..., +8801...
+  const variants = [phone, local, phone.slice(1), local.replace(/^(\d{5})(\d{6})$/, "$1-$2")];
+  const byProfile = await User.findOne({ phone: { $in: variants } })
+    ?? await User.findOne({ phone: { $regex: new RegExp(`^\\+?880${local.slice(1)}$|^${local}$`) } });
   if (byProfile) return byProfile;
 
   const account = await TelegramAccount.findOne({
