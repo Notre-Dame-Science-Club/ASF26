@@ -11,17 +11,8 @@ import { recomputeCreditsSafe, cleanCode } from "../promoters/credits.service.js
 import { recomputePassesSafe } from "../passes/passes.service.js";
 import { enqueueEmail } from "../../mail/queue.js";
 import { findUserByStoredPhone, normalizePhone, telegramIdForUser } from "../../utils/phoneLookup.js";
-import Institution from "../../models/institution.model.js";
-import { normalizeName } from "../../utils/normalizeName.js";
+import { sameInstitution } from "../../utils/sameInstitution.js";
 
-// Institution is an ObjectId; duplicate records for one college
-// ("Name" vs "Name [EIIN]") must still count as the same institution.
-const sameInstitution = async (a: unknown, b: unknown): Promise<boolean> => {
-  if (String(a) === String(b)) return true;
-  const docs = await Institution.find({ _id: { $in: [a, b] } }).select("name normalizedName").lean();
-  if (docs.length < 2) return false;
-  return normalizeName(docs[0]!.name) === normalizeName(docs[1]!.name);
-};
 import { telegramDeps } from "../telegram/telegram.deps.js";
 import type {
   CreateRegistrationInput,
