@@ -11,14 +11,14 @@ const CARDS = [
   { key: 'participant', text: 'Register for competitions, events and festival activities.', main: true },
 ]
 
-/* Home page, directly below the hero: the three ways in. Every card follows its portal's live state. */
+/* Every card follows its portal's live state. */
 export default function PortalCards() {
   const { portals, stateOf } = usePortals()
   return (
     <section className="wrap section portals" id="join" data-fx="join" aria-labelledby="join-h">
       <p className="kicker">Join the festival</p>
-      <h2 className="h2" id="join-h">Registration &amp; Applications</h2>
-      <p className="lede">Be a part of the biggest celebration of science and innovation.</p>
+      <h2 className="h2" id="join-h">Registration <em>&amp; applications.</em></h2>
+      <p className="lede">Choose how you want to take part.</p>
       <ul className="pcards">
         {CARDS.map((c, i) => {
           const info = PORTAL_INFO[c.key]
@@ -26,7 +26,7 @@ export default function PortalCards() {
           const copy = portalCopy(c.key, state, portals[c.key], fmtDhaka)
           return (
             <li key={c.key} className={`pcard${c.main ? ' pcard--main' : ''}`} style={{ '--i': i }}>
-              <div className="pcard__head">
+              <div className="pcard__head"><TicketArt index={i} />
                 <span className="pcard__no" aria-hidden="true">0{i + 1}</span>
                 <p className="pcard__chip">{info.chip}</p>
               </div>
@@ -61,3 +61,15 @@ export function PortalLinks() {
     </nav>
   )
 }
+
+function TicketArt({index}) {
+  return <svg className="af-lines" viewBox="-110 -95 220 190" fill="none" stroke="currentColor" strokeWidth=".9" aria-hidden="true">
+    {Array.from({length:25},(_,i)=>{
+      const r=i*3.5
+      if(index===0)return <ellipse key={i} transform={'rotate('+r+')'} rx="89" ry={20+i}/>
+      if(index===1)return <rect key={i} transform={'rotate('+r+')'} x={-74+i} y={-74+i} width={148-2*i} height={148-2*i} rx="14"/>
+      return <ellipse key={i} transform={'rotate('+i*14.4+')'} cx="52" rx="40" ry="25"/>
+    })}
+  </svg>
+}
+

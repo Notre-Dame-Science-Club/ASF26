@@ -5,6 +5,8 @@ import App from './App.jsx'
 import { AuthProvider } from './lib/AuthContext.jsx'
 import './styles.css'
 import './styles/theme.css'
+import './styles/flight.css'
+import './styles/journey.css'
 
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>
@@ -15,3 +17,4 @@ createRoot(document.getElementById('root')).render(
     </BrowserRouter>
   </React.StrictMode>
 )
+

@@ -54,10 +54,10 @@ export default function App() {
   return (
     <>
       <a className="skip" href="#main">Skip to content</a>
-      <FxField />
+      {pathname !== '/' && <FxField />}
       <ScrollTop />
       <Navbar />
-      <main id="main">
+      <main id="main" className={pathname === '/' ? 'af-front' : 'af-inside'}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/segments" element={<Segments />} />
@@ -94,3 +94,4 @@ export default function App() {
     </>
   )
 }
+
