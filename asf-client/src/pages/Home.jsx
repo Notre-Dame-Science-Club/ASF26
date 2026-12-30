@@ -23,15 +23,6 @@ export default function Home() {
   },[])
   useEffect(() => {
     document.title = FEST_TITLE
-    if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const observer = new IntersectionObserver(entries=>{
-      for(const entry of entries) if(entry.isIntersecting) {
-        entry.target.classList.add('af-arrive')
-        observer.unobserve(entry.target)
-      }
-    },{rootMargin:'0px 0px -4% 0px'})
-    journal.current.querySelectorAll('section, .pcard, .af-facts, .af-end').forEach(el=>observer.observe(el))
-    return ()=>observer.disconnect()
   }, [])
   return (
     <>
@@ -40,17 +31,23 @@ export default function Home() {
       <Campus />
       <div className="af-journal" ref={journal}>
         <div className="af-entry"><PortalCards /></div>
-        <section data-fx="legacy:left" className="wrap af-legacy" aria-labelledby="legacy-heading">
-          <div className="chronicle">
-            <div><p className="af-label">Notre Dame Science Club</p>
-             <h2 id="legacy-heading">New edition.<br/><em>Same obsession.</em></h2></div>
-            <div className="af-lineage">
-             <p>A legacy in motion <strong>since 1955</strong></p>
-             <p>A festival in evolution <strong>since {FEST_SINCE}</strong></p>
+        <section data-fx="legacy:left" className="history-flight" aria-labelledby="legacy-heading">
+          <div className="wrap af-legacy">
+            <div className="year-dial" aria-hidden="true">
+              {['1955', FEST_SINCE, '2026'].map((year,i)=>
+                <span key={year} style={{'--stop':i}}>{year}</span>)}
+            </div>
+            <div className="chronicle">
+              <p className="af-label">Organized by Notre Dame Science Club</p>
+              <h2 id="legacy-heading">New edition.<br/><em>Same obsession.</em></h2>
+              <div className="af-lineage">
+                <p>A legacy in motion <strong>since 1955</strong></p>
+                <p>A festival in evolution <strong>since {FEST_SINCE}</strong></p>
+              </div>
+              <p className="story-note">For {LEGACY_YEARS} years, students from across Bangladesh have brought their inventions, questions and quiz teams to Notre Dame College.</p>
+              <Link className="af-more" to="/about">About the festival <Symbol name="arrow" size={16}/></Link>
             </div>
           </div>
-          <p className="story-note">For {LEGACY_YEARS} years, students from across Bangladesh have brought their inventions, questions and quiz teams to Notre Dame College.</p>
-          <Link className="af-more" to="/about">About the festival <Symbol name="arrow" size={16} /></Link>
         </section>
         <div className="wrap af-facts" data-fx="stats" aria-label="Festival at a glance">
           <div><b>{FEST_SINCE}</b><span>First festival</span></div>
@@ -72,7 +69,7 @@ export default function Home() {
             </ul>
           </section>
         )}
-        <div className="af-end">
+        <div className="af-end" data-fx="partners">
           <p className="af-label">Notre Dame Science Club</p>
           <p className="af-hash">Science in <em>Human Welfare</em></p>
           <Link to="/#join" className="af-link">Join the festival <Symbol name="arrow" /></Link>

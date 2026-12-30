@@ -71,7 +71,7 @@ export function orrery(canvas,cursor){
    raf=0
    if(document.hidden||!visible)return
    if(!still.matches)raf=requestAnimationFrame(update)
-   if(!still.matches&&now-last<34)return
+   if(!still.matches&&now-last<21)return
    const k=Math.min(.1,(now-last)/1000)
    last=now
    const width=canvas.clientWidth
@@ -79,12 +79,12 @@ export function orrery(canvas,cursor){
    if(sz!==width){sz=width;renderer.setSize(Math.min(900,Math.round(width*devicePixelRatio)),Math.min(900,Math.round(width*devicePixelRatio)),false)}
    const t=clock.value+=k
    phase.value+=(cursor.current-phase.value)*(1-Math.exp(-5*k))
-   const tilt=phase.value*.43+t*.12
+   const tilt=phase.value*.43+t*.3
    band.rotation.set(1.27+.085*Math.sin(tilt),0,.32+.18*Math.sin(tilt*.72),'ZXY')
    belt.rotation.z=t*.12
-   planets[0].rotation.y=t*.083+phase.value*.29
+   planets[0].rotation.y=t*.155+phase.value*.29
    for(let i=1;i<=2;i++){
-     const a=t*(i===1?.165:-.174)+phase.value*.46+i*3.14+.67
+     const a=t*(i===1?.385:-.314)+phase.value*.46+i*3.14+.67
      const r=i===1?.524:.576
      planets[i].position.set(Math.cos(a)*r,Math.sin(a)*r*.93,Math.sin(a)*.3)
      planets[i].rotation.y=t*.12

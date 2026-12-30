@@ -24,7 +24,7 @@ const smooth = (a, b, x) => { const t = MathUtils.clamp((x - a) / (b - a), 0, 1)
 
 export function createScene(canvas, opts = {}) {
   const YEARS = opts.years || 25
-  const renderer = new WebGLRenderer({ canvas, alpha: false, antialias: innerWidth > 900, powerPreference: 'default' })
+  const renderer = new WebGLRenderer({ canvas, alpha: false, antialias: true, powerPreference: 'default' })
   const still = matchMedia('(prefers-reduced-motion: reduce)')
   const small = innerWidth < 760
 
@@ -82,7 +82,7 @@ export function createScene(canvas, opts = {}) {
 
   function resize() {
     const w = innerWidth, h = innerHeight
-    const ratio = Math.min(devicePixelRatio || 1, 1.5)
+    const ratio = Math.min(devicePixelRatio || 1, 1.75, Math.sqrt(3010000/(w*h)))
     renderer.setPixelRatio(ratio); renderer.setSize(w, h, false)
     camera.aspect = w / h; camera.updateProjectionMatrix()
     halfH = Math.tan(MathUtils.degToRad(20)) * camera.position.z; halfW = halfH * camera.aspect
@@ -97,9 +97,32 @@ export function createScene(canvas, opts = {}) {
   function targetPose() {
     if (path === '/' && sections.length) {
       chapter = pickChapter()
-      if (chapter) return chapterPose(chapter.name, chapter.side, ctx)
+      if (chapter) {
+        const pose = chapterPose(chapter.name, chapter.side, ctx)
+        const {top,height} = chapter.r
+        const slide = smooth(innerHeight * .55, -height + innerHeight * .45, top)
+        pose.elon += (slide-.5) * 46
+        if (chapter.name === 'legacy') {
+          const time = smooth(65, Math.min(0,innerHeight - height), top)
+          pose.elon = 10 + time*149
+          pose.ev = narrow ? .46 : -.065 + .08 * Math.sin(time*6.283)
+          pose.eu = narrow ? 0 : -.48
+          pose.er = narrow ? Math.min(.36, camera.aspect*.69) : Math.min(camera.aspect*.33,.55)+.045*Math.sin(time*3.1416)
+          pose.net = .29 + .71*time
+          pose.et = 20 - 16*Math.sin(time*3.1416)
+        }
+        return pose
+      }
     } else chapter = null
-    return genericPose(sp, ctx)
+    ctx.pan = s
+    const page = genericPose(sp, ctx, path)
+    if (narrow) {
+      page.eu = .82 - sp * 1.87
+      page.ev = .53 - .76 * smooth(0,.7,s) - sp*.55
+      page.er *= .73
+      page.ea *= .74
+    }
+    return page
   }
 
   /* the cyborg stands in the free space at the right edge, half of it past the screen edge, as in the banner */
@@ -116,14 +139,14 @@ export function createScene(canvas, opts = {}) {
   const tmpA = new Vector3(), tmpB = new Vector3()
 
   function draw(now, dt) {
-    const t = elapsed = (now - t0) / 1000
+    const t = elapsed = still.matches ? 0 : (now - t0) / 1000
     U.uTime.value = t
     U.uScroll.value = s * halfH * 2 * 0.3
     spT = docH > innerHeight ? MathUtils.clamp(scrollY / (docH - innerHeight), 0, 1) : 0
     sp += (spT - sp) * (1 - Math.exp(-dt * 5))
 
     // poses glide towards the chapter's pose
-    const tp = targetPose(), k = 1 - Math.exp(-dt * 2.4)
+    const tp = targetPose(), k = lastChapter === '__' ? 1 : 1 - Math.exp(-dt * 4.2)
     for (const key of Object.keys(POSE)) cur[key] += (tp[key] - cur[key]) * k
     const cname = chapter ? chapter.name : path
     if (cname !== lastChapter) { lastChapter = cname; wakeT = t }
@@ -138,17 +161,18 @@ export function createScene(canvas, opts = {}) {
     dust.metU.uAmt.value = 0.25 + cur.alt * 0.75
 
     // ---- earth
-    const ek = place(earth.planet, cur.eu, cur.ev, -1)
+    const ek = place(earth.planet, cur.eu + px*.043, cur.ev + py*.038 + .014*Math.sin(t*.72), -1)
     const R = Math.max(cur.er * halfH * ek, 0.001)
     earth.planet.scale.setScalar(R)
     earth.planet.rotation.set(py * 0.03, px * 0.05, 0)
-    earth.spin.rotation.set((cur.elat - cur.et) * DEG, -(cur.elon + Math.sin(t * 0.2) * 3) * DEG, 0)
+    earth.spin.rotation.set((cur.elat - cur.et) * DEG, -(cur.elon + Math.sin(t * 0.24) * 14 + px*7) * DEG, 0)
     earth.coreU.uAlpha.value = earth.atmU.uAlpha.value = cur.ea
     earth.beaconU.uAlpha.value = cur.ea
     earth.netU.uNet.value = cur.net; earth.netU.uAlpha.value = cur.ea
     earth.updateHeads(t)
     const since = (t - clickT) / 1.8
     earth.coreU.uPulse.value = since >= 0 && since <= 1 ? since : -1
+    earth.yearRing.rotation.z = -.054*t - sp*1.6
     earth.yearU.uAlpha.value = cur.yr * cur.ea
     if (chapter && chapter.name === 'legacy') {
       const p = MathUtils.clamp((innerHeight * 0.8 - chapter.r.top) / (chapter.r.height + innerHeight * 0.3), 0, 1)
@@ -179,7 +203,7 @@ export function createScene(canvas, opts = {}) {
       a.holder.position.lerpVectors(tmpA, tmpB, m)
       a.holder.scale.setScalar(Math.max(MathUtils.lerp(d.tower.r * halfH * tk, R * d.orbit.r, m), 0.001))
       a.holder.rotation.set(d.orbit.rx * m + py * 0.08, d.orbit.ry * m + px * 0.1, d.orbit.rz * m + (1 - m) * 0.0)
-      a.spin += dt * d.spin * (1 + m * 0.8)
+      a.spin += dt * d.spin * (1.38 + m * 1.16) + dt * MathUtils.clamp(sv,-1,1) * 1.85
       a.spinG.rotation.z = a.spin
       a.uni.uAlpha.value = cur.aa; a.headU.uAlpha.value = 0.95 * cur.aa
       a.headU.uBoost.value = 1 + Math.max(0, 1 - wake * 0.8) * 0.8
@@ -212,7 +236,7 @@ export function createScene(canvas, opts = {}) {
     // ---- caption
     const label = caption(path, chapter ? chapter.name : '', YEARS, sp)
     if (label !== hudLast) { hudLast = label; hudText.textContent = label; hud.classList.remove('is-in'); void hud.offsetWidth; hud.classList.add('is-in') }
-    const showHud = !small && gutL >= 70 && cur.ta > 0.3
+    const showHud = path !== '/' && !small && gutL >= 70 && cur.ta > 0.3
     if (showHud !== hudShown) { hudShown = showHud; hud.style.display = showHud ? '' : 'none' }
     hudBar.style.transform = `scaleY(${(path === '/' ? smooth(0, 1, spT) : sp).toFixed(3)})`
     hud.style.opacity = String(shownOpacity < 0 ? 0 : Math.min(1, shownOpacity))
@@ -237,7 +261,7 @@ export function createScene(canvas, opts = {}) {
   let pending = 0
   function drawOnce() {
     cancelAnimationFrame(pending)
-    pending = requestAnimationFrame((n) => { s = scrollY / innerHeight; for (let i = 0; i < 40; i++) draw(n, 0.1) }) // settle the pose in one go
+    pending = requestAnimationFrame((n) => { s = scrollY / innerHeight; if (!dead) { lastChapter = '__'; draw(n, .1) } }) // settle the pose in one go
   }
 
   const onMove = (e) => { tx = (e.clientX / innerWidth - 0.5) * 2; ty = (e.clientY / innerHeight - 0.5) * 2 }
@@ -249,6 +273,8 @@ export function createScene(canvas, opts = {}) {
     cancelAnimationFrame(raf)
     if (!document.hidden && !still.matches && !dead) { last = performance.now(); raf = requestAnimationFrame(frame) }
   }
+  const updateMotion = () => { onVis(); if (still.matches) drawOnce() }
+  still.addEventListener('change', updateMotion)
   const onResize = () => { resize(); scan(); if (still.matches) drawOnce() }
   const rescan = window.setInterval(scan, 1500)
 
@@ -257,14 +283,13 @@ export function createScene(canvas, opts = {}) {
   addEventListener('click', onClick)
   addEventListener('load', scan)
   document.addEventListener('visibilitychange', onVis)
-  if (still.matches) addEventListener('scroll', drawOnce, { passive: true })
   scan(); resize()
   if (still.matches) drawOnce(); else raf = requestAnimationFrame(frame)
 
   return {
     setPath(p) {
       path = p; measureHero(); lastChapter = '__'
-      requestAnimationFrame(() => requestAnimationFrame(() => { scan(); if (still.matches) drawOnce() }))
+      requestAnimationFrame(() => requestAnimationFrame(() => { if(!dead){scan(); if (still.matches) drawOnce()} }))
     },
     // for tests and screenshots: jump straight to the settled pose
     settle() { for (let i = 0; i < 60; i++) { sp = spT; draw(performance.now(), 0.1) } },
@@ -272,7 +297,7 @@ export function createScene(canvas, opts = {}) {
       dead = true
       cancelAnimationFrame(raf); cancelAnimationFrame(pending); clearInterval(rescan)
       removeEventListener('resize', onResize); removeEventListener('pointermove', onMove); removeEventListener('click', onClick)
-      removeEventListener('load', scan); removeEventListener('scroll', drawOnce); document.removeEventListener('visibilitychange', onVis)
+      removeEventListener('load', scan); still.removeEventListener('change', updateMotion); document.removeEventListener('visibilitychange', onVis)
       hud.remove()
       scene.traverse((o) => {
         o.geometry?.dispose()

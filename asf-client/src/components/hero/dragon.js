@@ -124,7 +124,7 @@ export function createDragon(scene) {
     const mobile=aspect<1.06, d=T.MathUtils.smoothstep(age,4.4,5.8), rise=T.MathUtils.smoothstep(age,0,1.6)
     const after=T.MathUtils.smoothstep(age,6.,8.65)
     const phase=(1.-T.MathUtils.smoothstep(progress,0,.24))
-    fade.value=(.92-.81*d)*phase
+    fade.value=(.95-.68*d)*phase
     root.visible=fade.value>.002
     if(!root.visible)return
     const h=6.464

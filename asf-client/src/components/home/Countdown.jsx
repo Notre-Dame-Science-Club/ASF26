@@ -10,10 +10,11 @@ export default function Countdown({ ms }) {
     <div className="count" aria-hidden="true">
       {UNITS.map(([k, label]) => (
         <div key={k} className="count__box">
-          <b>{pad(t[k], k === 'days' && t.days > 99)}</b>
+          <b key={t[k]}>{pad(t[k], k === 'days' && t.days > 99)}</b>
           <span>{label}</span>
         </div>
       ))}
     </div>
   )
 }
+

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { Routes, Route, useLocation } from 'react-router-dom'
+import { attachDepth } from './components/fx/attachDepth.js'
 import FxField from './components/fx/FxField.jsx'
 import Navbar from './components/Navbar.jsx'
 import Footer from './components/Footer.jsx'
@@ -45,6 +46,7 @@ function ScrollTop() {
 export default function App() {
   const { pathname, search } = useLocation()
   useEffect(() => { if (search) captureCodeFromUrl(search) }, [search]) // ?code=ASF-XXXXXXXX on any page
+  useEffect(() => attachDepth(document.querySelector('main#main:is(.af-front,.af-inside)')), [pathname])
   // /admin has its own layout: no public navbar, footer or animated background.
   if (pathname === '/admin' || pathname.startsWith('/admin/')) return (
     <Suspense fallback={<p role="status" style={{ padding: '2rem', color: '#e0bcc0' }}>Loading admin panel</p>}>

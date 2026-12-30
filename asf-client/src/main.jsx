@@ -9,6 +9,7 @@ import './styles/flight.css'
 import './styles/journey.css'
 import './styles/launch.css'
 import './styles/festival.css'
+import './styles/kinetic.css'
 
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>

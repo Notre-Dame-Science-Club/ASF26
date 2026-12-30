@@ -18,8 +18,8 @@ export function Symbol({ name, size = 19 }) {
 
 
 function Credit({brand,headline=false}) {
- if(!brand&&!headline)return null
- const name=brand?.name||CLUB.name
+ if(!brand?.name)return null
+ const name=brand.name
  const identity=<>{brand?.logo&&<img src={brand.logo} alt=""/>}<strong>{name}</strong></>
  return <p className={'credit '+(headline?'presenter':'powered')}>
   {!headline&&<em>Powered by</em>}
@@ -69,18 +69,18 @@ export default function Hero(){
    <div className={'visit'+(powered?' credited':'')}>
     <div className="billing">
      <Credit brand={title} headline/>
-     <h1 aria-label={FEST_TITLE}>
-       <span><b>Notre Dame</b></span>
-       <span><b>Annual Science</b></span>
-       <span><b>Festival 2026</b></span>
-       <span><b>&amp; 36<sup>th</sup> GKC</b></span>
+     <h1 className="hero__title" aria-label={FEST_TITLE}>
+       <span className="tl" aria-hidden="true"><i style={{ '--i': 0 }}>Notre Dame</i></span>
+       <span className="tl" aria-hidden="true"><i style={{ '--i': 1 }}>Annual Science</i></span>
+       <span className="tl" aria-hidden="true"><i style={{ '--i': 2 }}>Festival 2026</i></span>
+       <span className="tl" aria-hidden="true"><i style={{ '--i': 3 }} className="hero__year">&amp; 36th GKC</i></span>
      </h1>
      <Credit brand={powered}/>
     </div>
-    <div className="visit-facts">
-     <a href={CALENDAR.google} target="_blank" rel="noreferrer"><Symbol name="date" size={17}/>18, 19, 20 March 2027</a>
-     <a href={FEST.venueUrl} target="_blank" rel="noreferrer"><Symbol name="pin" size={17}/>{CLUB.college}</a>
-    </div>
+    <dl className="facts visit-facts">
+     <div><dt><Symbol name="date"/>Date</dt><dd className="facts__date"><a href={CALENDAR.google} target="_blank" rel="noopener noreferrer">{FEST.date}</a></dd></div>
+     <div><dt><Symbol name="pin"/>Venue</dt><dd><a href={FEST.venueUrl} target="_blank" rel="noopener noreferrer">{FEST.venue}</a></dd></div>
+    </dl>
     <div className="entry-links">
      <Link to="/#join" onClick={jump('join')}>Register now <Symbol name="arrow" size={17}/></Link>
      <Link to="/#orbit" onClick={jump('orbit')}><Symbol name="orbit" size={18}/>Choose your orbit</Link>

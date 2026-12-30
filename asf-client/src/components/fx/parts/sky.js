@@ -59,7 +59,6 @@ void main() {
 
   col += vec3(1.0, 0.35, 0.4) * uFlash * exp(-gd * 3.0) * 0.5;
   col *= mix(1.0, smoothstep(1.35, 0.3, length(p)), 0.55);                 // vignette
-  col += (hash21(gl_FragCoord.xy + fract(uTime)) - 0.5) / 120.0;            // dither, no banding in the dark
   gl_FragColor = vec4(col, 1.0);
 }`
 

@@ -1,13 +1,12 @@
 import {
   Group, Mesh, SphereGeometry, ShaderMaterial, BackSide, AdditiveBlending, BufferGeometry, Float32BufferAttribute, LineSegments, Points,
-  TextureLoader, LinearFilter, Vector3, MathUtils,
+  Vector3, MathUtils,
 } from 'three'
-import landMask from '../landMask.js'
-import { HALFTONE, GLOW_FRAG } from './glsl.js'
+import {loadCoast,rubySurface} from './ruby.js'
+import { GLOW_FRAG } from './glsl.js'
 
 /*
-  The earth of the banner: red land and dark sea, a bright limb, and the banner's halftone dots printed over the continents.
-  The continents are real (a 512x256 land mask, inlined). Dhaka is the heart of the story: a beacon pulses on it,
+  The cover globe, with a beacon at Dhaka
   and light arcs run from Dhaka to the rest of the world one by one while the page scrolls ("the festival reaches out").
   Also here: the ring of year ticks used by the "25 years" chapter.
 */
@@ -28,32 +27,17 @@ void main() {
   gl_Position = projectionMatrix * mv;
 }`
 const CORE_FRAG = /* glsl */`
-${HALFTONE}
-uniform sampler2D uLand; uniform float uAlpha, uPix, uTime, uPulse; uniform vec3 uLight, uDhaka;
+${rubySurface}
+uniform sampler2D uLand; uniform float uAlpha, uTime, uPulse; uniform vec3 uDhaka;
 varying vec3 vPos, vN, vV;
 void main() {
   vec3 n = normalize(vPos);
-  vec2 uv = vec2(atan(n.x, n.z) / 6.2831853 + 0.5, asin(clamp(n.y, -1.0, 1.0)) / 3.1415926 + 0.5);
-  float land = texture2D(uLand, uv).r;
-  vec3 N = normalize(vN), V = normalize(vV);
-  float lit = smoothstep(-0.3, 0.85, dot(N, uLight));
-  float fres = pow(1.0 - max(dot(N, V), 0.0), 5.0);
-
-  vec3 sea = mix(vec3(0.026, 0.003, 0.012), vec3(0.085, 0.010, 0.036), lit);
-  vec3 ground = mix(vec3(0.17, 0.016, 0.058), vec3(0.34, 0.040, 0.105), lit);
-  vec3 col = mix(sea, ground, land);
-  col += vec3(1.0, 0.52, 0.52) * clamp(fwidth(land) * 3.0, 0.0, 1.0) * 0.28 * (0.35 + lit);   // bright coastlines
-
-  // the banner's halftone, printed over the land
-  float ht = halftone(gl_FragCoord.xy, 7.0 * uPix, land * (0.10 + 0.9 * lit));
-  col = mix(col, vec3(1.0, 0.85, 0.79), ht * 0.20 * land);
-
+  vec3 col = ruby(uLand, n, normalize(vN), normalize(vV));
   // Bangladesh glows, and a click sends a ring out from Dhaka
   float dd = acos(clamp(dot(n, uDhaka), -1.0, 1.0));
-  col += vec3(1.0, 0.32, 0.30) * smoothstep(0.15, 0.0, dd) * land * (0.16 + 0.06 * sin(uTime * 1.6));
+  col += vec3(1.0, 0.32, 0.30) * (1.0 - smoothstep(0.0, 0.15, dd)) * (0.16 + 0.06 * sin(uTime * 1.6));
   col += vec3(1.0, 0.5, 0.5) * exp(-pow((dd - uPulse * 1.7) * 13.0, 2.0)) * step(0.0, uPulse) * (1.0 - uPulse);
 
-  col += vec3(1.0, 0.21, 0.33) * fres * (0.25 + 0.75 * lit) * 0.9;
   gl_FragColor = vec4(col * uAlpha, uAlpha);
 }`
 
@@ -129,12 +113,11 @@ export function createEarth(U, { years = 25, small = false } = {}) {
   const spin = new Group()            // which part of the world faces us
   planet.add(spin)
 
-  const land = new TextureLoader().load(landMask)
-  land.minFilter = land.magFilter = LinearFilter; land.generateMipmaps = false
+  const land = loadCoast()
 
   const dhaka = ll(DHAKA.lat, DHAKA.lon)
-  const coreU = { uLand: { value: land }, uAlpha: { value: 1 }, uPix: U.uPix, uTime: U.uTime, uPulse: { value: -1 }, uLight: { value: new Vector3(-0.38, 0.78, 0.5).normalize() }, uDhaka: { value: dhaka } }
-  const core = new Mesh(new SphereGeometry(1, small ? 64 : 96, small ? 40 : 64),
+  const coreU = { uLand: { value: land }, uAlpha: { value: 1 }, uPix: U.uPix, uTime: U.uTime, uPulse: { value: -1 }, uDhaka: { value: dhaka } }
+  const core = new Mesh(new SphereGeometry(1, small ? 96 : 144, small ? 60 : 96),
     new ShaderMaterial({ vertexShader: CORE_VERT, fragmentShader: CORE_FRAG, uniforms: coreU, transparent: true, premultipliedAlpha: true }))
   core.renderOrder = 2; spin.add(core)
 
@@ -201,7 +184,7 @@ export function createEarth(U, { years = 25, small = false } = {}) {
   yearRing.frustumCulled = false; yearRing.renderOrder = 6; planet.add(yearRing)
 
   return {
-    planet, spin, dhaka, coreU, atmU, netU, nodeU, beaconU, yearU, core,
+    yearRing, planet, spin, dhaka, coreU, atmU, netU, nodeU, beaconU, yearU, core,
     // arcs' travelling lights
     updateHeads(t) {
       const a = hg.attributes.position

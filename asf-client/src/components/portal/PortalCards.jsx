@@ -1,3 +1,4 @@
+import TicketArt from './TicketArt.jsx'
 import '../../styles/portals.css'
 import { Link } from 'react-router-dom'
 import StatusTag from './StatusTag.jsx'
@@ -62,15 +63,3 @@ export function PortalLinks() {
     </nav>
   )
 }
-
-function TicketArt({index}) {
-  return <svg className="af-lines" viewBox="-110 -95 220 190" fill="none" stroke="currentColor" strokeWidth=".9" aria-hidden="true">
-    {Array.from({length:25},(_,i)=>{
-      const r=i*3.5
-      if(index===0)return <ellipse key={i} transform={'rotate('+r+')'} rx="89" ry={20+i}/>
-      if(index===1)return <rect key={i} transform={'rotate('+r+')'} x={-74+i} y={-74+i} width={148-2*i} height={148-2*i} rx="14"/>
-      return <ellipse key={i} transform={'rotate('+i*14.4+')'} cx="52" rx="40" ry="25"/>
-    })}
-  </svg>
-}
-

@@ -21,7 +21,7 @@ export function mountShow(el,setOpening,setPaused){
  let firstHello=intro?11.43:age+2.15
  const cache={}
  function set(k,v){
-   const value=Number(v.toFixed(4))
+   const value=Number(v.toFixed(5))
    if(cache[k]!==value){stage.style.setProperty('--'+k,String(value));cache[k]=value}
  }
  const reduced=()=>{if(quiet.matches){resumeAtTop=false;intro=false;age=12.6;paused=true;sync();request()}}
@@ -90,8 +90,8 @@ export function mountShow(el,setOpening,setPaused){
  function frame(now){
    raf=0
    if(!active||disposed||document.hidden)return
-   if(!stale&&now-last<24){request();return}
-   const dt=last?Math.min(.32,(now-last)*.001):0
+   if(!stale&&now-last<15){request();return}
+   const dt=last?Math.min(.4,(now-last)*.001):0
    last=now
    const target=el.offsetHeight<=stage.offsetHeight?0:sat((stage.getBoundingClientRect().top-el.getBoundingClientRect().top)/(el.offsetHeight-stage.offsetHeight))
    progress=paused||quiet.matches?target:progress+(target-progress)*(1-Math.exp(-dt*9))
@@ -149,6 +149,7 @@ export function mountShow(el,setOpening,setPaused){
  return {
    pause(){
     paused=!paused
+    if(paused&&intro){intro=false;age=12.6;resumeAtTop=false;firstHello=age+2.15}
     if(!paused&&!prepared)prepare()
     last=0;sync();request()
    },

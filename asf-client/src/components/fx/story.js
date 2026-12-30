@@ -38,38 +38,48 @@ export function chapterPose(name, side, c) {
     // the banner itself is on screen here; this is the pose the stage glides out of when the hero scrolls away
     case 'hero': return cap(c, -0.74, 0.9, { ca: 0, ta: 0.5, aa: 0.4, net: 0 })
     // 01: the earth rises, the cyborg stands guard, the tower lights up
-    case 'join': return cap(c, -0.66, 0.85, { alt: 0.06, net: 0.25, cv: -0.22 })
+    case 'join': return cap(c, -0.51, 0.94, { alt: 0.06, net: 0.25, cv: -0.22 })
     // 02: light runs from Dhaka to the world, one arc after the other
-    case 'stats': return cap(c, -0.62, 0.85, { alt: 0.16, net: 1, cv: -0.12, elon: 84, et: 62, glow: 1.15 })
+    case 'stats': return pose({eu:-.42, ev:-.67,er:1.12,ea:.91,alt:.36,net:.74,am:1,yr:.5,et:28,ta:.24,ca:0})
     // 03: the free half of the screen takes the whole globe, the arcs leave the tower and circle it, 25 years light up
     case 'legacy': {
-      const p = pose({ eu: -0.5, ev: 0.0, er: 0.52, ea: 1, elon: 90, elat: 24, et: 14, net: 0.7, am: 1, aa: 1, yr: 1, ta: 0, cv: -0.34, cy: -0.25, alt: 0.42, glow: 0.8, shafts: 0.7 })
+      const p = pose({ eu:-.46,ev:-.06,er:.58,ea:1,elon:90,elat:24,et:10,net:.85,am:1,aa:1,yr:1,ta:0,ca:0,alt:.54,glow:1.34,shafts:.94 })
       return side === 'right' ? { ...p, eu: -p.eu } : p
     }
     // 04: the countdown. Dhaka sits on the horizon at the left, and the rocket of the logo lifts off for March
-    case 'timer': return cap(c, -0.7, 1, { eu: -0.6, elon: 90, et: 80, alt: 0.5, net: 0.2, glow: 1.0, shafts: 1.1, cv: -0.3, rk: 1, aa: 0.5 })
+    case 'timer': return pose({eu:-.72,ev:-1.17,er:.94,ea:1,elon:90,et:58,alt:.57,net:.32,glow:1.27,shafts:1.1,ca:.68,cv:-.3,rk:1,aa:.72,ta:.25})
     // 05: the orbit picker has its own big ring: the earth steps back
-    case 'orbit': return cap(c, -0.9, 0.45, { alt: 0.72, net: 0.1, aa: 0.5, cs: 0.7, cv: -0.3 })
+    case 'orbit': return pose({eu:1,ev:-.7,er:.87,ea:.55,alt:.95,net:.15,am:.98,aa:.7,ta:.3,ca:0,glow:.75})
     // 06: the guardian comes close to answer
-    case 'faq': return cap(c, -0.8, 0.7, { alt: 0.86, net: 0.2, cs: 0.85, cv: -0.1, elon: 100 })
+    case 'faq': return pose({eu:-.68,ev:-.55,er:.52,ea:.87,alt:.78,net:.41,am:1,aa:1,cs:.85,cv:-.1,elon:105,et:9,ta:.24})
     // 07: deep sky, the world with all its lights
-    case 'partners': return cap(c, -0.85, 0.6, { alt: 1, net: 1, cs: 0.8, cv: -0.3, shafts: 0.6, elon: 60 })
+    case 'partners': return cap(c,-.31,.94,{alt:.52,net:.87,cs:.82,cv:-.3,shafts:.9,elon:60,glow:1.45})
     default: return cap(c, -0.7, 0.85, { alt: 0.1 })
   }
 }
 
 /* any other page: scrolling is the ascent. sp = how far down the page you are, 0..1 */
-export function genericPose(sp, c) {
-  return cap(c, -0.82 - 0.08 * Math.sin(sp * 5.5), 0.8, {
-    elon: 70 + sp * 150, elat: 22 + 8 * Math.sin(sp * 5), et: 64,
-    net: 0.25 + 0.75 * smooth(0.25, 0.75, sp), alt: sp, glow: 1.15 - 0.45 * sp, shafts: 1 - 0.3 * sp,
-    cv: -0.16 - 0.2 * sp, cs: 0.72 - 0.08 * sp, aa: 0.85,
+export function genericPose(sp, c, path) {
+  // The right side of the heading opens onto a different meridian on every route.
+  const routes = { '/about':0, '/segments':1, '/schedule':2, '/committee':3, '/how-to-join':4, '/faq':5 }
+  const theme = routes[path] ?? 6
+  const lift = smooth(0, .68, c.pan)
+  const orbit = smooth(.2, 1, sp)
+  const s = Math.sin(sp * Math.PI * 2)
+  return pose({
+    eu: .54 + .37 * lift - 1.72 * orbit,
+    ev: .29 - lift * .8 - .45 * orbit,
+    er: .43 + .45 * lift + .2 * s, ea: .97 - .32 * lift,
+    elon: 42 + theme * 32 + sp * 248, elat: 22 + 12 * s, et: 7 + 43 * orbit,
+    net: .4 + .6 * sp, alt: .37 + sp * .53, glow: 1.27 - .25 * sp, shafts: .94,
+    cv: -.26, cs: .69, ca: lift * .67, aa: .98, am: 1, ta: .53, yr: theme === 0 ? .88 : 0,
+    rk: theme === 2 ? lift : 0,
   })
 }
 
 /* the small caption beside the tower */
 const CHAPTER = { join: 'Pick your door', stats: 'The festival in numbers', legacy: 'years of light', timer: 'Countdown', orbit: 'Choose your orbit', faq: 'Questions', partners: 'Our partners' }
-const ORDER = ['join', 'stats', 'legacy', 'timer', 'orbit', 'faq', 'partners']
+const ORDER = ['join', 'legacy', 'stats', 'timer', 'orbit', 'faq', 'partners']
 const PAGE = { '/about': 'About the festival', '/segments': 'Segments', '/schedule': 'Schedule', '/committee': 'Committee', '/how-to-join': 'How to join', '/faq': 'Questions', '/login': 'Sign in', '/signup': 'Sign up', '/dashboard': 'Dashboard' }
 
 export function caption(path, chapterName, years, sp) {
