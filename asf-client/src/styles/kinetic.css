@@ -160,3 +160,13 @@
  .af-front .history-flight .af-legacy{display:block}
  .af-front .history-flight .chronicle{margin:auto;padding-inline:var(--rim)}
 }
+
+.af-inside .event-illustration{
+ position:relative;isolation:isolate;display:grid;place-items:center;overflow:hidden;
+ background:linear-gradient(125deg,#4804163d,#4606198f),url('/img/hero/hero-bg.webp') center bottom/cover
+}
+.af-inside .evp__pic.event-illustration{aspect-ratio:4/3}
+.af-inside .event-illustration .af-lines,.af-inside .event-illustration img{
+ position:absolute;inset:7% 10%;width:80%;height:86%;object-fit:contain;color:#ffebc5;animation:none
+}
+.af-inside .event-illustration img{inset:13% 15%;width:70%;height:74%}

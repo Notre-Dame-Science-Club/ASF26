@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import EventCover from '../components/EventCover.jsx'
+import { useEffect } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import SegmentLogo from '../components/SegmentLogo.jsx'
 import { Row, Paras, Cta } from '../components/EventInfo.jsx'
@@ -14,13 +15,6 @@ import { setPending } from '../lib/pending.js'
   Content and live registration state come from the API through useFestSegments (data/events.js only fills in
   while the API has not answered or is unreachable). An event the admin hid or deleted is simply not found.
 */
-/* The picture of this event (admin panel, Events). A placeholder until one is uploaded; never the segment logo. */
-function EventPicture({ event: e }) {
-  const [failed, setFailed] = useState(false)
-  if (!e.imageUrl || failed) return <div className="evp__pic evp__pic--empty" aria-hidden="true">Event picture</div>
-  return <img className="evp__pic" src={e.imageUrl} alt={e.name} onError={() => setFailed(true)} />
-}
-
 export default function EventDetail() {
   const { eventId } = useParams()
   const navigate = useNavigate()
@@ -62,7 +56,7 @@ export default function EventDetail() {
 
         <div className="evp__hero">
           <div className="evp__visual">
-            <EventPicture key={e.imageUrl || e.id} event={e} />
+            <EventCover event={e} detail />
             <div className="evp__segrow">
               <SegmentLogo segment={seg} number={segIndex + 1} size="sm" />
               <p className="evp__seg">{seg.name}</p>
@@ -138,3 +132,4 @@ export default function EventDetail() {
     </>
   )
 }
+

@@ -17,7 +17,7 @@ export default function Home() {
   const [sky,setSky]=useState(false)
   useEffect(()=>{
     if(!window.IntersectionObserver || navigator.connection?.saveData || matchMedia('(prefers-reduced-motion: reduce)').matches)return
-    const observer=new IntersectionObserver(([entry])=>setSky(entry.isIntersecting),{rootMargin:'220px'})
+    const observer=new IntersectionObserver(([entry])=>setSky(entry.isIntersecting),{rootMargin:'720px'})
     observer.observe(journal.current)
     return ()=>observer.disconnect()
   },[])

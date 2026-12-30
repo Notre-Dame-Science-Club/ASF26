@@ -25,7 +25,7 @@ export default function FxField() {
         } catch (err) { console.warn('3D background off:', err) }
       }).catch((err) => console.warn('3D background off:', err))
     }
-    const idle = window.requestIdleCallback ? window.requestIdleCallback(start, { timeout: 1500 }) : window.setTimeout(start, 400)
+    const idle = window.requestIdleCallback ? window.requestIdleCallback(start, { timeout: 380 }) : window.setTimeout(start, 100)
     return () => {
       dead = true
       if (window.cancelIdleCallback) window.cancelIdleCallback(idle); else window.clearTimeout(idle)

@@ -1,3 +1,5 @@
+import {createMark} from './buildMark.js'
+
 const sat=x=>Math.max(0,Math.min(1,x))
 const ramp=(a,b,x)=>sat((x-a)/(b-a))
 const ease=x=>x*x*(3-2*x)
@@ -96,7 +98,7 @@ export function mountShow(el,setOpening,setPaused){
    const target=el.offsetHeight<=stage.offsetHeight?0:sat((stage.getBoundingClientRect().top-el.getBoundingClientRect().top)/(el.offsetHeight-stage.offsetHeight))
    progress=paused||quiet.matches?target:progress+(target-progress)*(1-Math.exp(-dt*9))
    if(Math.abs(progress-target)<.0004)progress=target
-   if(!paused&&prepared){
+   if(!paused){
     if(target>.35&&!dismissed)resumeAtTop=true
     if(resumeAtTop&&target<.003&&window.scrollY<8){
       intro=true;age=0;firstHello=11.43;resumeAtTop=false;progress=0;sync()
@@ -110,7 +112,7 @@ export function mountShow(el,setOpening,setPaused){
    }
    if(stale||!paused||target!==progress)render()
    stale=false
-   if(!paused&&prepared)request()
+   if(!paused)request()
  }
  const invalidate=()=>{stale=true;request()}
  function on(target,event,handler,opts={}){target.addEventListener(event,handler,{signal:signal.signal,...opts})}
@@ -132,20 +134,27 @@ export function mountShow(el,setOpening,setPaused){
    if(active){last=0;invalidate()}
  })
  observer?.observe(el)
- async function prepare(){
+ // The vector mark starts with the page. WebGL streams independently, so a
+ // slow GPU or network never consumes the logo assembly while showing a still.
+ function prepare(){
    if(busy||disposed)return
-   busy=true
-   const work=[]
-   if(!paint)work.push(import('./buildMark.js').then(lib=>{if(!disposed)paint=lib.createMark(mark)}))
-   if(!scene&&window.WebGL2RenderingContext)work.push(import('./voyage.js').then(lib=>{if(!disposed)scene=lib.createVoyage(sky)}))
-   await Promise.allSettled(work)
-   if(disposed)return
-   prepared=true;busy=false;last=0;sync();request()
+   try { paint=createMark(mark) } catch { paint=null }
+   prepared=true
+   if(window.WebGL2RenderingContext){
+     busy=true
+     import('./voyage.js').then(lib=>{
+       if(disposed)return
+       scene=lib.createVoyage(sky)
+       sync();request()
+     }).catch(()=>{ /* The original print artwork stays visible. */ })
+       .finally(()=>{busy=false})
+   }
+   sync();request()
  }
  const links=q('.visit')
- const deadline=setTimeout(()=>{if(!prepared&&busy){prepared=true;request()}},1800)
- sync();render()
  if(!paused)prepare()
+ else sync()
+ render()
  return {
    pause(){
     paused=!paused
@@ -164,7 +173,7 @@ export function mountShow(el,setOpening,setPaused){
     last=0;sync();request()
    },
    dispose(){
-    disposed=true;signal.abort();clearTimeout(deadline)
+    disposed=true;signal.abort()
     observer?.disconnect();cancelAnimationFrame(raf)
     scene?.dispose()
    }

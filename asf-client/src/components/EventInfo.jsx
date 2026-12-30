@@ -1,3 +1,4 @@
+import EventCover from './EventCover.jsx'
 import { Link } from 'react-router-dom'
 import { ALL_CATEGORIES, teamLabel, modeLabel, feeLabel } from '../data/events.js'
 import useRegister from '../lib/useRegister.js'
@@ -52,7 +53,7 @@ export default function EventInfo({ event: e, live, loaded }) {
 
   return (
     <li className="ev" id={e.id}>
-      {e.imageUrl && <img className="af-event-photo" src={e.imageUrl} alt="" loading="lazy" onError={ev=>{ev.currentTarget.hidden=true}} />}
+      <EventCover event={e} />
       {e.sub && <p className="ev__eyebrow">{e.sub}</p>}
       <h3 className="ev__name"><Link to={`/events/${e.id}`} className="ev__link">{e.name}</Link></h3>
       <ul className="badges" aria-label="Event facts">

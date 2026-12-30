@@ -29,7 +29,7 @@ export default function OrbitSection({segments,loaded}) {
          view.visible(visible)
        }catch{target.hidden=true}
      }
-   },{rootMargin:'80px'})
+   },{rootMargin:'420px'})
    io.observe(target)
    return ()=>{live=false;io.disconnect();view?.dispose()}
  },[Boolean(count)])
