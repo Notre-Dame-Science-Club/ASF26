@@ -3,10 +3,10 @@ import { Link } from 'react-router-dom'
 import { Symbol } from '../hero/Hero.jsx'
 
 const stops = [
-  [0, 'Above Motijheel', 'A legacy in motion', 'since 1955'],
-  [.44, 'Ganguly Bhaban', 'A festival in evolution', 'since 2001'],
-  [.7, 'The quadrangle', 'Notre Dame', 'College, Dhaka'],
-  [.99, 'Fr. Timm Bhaban', 'Science in', 'Human Welfare']
+  [0, 'Above Motijheel', 'Notre Dame', 'College, Dhaka'],
+  [.44, 'Ganguly Bhaban', 'Ganguly', 'Bhaban'],
+  [.7, 'The quadrangle', 'Inside the', 'quadrangle'],
+  [.99, 'Fr. Timm Bhaban', 'Fr. Timm', 'Bhaban']
 ]
 const clamp = (v, a=0, b=1) => Math.min(b, Math.max(a,v))
 

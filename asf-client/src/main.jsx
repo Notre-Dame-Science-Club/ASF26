@@ -7,6 +7,7 @@ import './styles.css'
 import './styles/theme.css'
 import './styles/flight.css'
 import './styles/journey.css'
+import './styles/launch.css'
 
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>

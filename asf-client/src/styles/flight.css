@@ -36,7 +36,7 @@
  .af-nav .nav__links .btn {margin:0;min-height:44px}
  .af-nav .btn--ghost{border-color:var(--rule)}
 }
-.af-front{isolation:isolate;color:var(--pearl);background:#110309;overflow:clip}
+.af-front{isolation:isolate;color:var(--pearl);background:transparent;overflow:clip}
 html:has(.af-front),html:has(.af-inside){scroll-padding-top:0}
 .af-front :where(section[id]),.af-inside [id]{scroll-margin-top:calc(var(--nav-size) + 8px)}
 .af-front .wrap{width:min(1500px,100%);padding-inline:var(--rim)}
@@ -44,94 +44,11 @@ html:has(.af-front),html:has(.af-inside){scroll-padding-top:0}
 .af-front button{cursor:pointer}
 .af-front button:disabled{cursor:default}
 .af-front :focus-visible,.af-nav :focus-visible{outline:2px solid #fff2dd;outline-offset:5px}
-.af-front :is(.af-rail button,.af-scroll,.af-eyebrow,.kicker,.af-label){font:700 clamp(.64rem,.74vw,.82rem)/1.5 var(--body);letter-spacing:.202em;text-transform:uppercase}
-.af-hero{
-  min-height:calc(100svh - var(--nav-size));position:relative;display:grid;align-items:center;
-  isolation:isolate;overflow:clip;padding:clamp(25px,4svh,68px) var(--rim) clamp(97px,11.6svh,146px);
-  background:radial-gradient(ellipse at 17% 58%,#480516 0,transparent 47%),radial-gradient(ellipse at 58% 65%,#450413,transparent 49%),#160109;
-}
-.af-hero::before{content:"";z-index:-3;position:absolute;inset:0;background:url('/img/hero/hero-bg.webp') center / cover;opacity:.28;mask-image:linear-gradient(90deg,black,transparent 75%)}
-.af-hero::after{content:"";z-index:-1;position:absolute;inset:auto 0 0;height:22%;background:linear-gradient(transparent,#100309f5);pointer-events:none}
-.af-art{position:absolute;z-index:-2;width:min(63vw,108svh);aspect-ratio:1;right:0;top:48%;transform:translate(var(--art-x,0),calc(-48% + var(--art-y,0px))) scale(var(--art-scale,1.02));transform-origin:62% 48%;mask-image:linear-gradient(90deg,transparent,#000 14%);pointer-events:none}
-.af-art>img,.af-art>canvas{display:block;width:100%;height:100%;position:absolute;inset:0;object-fit:contain;mask-image:linear-gradient(transparent 0%,black 8% 92%,transparent)}
-.af-art>img{opacity:0;transform:scale(1.14);transition:opacity .8s,transform 1.6s cubic-bezier(.2,.75,.2,1)}
-.af-art>img.is-lit{opacity:1;transform:none}
-.af-art canvas{mix-blend-mode:screen}
-.af-pulse{display:block;position:absolute;top:56.9%;left:28.1%;width:17%;aspect-ratio:1;translate:-50% -50%;background:radial-gradient(#fff8dd 0%,#ff995e75 7%,#ff3c232e 26%,transparent 64%);border-radius:50%;mix-blend-mode:screen;animation:afSpark 3.9s ease-in-out infinite;pointer-events:none}
-.af-art[data-chapter="1"] .af-pulse{top:63%;left:51%;width:29%}
-.af-art[data-chapter="2"] .af-pulse{display:none}
-@keyframes afSpark{50%{scale:1.5;opacity:.55}}
-.af-identity{width:49%;position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;justify-self:start}
-.af-eyebrow{display:flex;gap:1.1em;align-items:center;justify-content:center;color:var(--ice)}
-.af-eyebrow::before,.af-eyebrow::after{content:"";width:clamp(14px,2.3vw,52px);height:1px;background:linear-gradient(90deg,transparent,#fa4668)}
-.af-eyebrow::after{scale:-1 1}
-.af-identity h1{width:min(35vw,54svh);margin:clamp(10px,2vh,28px) 0 .2rem;line-height:0;max-width:95%}
-.af-identity .hero-logo{width:100%;height:auto;overflow:visible}
-.af-motto{font:400 clamp(1.55rem,min(2.55vw,4.4svh),4.2rem)/1.17 var(--serif);letter-spacing:-.044em;margin-top:clamp(5px,1.5svh,22px)}
-.af-motto em{color:#ff637b;font-weight:400}
-.af-when,.af-actions{display:flex;align-items:center;justify-content:center;gap:clamp(10px,1.2vw,22px)}
-.af-when{margin-top:clamp(16px,2.65svh,38px)}
-.af-when a{display:flex;align-items:center;gap:.65em;color:#ffece2;font:600 clamp(.78rem,1vw,1.15rem)/1.3 var(--body);text-decoration:none;white-space:nowrap}
-.af-when a+a{border-left:1px solid #f5d7ce50;padding-left:clamp(10px,1.2vw,22px)}
-.af-when a:hover{text-decoration:underline;text-underline-offset:.4em}
-.af-when svg{color:#ff6579;width:1.25em;height:1.25em}
-.af-actions{margin-top:clamp(22px,3.7svh,52px)}
-.af-actions>a,.af-link{font:700 clamp(.9rem,1.04vw,1.18rem)/1.1 var(--body);display:inline-flex;align-items:center;justify-content:center;gap:.75em;padding:1em 1.74em;color:#fff9f0;text-decoration:none;min-height:48px;border:1px solid #ffe9dc63;border-radius:99px;transition:color .3s,background .3s,transform .3s,border-color .3s}
-.af-actions .af-primary{background:#ed1742;border-color:transparent;box-shadow:0 4px 40px #fd073630}
-.af-actions a:hover,.af-link:hover{background:var(--pearl);color:#26020b;transform:translateY(-3px);border-color:transparent}
-.af-actions svg,.af-link svg{transition:transform .35s}
-.af-actions a:hover svg,.af-link:hover svg{transform:rotate(12deg)}
-.af-rail{position:absolute;left:var(--rim);right:var(--rim);bottom:clamp(16px,3svh,52px);display:flex;gap:2.5vw;align-items:center}
-.af-scroll,.af-steps,.af-steps button,.af-pause{display:flex;align-items:center;gap:1em;color:#ffe4db;background:none;border:0;text-decoration:none;padding:0}
-.af-steps{margin-left:auto;gap:clamp(18px,2vw,52px)}
-.af-steps button{position:relative;min-height:44px;gap:.65em;opacity:.7;transition:opacity .4s;letter-spacing:.14em}
-.af-steps button span{color:#f88b96;font-size:.94em;letter-spacing:0}
-.af-steps button[aria-pressed=true],.af-steps button:hover{opacity:1}
-.af-steps button[aria-pressed=true]::after{content:"";position:absolute;bottom:2px;height:2px;left:0;width:100%;background:var(--cherry)}
-.af-scroll svg{color:var(--peach);animation:afHint 2.5s ease-in-out infinite}
-.af-scroll:hover{color:white}
-@keyframes afHint{50%{transform:translateY(5px)}}
-.af-pause{width:40px;height:40px;border:1px solid #fff1d954;border-radius:50%;justify-content:center}
-.af-pause:hover{background:#ffffff22}
-.af-still *{animation-play-state:paused!important;transition-duration:0s!important}
-@media(min-aspect-ratio:17/9) and (min-width:901px){
- .af-art{top:50%;width:min(59vw,119svh);right:1%}
- .af-identity{width:51%}
-}
-@media(max-aspect-ratio:7/5) and (min-width:901px){
- .af-identity h1{width:39vw}
- .af-art{width:68vw;right:-5%}
- .af-when{flex-direction:column}
- .af-when a+a{border:0;padding:0}
-}
-@media(max-width:900px){
- .af-hero{align-content:end;padding:clamp(245px,73vw,510px) 20px 92px;background:radial-gradient(ellipse at 50% 56%,#470513 0,transparent 65%),#160309}
- .af-identity{width:100%}
- .af-art{width:clamp(370px,100vw,730px);top:0;right:50%;transform:translate(50%,calc(-6% + var(--art-y,0px))) scale(var(--art-scale,1.02));mask-image:linear-gradient(to bottom,black 46%,transparent 84%)}
- .af-art img{mask-image:linear-gradient(to right,transparent,black 12% 92%,transparent)}
- .af-identity h1{width:clamp(224px,67vw,352px);margin:10px auto 0}
- .af-motto{font-size:clamp(1.45rem,5.6vw,2rem)}
- .af-when{margin-top:18px;gap:10px}
- .af-when a{font-size:clamp(.67rem,2.7vw,.93rem);gap:.45em}
- .af-actions{gap:10px;margin-top:22px;width:100%}
- .af-actions>a{font-size:clamp(.78rem,3.1vw,.94rem);padding:.9em 1.26em;gap:.5em}
- .af-actions svg{width:17px}
- .af-scroll{font-size:0!important;border:1px solid #ffffff50;border-radius:50%;width:37px;height:37px;justify-content:center}
- .af-rail{left:16px;right:16px;bottom:19px;gap:10px;justify-content:space-between}
- .af-steps{margin:0;gap:clamp(12px,3.8vw,33px)}
- .af-rail .af-steps button{font-size:.63rem;letter-spacing:.095em}
- .af-rail .af-steps span{display:none}
- .af-rail .af-pause{width:37px;height:37px}
-}
-@media(max-width:380px){
- .af-hero{padding-inline:10px}
- .af-when{flex-direction:column;gap:6px}
- .af-when a+a{border:0;padding:0}
- .af-actions a{padding-inline:.84em}
- .af-eyebrow{letter-spacing:.11em}
- .af-rail{left:9px;right:9px}
- .af-steps{gap:10px}
-}
+.af-front :is(.kicker,.af-label){font:700 clamp(.64rem,.74vw,.82rem)/1.5 var(--body);letter-spacing:.202em;text-transform:uppercase}
+.af-link{font:700 clamp(.9rem,1.04vw,1.18rem)/1.1 var(--body);display:inline-flex;align-items:center;justify-content:center;gap:.75em;padding:1em 1.74em;color:#fff9f0;text-decoration:none;min-height:48px;border:1px solid #ffe9dc63;border-radius:99px;transition:color .3s,background .3s,transform .3s,border-color .3s}
+.af-link:hover{background:var(--pearl);color:#26020b;transform:translateY(-3px);border-color:transparent}
+.af-link svg{transition:transform .35s}
+.af-link:hover svg{transform:rotate(12deg)}
 @media(prefers-reduced-motion:reduce){
  html:has(.af-nav){scroll-behavior:auto}
  .af-front *,.af-front *::before,.af-front *::after,.af-nav *{animation:none!important;transition:none!important}

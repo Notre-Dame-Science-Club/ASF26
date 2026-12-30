@@ -13,7 +13,7 @@ export default function OrbitRing({ segments, activeId, onSelect }) {
     <div className="orbit__ring">
       <span className="orbit__track" aria-hidden="true" />
       <div className="orbit__core" aria-hidden="true">
-        <SegmentLogo key={active.id} segment={active} number={index + 1} size="xl" />
+        {active.logoUrl && <SegmentLogo key={active.id} segment={active} number={index + 1} size="xl" />}
       </div>
       {segments.map((s, i) => {
         const a = -Math.PI / 2 + (i * 2 * Math.PI) / n
@@ -35,3 +35,4 @@ export default function OrbitRing({ segments, activeId, onSelect }) {
     </div>
   )
 }
+
