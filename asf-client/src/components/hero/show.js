@@ -12,6 +12,8 @@ export function mountShow(el,setOpening,setPaused){
  const quiet=matchMedia('(prefers-reduced-motion: reduce)')
  const disabled=quiet.matches||navigator.connection?.saveData
  let intro=!disabled&&!location.hash&&!window.scrollY
+ // A fast scroll or direct section link must not consume the opening sequence.
+ let resumeAtTop=!intro&&!disabled, dismissed=false
  let paused=Boolean(disabled),active=true,raf=0,last=0,t=0
  let px=0,py=0,tx=0,ty=0,progress=0,age=intro?0:12.6
  let scene,paint,disposed=false,prepared=false,stale=true,busy=false
@@ -22,7 +24,7 @@ export function mountShow(el,setOpening,setPaused){
    const value=Number(v.toFixed(4))
    if(cache[k]!==value){stage.style.setProperty('--'+k,String(value));cache[k]=value}
  }
- const reduced=()=>{if(quiet.matches){intro=false;age=12.6;paused=true;sync();request()}}
+ const reduced=()=>{if(quiet.matches){resumeAtTop=false;intro=false;age=12.6;paused=true;sync();request()}}
  function sync(){
    setOpening(intro);setPaused(paused)
    el.classList.toggle('frame-held',paused)
@@ -43,7 +45,11 @@ export function mountShow(el,setOpening,setPaused){
    const rise=pct(4.68,5.76,period)
    set('reveal',rise*(1-exit))
    set('same',pct(.55,1,period))
-   set('poster',pct(5.1,7.74,period)*(1-pct(.05,.35,progress)))
+   set('poster',1-pct(.05,.35,progress))
+   set('dock',pct(6.38,8.36,period))
+   set('spark',pct(4.58,5.02,period)*(1-pct(5.02,5.66,period)))
+   set('echo',pct(.05,1.47,period)*(1-pct(4.4,6.7,period)))
+   for(let i=0;i<5;i++)set('bill'+i,pct(7.05+i*.22,7.85+i*.22,period))
    set('detail',pct(8.68,10.04,period)*(1-exit))
    set('ride',progress)
    set('exit',exit)
@@ -64,7 +70,9 @@ export function mountShow(el,setOpening,setPaused){
     const op=pct(a,a+.16,progress)*(1-pct(b-.17,b,progress))
     message(travel[i],op,.78+.29*n,18*(1-n)-24*n*n,-50)
    }
-   if(links.inert!==(progress>.22))links.inert=progress>.22
+   const early=intro&&period<8.45
+   el.classList.toggle('in-prologue',early)
+   if(links.inert!==(early||progress>.22))links.inert=early||progress>.22
    if(scene){
     try{scene.render(t,period,progress,px,py)}
     catch{scene.dispose();scene=null;sync()}
@@ -89,9 +97,13 @@ export function mountShow(el,setOpening,setPaused){
    progress=paused||quiet.matches?target:progress+(target-progress)*(1-Math.exp(-dt*9))
    if(Math.abs(progress-target)<.0004)progress=target
    if(!paused&&prepared){
+    if(target>.35&&!dismissed)resumeAtTop=true
+    if(resumeAtTop&&target<.003&&window.scrollY<8){
+      intro=true;age=0;firstHello=11.43;resumeAtTop=false;progress=0;sync()
+    }
     t+=dt;age+=dt
     if(intro&&(age>=10.95||target>.06)){
-      if(target>.06){age=12.6;firstHello=age+2.15}
+      if(target>.06){resumeAtTop=true;age=12.6;firstHello=age+2.15}
       intro=false;sync()
     }
     px+=(tx-px)*(1-Math.exp(-dt*4));py+=(ty-py)*(1-Math.exp(-dt*4))
@@ -110,7 +122,10 @@ export function mountShow(el,setOpening,setPaused){
  })
  on(stage,'pointerleave',()=>{tx=ty=0})
  on(document,'visibilitychange',()=>{last=0;request()})
- on(window,'scroll',invalidate,{passive:true});on(window,'resize',invalidate)
+ on(window,'scroll',()=>{
+   if(!paused&&!dismissed&&window.scrollY>innerHeight*.42)resumeAtTop=true
+   invalidate()
+ },{passive:true});on(window,'resize',invalidate)
  on(quiet,'change',reduced)
  const observer=window.IntersectionObserver&&new IntersectionObserver(([e])=>{
    active=e.isIntersecting
@@ -138,9 +153,10 @@ export function mountShow(el,setOpening,setPaused){
     last=0;sync();request()
    },
    toggleIntro(){
-    if(intro){intro=false;age=12.6;firstHello=age+2.15}
+    if(intro){dismissed=true;resumeAtTop=false;intro=false;age=12.6;firstHello=age+2.15}
     else{
-     if(progress>.02)el.scrollIntoView({behavior:'instant'})
+     if(window.scrollY>0)window.scrollTo({top:0,behavior:'instant'})
+     progress=0;resumeAtTop=false;dismissed=false
      intro=true;age=0;firstHello=11.43;paused=false
      if(!prepared)prepare()
     }

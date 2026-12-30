@@ -2,40 +2,28 @@
 .af-nav, .af-front, .af-inside, .af-front ~ .foot, .af-inside ~ .foot {
   --cherry:#ed2149; --peach:#ff566f; --pearl:#fff2dd; --night:#100309; --ice:#ead4ce;
   --rule:rgba(255,226,217,.17); --rim:clamp(22px,5.3vw,115px);
-  --nav-size:clamp(70px,5.8vw,88px); --serif: Georgia, 'Times New Roman',serif;
+  --nav-size:65px; --serif: Georgia, 'Times New Roman',serif;
   --line:#602332; --muted:#dfc5c5; --red-text:#ff7d8f;
 }
-.af-nav.nav{background:#120309ed;backdrop-filter:blur(22px);border-color:var(--rule)}
-.af-nav .nav__bar.wrap{min-height:var(--nav-size);padding:0 var(--rim);width:100%;max-width:2100px;gap:4vw}
-.af-nav .brand{gap:0;text-transform:none}
-.af-nav .brand span{display:block;font:1000 28px/1 Arial,sans-serif;letter-spacing:-.08em}
-.af-nav .brand b{color:var(--peach);font-weight:900;letter-spacing:-.075em;margin-left:3px}
-.af-nav .brand svg{width:1.32em;height:1.32em;margin-bottom:1px}
-.af-nav .btn,.af-front .btn,.af-inside .btn {border-radius:999px;clip-path:none;border-width:1px;letter-spacing:0;font-weight:700}
-.af-nav .btn:not(.btn--ghost),.af-front .btn:not(.btn--ghost),.af-inside .btn:not(.btn--ghost) {background:#d91440;border-color:transparent;color:white}
-.af-nav .btn:not(:disabled):hover,.af-front .btn:not(:disabled):hover,.af-inside .btn:not(:disabled):hover{background:var(--pearl);color:var(--night)}
-.af-nav .navmenu__list{border-radius:16px;background:#220910;max-height:55svh;overflow:auto}
-.af-nav .navmenu__item{border-radius:12px}
-.af-nav .nav__toggle{border:0}
-.af-nav .btn{padding:.65rem 1.4rem;font-size:.88rem}
-.af-nav .btn--ghost{border-color:transparent}
-@media(min-width:1101px){
- .af-nav .nav__links{flex:1;gap:clamp(1rem,2.15vw,3.8rem)}
- .af-nav #menu>a:not(.btn){font-size:clamp(.81rem,1vw,1.04rem);font-weight:600;color:#ead4d2;border:none;position:relative;padding:1rem 0}
- .af-nav #menu>a.active,.af-nav #menu>a:not(.btn):hover{color:#fff}
- .af-nav #menu>a:not(.btn)::after{content:"";position:absolute;left:0;right:0;bottom:.45rem;height:2px;background:var(--cherry);transform:scaleX(0);transition:transform .27s}
- .af-nav #menu>a.active::after,.af-nav #menu>a:not(.btn):hover::after{transform:scaleX(1)}
- .af-nav #menu>a:first-child,.af-nav #menu>.navmenu:first-of-type,.af-nav #menu>a.btn{margin-left:auto}
- .af-nav #menu>.navmenu+.navmenu,.af-nav #menu>button:last-child{margin-left:-1.2vw}
+.af-front .btn,.af-inside .btn{border-radius:999px;clip-path:none;border-width:1px;letter-spacing:0;font-weight:700}
+.af-front .btn:not(.btn--ghost),.af-inside .btn:not(.btn--ghost){background:#d91440;border-color:transparent;color:white}
+.af-front .btn:not(:disabled):hover,.af-inside .btn:not(:disabled):hover{background:var(--pearl);color:var(--night)}
+/* Keep the official festival logo and full title together at intermediate widths. */
+.af-nav .brand span{display:block}
+.af-nav .navmenu__list{max-height:55svh;overflow:auto}
+@media(min-width:1101px) and (max-width:1340px){
+ .af-nav .nav__links{gap:clamp(10px,1.15vw,16px)}
+ .af-nav .nav__links>a:not(.btn){font-size:.82rem}
+ .af-nav .brand span{font-size:.83rem}
+ .af-nav .nav__links .btn{padding-inline:.86rem}
 }
 @media(max-width:1100px){
- .af-nav,.af-front,.af-inside{--nav-size:64px}
- .af-nav .nav__bar.wrap{padding-inline:var(--rim) calc(var(--rim) - 10px)}
- .af-nav #menu{top:100%;padding:1rem var(--rim) 2rem;max-height:calc(100dvh - var(--nav-size));overflow-y:auto;background:#18060d}
- .af-nav .nav__links>.navmenu{margin-top:.55rem}
- .af-nav .nav__links .btn {margin:0;min-height:44px}
- .af-nav .btn--ghost{border-color:var(--rule)}
+ .af-nav #menu{max-height:calc(100dvh - var(--nav-size));overflow-y:auto}
+ .af-nav .brand span{font-size:clamp(.71rem,2.85vw,.95rem)}
+ .af-nav .brand img{height:clamp(41px,11vw,52px)}
+ .af-nav .nav__toggle{flex-shrink:0}
 }
+@media(max-width:375px){.af-nav .nav__bar.wrap{gap:.45rem}.af-nav .brand{gap:.43rem}.af-nav .brand span{font-size:.64rem}}
 .af-front{isolation:isolate;color:var(--pearl);background:transparent;overflow:clip}
 html:has(.af-front),html:has(.af-inside){scroll-padding-top:0}
 .af-front :where(section[id]),.af-inside [id]{scroll-margin-top:calc(var(--nav-size) + 8px)}

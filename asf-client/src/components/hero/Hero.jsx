@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react'
 import {Link,useLocation} from 'react-router-dom'
-import {CALENDAR,CLUB,FEST,FEST_TITLE} from '../../data/site.js'
+import {CALENDAR,CLUB,FEST,FEST_TITLE,SPONSORS} from '../../data/site.js'
 import {mountShow} from './show.js'
 
 export function Symbol({ name, size = 19 }) {
@@ -17,11 +17,24 @@ export function Symbol({ name, size = 19 }) {
 }
 
 
+function Credit({brand,headline=false}) {
+ if(!brand&&!headline)return null
+ const name=brand?.name||CLUB.name
+ const identity=<>{brand?.logo&&<img src={brand.logo} alt=""/>}<strong>{name}</strong></>
+ return <p className={'credit '+(headline?'presenter':'powered')}>
+  {!headline&&<em>Powered by</em>}
+  {brand?.url?<a href={brand.url} target="_blank" rel="noopener noreferrer">{identity}</a>:identity}
+  {headline&&<em>presents</em>}
+ </p>
+}
+
 // The intro and its exit are one sticky scene. All links remain usable while it builds.
 export default function Hero(){
  const el=useRef(null), api=useRef(null)
  const [paused,setPaused]=useState(()=>matchMedia('(prefers-reduced-motion: reduce)').matches)
  const [opening,setOpening]=useState(!paused)
+ const title=SPONSORS.find(item=>item.role==='title'&&item.name)
+ const powered=SPONSORS.find(item=>item.role==='poweredBy'&&item.name)
  const {hash}=useLocation()
  const jump=id=>event=>{
    if(hash==='#'+id){event.preventDefault();document.getElementById(id)?.scrollIntoView()}
@@ -44,23 +57,28 @@ export default function Hero(){
     <p>A legacy in motion <em>since 1955</em></p>
     <p>A festival in evolution <em>since 2001</em></p>
    </div>
-   <div className="launch-heading">
-     <img src={CLUB.ndcLogo} alt="Notre Dame College" width="64" height="68"/>
-     <p>Notre Dame Science Club<em>presents</em></p>
-     <img src={CLUB.ndscLogo} alt="Notre Dame Science Club" width="68" height="68"/>
+   <div className="construction" aria-hidden="true">
+    <canvas/>
+    <img className="still-mark" src={CLUB.festLogo} alt=""/>
+    <p className="signature"><span>#Aspire_Architect_Aether</span></p>
    </div>
-   <h1 className="construction" aria-label={FEST_TITLE}>
-     <canvas aria-hidden="true"/>
-     <img className="still-mark" src={CLUB.festLogo} alt={FEST_TITLE}/>
-   </h1>
-   <p className="signature" aria-label="#Aspire_Architect_Aether"><span aria-hidden="true">#Aspire_Architect_Aether</span></p>
    <div className="dive-copy">
-     <p><span>Notre Dame College</span><em>Dhaka</em></p>
-     <p><span>18–20 March</span><em>2027</em></p>
+    <p><span>Notre Dame College</span><em>Dhaka</em></p>
+    <p><span>18–20 March</span><em>2027</em></p>
    </div>
-   <div className="visit">
+   <div className={'visit'+(powered?' credited':'')}>
+    <div className="billing">
+     <Credit brand={title} headline/>
+     <h1 aria-label={FEST_TITLE}>
+       <span><b>Notre Dame</b></span>
+       <span><b>Annual Science</b></span>
+       <span><b>Festival 2026</b></span>
+       <span><b>&amp; 36<sup>th</sup> GKC</b></span>
+     </h1>
+     <Credit brand={powered}/>
+    </div>
     <div className="visit-facts">
-     <a href={CALENDAR.google} target="_blank" rel="noreferrer"><Symbol name="date" size={17}/>18–20 March 2027</a>
+     <a href={CALENDAR.google} target="_blank" rel="noreferrer"><Symbol name="date" size={17}/>18, 19, 20 March 2027</a>
      <a href={FEST.venueUrl} target="_blank" rel="noreferrer"><Symbol name="pin" size={17}/>{CLUB.college}</a>
     </div>
     <div className="entry-links">
@@ -70,6 +88,7 @@ export default function Hero(){
    </div>
    <div className="show-controls">
     <button type="button" className="motion-switch" onClick={()=>api.current?.pause()} aria-label={paused?'Play motion':'Pause motion'}><Symbol name={paused?'play':'pause'} size={15}/><span>{paused?'Play':'Pause'} motion</span></button>
+    <Link to="/#join" className="early-link" onClick={jump('join')}>Register now <Symbol name="arrow" size={16}/></Link>
     <Link to="/#campus" className="tour-link" onClick={jump('campus')}><Symbol name="down" size={16}/>Campus walkthrough</Link>
     <button type="button" className="reveal-switch" aria-label={opening?'Skip intro':'Replay intro'} onClick={()=>api.current?.toggleIntro()}><span>{opening?'Skip':'Replay'} intro</span><Symbol name={opening?'skip':'replay'} size={15}/></button>
    </div>

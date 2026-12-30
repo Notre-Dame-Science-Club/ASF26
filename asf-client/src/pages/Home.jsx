@@ -39,9 +39,17 @@ export default function Home() {
       <Hero />
       <Campus />
       <div className="af-journal" ref={journal}>
+        <div className="af-entry"><PortalCards /></div>
         <section data-fx="legacy:left" className="wrap af-legacy" aria-labelledby="legacy-heading">
-          <h2 id="legacy-heading">{LEGACY_YEARS} years of the festival</h2>
-          <p>Since {FEST_SINCE}, the Notre Dame Annual Science Festival has brought students from across Bangladesh to Dhaka to show their inventions, test their ideas and compete in the General Knowledge Championship.</p>
+          <div className="chronicle">
+            <div><p className="af-label">Notre Dame Science Club</p>
+             <h2 id="legacy-heading">New edition.<br/><em>Same obsession.</em></h2></div>
+            <div className="af-lineage">
+             <p>A legacy in motion <strong>since 1955</strong></p>
+             <p>A festival in evolution <strong>since {FEST_SINCE}</strong></p>
+            </div>
+          </div>
+          <p className="story-note">For {LEGACY_YEARS} years, students from across Bangladesh have brought their inventions, questions and quiz teams to Notre Dame College.</p>
           <Link className="af-more" to="/about">About the festival <Symbol name="arrow" size={16} /></Link>
         </section>
         <div className="wrap af-facts" data-fx="stats" aria-label="Festival at a glance">
@@ -50,11 +58,8 @@ export default function Home() {
           <div><b>{count}</b><span>Events</span></div>
           <div><b>{String(segments.reduce((n,s)=>n+s.events.filter(e=>e.mode==='online').length,0)).padStart(2,'0')}</b><span>Online events</span></div>
         </div>
+        <RegistrationTimer />
         <OrbitSection segments={segments} loaded={loaded} />
-        <div className="af-entry">
-          <PortalCards />
-          <RegistrationTimer />
-        </div>
         <FaqPreview />
         {SPONSORS.length > 0 && (
           <section className="wrap section" data-fx="partners" aria-labelledby="sponsors-h">

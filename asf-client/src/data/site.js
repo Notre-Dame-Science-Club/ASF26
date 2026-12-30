@@ -33,7 +33,9 @@ export const FEST = { date: '18, 19 and 20 March 2027', venue: 'Notre Dame Colle
 export const tba = (v) => v || 'To be announced'
 
 /* Add partners here as they are announced. Home shows the section only when the list has items.
-   sponsors: { name, logo, url }   (logo is optional, url is optional)
+   { name, logo, url, role } — only name is required.
+   role: 'title' puts this partner above the title with “presents”.
+   role: 'poweredBy' puts this partner below it. Omit role for the partner list only.
    The promo video and official poster live in data/about.js. */
 export const SPONSORS = []
 
@@ -83,3 +85,4 @@ export const PROMOTER_TYPES = [
   { value: 'dr', label: 'DR' },
   { value: 'club_partner', label: 'Club partner' },
 ]
+

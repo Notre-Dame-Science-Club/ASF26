@@ -94,6 +94,39 @@ export async function readModel(signal) {
   return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
 }
 
+// A camera-relative sunset with a thin haze over the surrounding city.
+// Cloud cover drifts as the view follows the flight path across campus.
+function eveningSky(scene){
+ const phase={value:0}
+ const dome=new T.Mesh(new T.SphereGeometry(310,32,18),new T.ShaderMaterial({
+   side:T.BackSide,depthWrite:false,uniforms:{phase},
+   vertexShader:`varying vec3 dir;
+     void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+   fragmentShader:`varying vec3 dir;uniform float phase;
+    float hash(vec2 a){ vec3 p=fract(a.xyx*vec3(.13,.1031,.119));
+      p+=dot(p,p.yzx+31.32);return fract((p.x+p.y)*p.z); }
+    float noise(vec2 p){
+      vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+      return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);}
+    void main(){
+      vec3 d=normalize(dir);
+      float h=max(d.y,0.);
+      vec3 toSun=normalize(vec3(-.68,.24,-.72));
+      float sun=max(0.,dot(toSun,d));
+      vec3 col=mix(vec3(1.,.72,.55),vec3(.19,.26,.48),smoothstep(0.,.69,h));
+      vec2 uv=d.xz/(h+.04)*vec2(.85,1.45)+vec2(phase*.24,0.);
+      float cloud=0.,s=.54;
+      for(int i=0;i<5;i++){cloud+=s*noise(uv);s*=.5;uv=uv*2.12+2.3;}
+      col=mix(col,mix(vec3(.44,.37,.54),vec3(1.,.8,.73),cloud),smoothstep(.46,.8,cloud)*smoothstep(.045,.32,h));
+      col+=vec3(1.,.56,.27)*(.45*pow(sun,15.)+.64*pow(sun,91.)+smoothstep(.9994,.99965,sun));
+      gl_FragColor=vec4(col,1.);
+    }`
+ }))
+ dome.renderOrder=-5
+ scene.add(dome)
+ return (camera,t)=>{dome.position.copy(camera.position);phase.value=t}
+}
+
 export function createCampus(canvas,data) {
   const small=matchMedia('(max-width: 760px)').matches || navigator.hardwareConcurrency<=4
   const scene=new T.Scene(), root=new T.Group()
@@ -102,10 +135,11 @@ export function createCampus(canvas,data) {
   renderer.shadowMap.enabled=true
   renderer.shadowMap.autoUpdate=false
   renderer.shadowMap.type=T.PCFSoftShadowMap
-  scene.fog=new T.FogExp2(0xbb7068,.0042)
-  const sky=new T.HemisphereLight(0xffe9e3,0xb28f96,2.15)
-  const sun=new T.DirectionalLight(0xffd09d,3.35)
-  sun.position.set(-61,65,37)
+  const skyFrame=eveningSky(scene)
+  scene.fog=new T.FogExp2(0xe0a595,.0066)
+  const sky=new T.HemisphereLight(0xddeaff,0xdb9990,1.96)
+  const sun=new T.DirectionalLight(0xffdfb2,3.35)
+  sun.position.set(-64,52,-42)
   sun.target.position.set(10,0,22)
   sun.castShadow=true
   const res=small?1024:2048
@@ -116,7 +150,7 @@ export function createCampus(canvas,data) {
   sun.shadow.normalBias=.055
   scene.add(root,sky,sun,sun.target)
   // A distant silhouette keeps the small campus model grounded in the city.
-  const blocks=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial({color:0x61343d}),160)
+  const blocks=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial({color:0x5e5368}),160)
   const temp=new T.Object3D()
   for(let i=0;i<160;i++){
     const angle=i*2.4, radius=121+(i*79)%81
@@ -162,6 +196,7 @@ export function createCampus(canvas,data) {
     camera.rotation.y+=yaw*radians
     camera.rotation.x=clamp(camera.rotation.x+tilt*radians,-1.48,1.4)
     camera.updateProjectionMatrix()
+    skyFrame(camera,progress)
     renderer.render(scene,camera)
   }
   return {render,dispose}

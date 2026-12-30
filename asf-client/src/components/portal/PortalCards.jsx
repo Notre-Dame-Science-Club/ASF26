@@ -18,7 +18,7 @@ export default function PortalCards() {
     <section className="wrap section portals" id="join" data-fx="join" aria-labelledby="join-h">
       <p className="kicker">Join the festival</p>
       <h2 className="h2" id="join-h">Registration <em>&amp; applications.</em></h2>
-      <p className="lede">Choose how you want to take part.</p>
+      <Link to="/how-to-join" className="entry-guide">How to register <span aria-hidden="true">↗</span></Link>
       <ul className="pcards">
         {CARDS.map((c, i) => {
           const info = PORTAL_INFO[c.key]
@@ -27,7 +27,7 @@ export default function PortalCards() {
           return (
             <li key={c.key} className={`pcard${c.main ? ' pcard--main' : ''}`} style={{ '--i': i }}>
               <div className="pcard__head"><TicketArt index={i} />
-                <span className="pcard__no" aria-hidden="true">0{i + 1}</span>
+                <span className="pcard__no" aria-hidden="true">{['CR / DR','CLUB','ASF 26'][i]}</span>
                 <p className="pcard__chip">{info.chip}</p>
               </div>
               <h3 className="pcard__t">{info.title}</h3>
@@ -36,6 +36,7 @@ export default function PortalCards() {
                 <p><StatusTag state={state} /> <span>{copy.line}</span></p>
                 {portals[c.key].message && state !== 'unknown' && <p className="pcard__msg">{portals[c.key].message}</p>}
               </div>
+              <div className="perforation" aria-hidden="true"><i/><b>18 — 20 MAR 2027</b></div>
               {copy.disabled
                 ? <button type="button" className="btn pcard__btn" disabled>{copy.button}</button>
                 : <Link to={info.join} className="btn pcard__btn">{copy.button}</Link>}

@@ -1,7 +1,7 @@
 import '../styles/portals.css'
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
-import { NAV, FEST_TITLE } from '../data/site.js'
+import { CLUB, NAV, FEST_TITLE } from '../data/site.js'
 import { useAuth } from '../lib/AuthContext.jsx'
 import usePortals from '../lib/usePortals.js'
 import { PORTAL_INFO, dashboardLinks } from '../lib/portals.js'
@@ -38,8 +38,8 @@ export default function Navbar() {
     <header className="nav af-nav">
       <div className="nav__bar wrap">
         <Link to="/" className="brand" aria-label={`${FEST_TITLE}, home`}>
-          <svg viewBox="0 0 45 44" aria-hidden="true"><path fill="currentColor" d="M0 34 18 3Q22-3 26 3L45 34 40 43H26l5-5-5-7c1-5-1-14-4-18-3 4-5 13-4 18l-5 7 5 5H5Z"/></svg>
-          <span>SF<b>26</b></span>
+          <img src={CLUB.festLogo} alt="" height="46" onError={(e) => { e.currentTarget.style.display = 'none' }} />
+          <span>{FEST_TITLE}</span>
         </Link>
         <button className="nav__toggle" aria-expanded={open} aria-controls="menu" onClick={() => setOpen((v) => !v)}>
           <span className="sr-only">Menu</span><i /><i /><i />
