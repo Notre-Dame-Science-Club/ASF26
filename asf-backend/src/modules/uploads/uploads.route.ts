@@ -1,4 +1,5 @@
 import { limitPerAccount, tag } from "../../utils/rateLimit.js";
+import { requireTurnstile } from "../../utils/turnstile.js";
 import { Router } from "express";
 import { z } from "zod";
 import { verifyToken } from "../../middlewares/verifyToken.js";
@@ -14,6 +15,11 @@ const schema = z.strictObject({
   size: z.number().int().positive(),
 });
 const router = Router();
+const turnstileUpload = requireTurnstile("upload");
+const turnstileUnlessAdminContent = tag(async (req, res, next) => {
+  if (req.body?.purpose === "admin_content") return next();
+  return turnstileUpload(req, res, next);
+}, "requireTurnstile");
 
 // Only trusted editors uploading site content are exempt. All other purposes
 // keep the existing per-account counter, including when used by an admin.
@@ -27,7 +33,7 @@ const uploadPolicy = tag(async (req, res, next) => {
   next();
 }, "limitPerAccount");
 
-router.post("/ticket", verifyToken, uploadPolicy, validate(schema), async (req, res) => {
+router.post("/ticket", verifyToken, uploadPolicy, turnstileUnlessAdminContent, validate(schema), async (req, res) => {
   const { purpose, mime, size } = req.body as z.infer<typeof schema>;
   const { uid } = res.locals;
   const secret = process.env.ASF_UPLOAD_SECRET;
