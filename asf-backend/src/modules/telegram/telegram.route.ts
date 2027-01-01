@@ -12,6 +12,7 @@ import { claimInternalNonce } from "../../models/internalNonce.model.js";
 import { sha256Hex, verifyInternalSignature } from "./signature.js";
 import { telegramDeps } from "./telegram.deps.js";
 import { limitPerIp } from "../../utils/rateLimit.js";
+import { requireTurnstile } from "../../utils/turnstile.js";
 import {
   TelegramError,
   cancelTelegram,
@@ -230,6 +231,7 @@ export const telegramOtpRouter = Router();
 telegramOtpRouter.post(
   "/request",
   limitPerIp("telegram-otp-request", 120, 60),
+  requireTurnstile("otp-request"),
   handle(otpRequestBody, (body) => requestLoginOtp(telegramDeps, body)),
 );
 telegramOtpRouter.post(
