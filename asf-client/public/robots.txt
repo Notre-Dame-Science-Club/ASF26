@@ -6,4 +6,23 @@ Disallow: /setup
 Disallow: /dashboard
 Disallow: /verify
 
+# AI training crawlers: honour-system only, Cloudflare enforces. Search engines stay allowed.
+User-agent: GPTBot
+Disallow: /
+
+User-agent: CCBot
+Disallow: /
+
+User-agent: ClaudeBot
+Disallow: /
+
+User-agent: anthropic-ai
+Disallow: /
+
+User-agent: Google-Extended
+Disallow: /
+
+User-agent: Bytespider
+Disallow: /
+
 Sitemap: https://asf26.ndscbd.net/sitemap.xml
