@@ -34,6 +34,7 @@ export default function AdminLogin() {
   const location = useLocation()
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(() => Boolean(readPending()))
+  const [forcePopup, setForcePopup] = useState(false)
   // location.state is lost on a full-page redirect return, so the saved
   // destination is the fallback; both must stay inside /admin.
   const [from] = useState(() => {
@@ -47,7 +48,14 @@ export default function AdminLogin() {
     let alive = true
     getRedirectResult(auth)
       .then((res) => {
+        const wasPending = Boolean(readPending())
         clearPending()
+        if (alive && wasPending && !res?.user) {
+          // Redirect returned without a user: cross-site auth handler storage
+          // was partitioned/blocked on this device. Fail visibly, retry via popup.
+          setForcePopup(true)
+          setErr('Google sign-in did not complete on this device. Tap the button again to retry another way.')
+        }
         if (alive && res?.user) navigate(from, { replace: true })
       })
       .catch((x) => { clearPending(); if (alive && !CLOSED.includes(x.code)) setErr(x.message) })
@@ -62,7 +70,7 @@ export default function AdminLogin() {
     const provider = new GoogleAuthProvider()
     provider.setCustomParameters({ prompt: 'select_account' })
     try {
-      if (preferRedirect()) {
+      if (preferRedirect() && !forcePopup) {
         savePending(from)
         await signInWithRedirect(auth, provider)
         return // page navigates away to Google
