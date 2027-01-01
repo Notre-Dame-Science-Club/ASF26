@@ -30,6 +30,7 @@ import clubBulkRouter from "./modules/bulk/bulk.route.js";
 import { verifyRouter } from "./modules/receipts/receipts.route.js";
 import { errorHandler } from "./middlewares/errorHandler.js";
 import { originCheck } from "./middlewares/originCheck.js";
+import { limitPublicGet } from "./utils/rateLimit.js";
 
 const app: Application = express();
 app.disable("x-powered-by");
@@ -50,7 +51,7 @@ app.use(cors({
   },
   credentials: true,
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization"],
+  allowedHeaders: ["Content-Type", "Authorization", "X-Turnstile-Token"],
   maxAge: 600,
 }));
 
@@ -100,6 +101,15 @@ app.use("/api/internal/telegram", verifyInternalSignatureOnly);
 // Serverless: wait for MongoDB before any API route runs.
 app.use("/api", async (_req, _res, next) => {
   await dbConnect();
+  next();
+});
+
+// Public read endpoints: generous per-IP ceiling (600/10min) against
+// scrapers/AI crawlers; normal browsing and shared school Wi-Fi stay under it.
+const publicGetLimit = limitPublicGet(600, 10);
+app.use(["/api/segments", "/api/schedule", "/api/committee", "/api/about", "/api/settings", "/api/portals", "/api/institutions"], publicGetLimit);
+app.use(["/api/schedule", "/api/committee", "/api/about"], (req, res, next) => {
+  if (req.method === "GET" && !req.headers.authorization) res.set("Cache-Control", "public, s-maxage=300, stale-while-revalidate=600"); else if (req.method === "GET") res.set("Cache-Control", "no-store");
   next();
 });
 
