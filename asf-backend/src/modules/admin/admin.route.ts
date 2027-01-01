@@ -1,4 +1,5 @@
 import { auditWrite } from "../../middlewares/auditWrite.js";
+import { limitPerAccount } from "../../utils/rateLimit.js";
 import { Router } from "express";
 import { verifyToken } from "../../middlewares/verifyToken.js";
 import { requireRole, verifyAdmin } from "../../middlewares/verifyAdmin.js";
@@ -34,6 +35,10 @@ import { bulkRecognitionSchema, recognitionSchema, voidSchema } from "../promote
 const adminRouter = Router();
 
 adminRouter.use(verifyToken, verifyAdmin);
+// Admin writes: generous per-account ceiling (600/hr) against a hijacked or
+// runaway admin session; reads and normal bulk work stay well under it.
+const adminWriteLimit = limitPerAccount("admin-write", 600, 60);
+adminRouter.use((req, res, next) => (req.method === "GET" ? next() : adminWriteLimit(req, res, next)));
 
 adminRouter.get("/me", c.getAdminMe);
 
