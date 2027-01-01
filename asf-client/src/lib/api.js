@@ -1,9 +1,23 @@
 import { auth } from './firebase.js'
+import { turnstileToken } from './turnstile.js'
 
 const BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '')
 
+const TURNSTILE_PATHS = {
+  '/api/auth/telegram-otp/request': 'otp-request',
+  '/api/registrations': 'registration',
+  '/api/applications/crdr': 'crdr-apply',
+  '/api/applications/club': 'club-apply',
+  '/api/uploads/ticket': 'upload',
+}
+
 export async function request(path, options = {}) {
   const headers = {}
+  const turnstileAction = (options.method || 'GET') === 'POST' ? TURNSTILE_PATHS[path] : null
+  if (turnstileAction && !(path === '/api/uploads/ticket' && options.body?.purpose === 'admin_content')) {
+    const token = await turnstileToken(turnstileAction)
+    if (token) headers['X-Turnstile-Token'] = token
+  }
   if (options.body !== undefined) headers['Content-Type'] = 'application/json'
   if (auth.currentUser) headers.Authorization = `Bearer ${await auth.currentUser.getIdToken()}`
   const res = await fetch(`${BASE}${path}`, {
