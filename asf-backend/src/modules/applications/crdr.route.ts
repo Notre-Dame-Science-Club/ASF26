@@ -3,6 +3,7 @@ import { verifyToken } from "../../middlewares/verifyToken.js";
 import { validate } from "../../middlewares/validate.js";
 import { requirePortalOpen } from "../../middlewares/requirePortalOpen.js";
 import { limitPerAccount } from "../../utils/rateLimit.js";
+import { requireTurnstile } from "../../utils/turnstile.js";
 import { crdrApplicationSchema, type CrdrApplicationInput } from "./crdr.validation.js";
 import { createCrdrApplication, getMyCrdrApplication } from "./crdr.service.js";
 
@@ -14,6 +15,7 @@ crdrRouter.post(
   verifyToken,
   requirePortalOpen("crdr"),
   limitPerAccount("crdr-apply", 5, 60),
+  requireTurnstile("crdr-apply"),
   validate(crdrApplicationSchema),
   async (req, res) => {
     const data = await createCrdrApplication(req.body as CrdrApplicationInput, {

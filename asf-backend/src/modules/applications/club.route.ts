@@ -3,6 +3,7 @@ import { verifyToken } from "../../middlewares/verifyToken.js";
 import { validate } from "../../middlewares/validate.js";
 import { requirePortalOpen } from "../../middlewares/requirePortalOpen.js";
 import { limitPerAccount } from "../../utils/rateLimit.js";
+import { requireTurnstile } from "../../utils/turnstile.js";
 import { clubApplicationSchema, type ClubApplicationInput } from "./club.validation.js";
 import { createClubApplication, getMyClubApplication } from "./club.service.js";
 
@@ -14,6 +15,7 @@ clubRouter.post(
   verifyToken,
   requirePortalOpen("club"),
   limitPerAccount("club-apply", 5, 60),
+  requireTurnstile("club-apply"),
   validate(clubApplicationSchema),
   async (req, res) => {
     const data = await createClubApplication(req.body as ClubApplicationInput, {
