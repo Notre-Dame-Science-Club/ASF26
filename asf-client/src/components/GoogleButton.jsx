@@ -29,6 +29,7 @@ export default function GoogleButton({ label, redirectTo = '/dashboard' }) {
   const navigate = useNavigate()
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(() => Boolean(readPending()))
+  const [forcePopup, setForcePopup] = useState(false)
 
   // Complete a redirect sign-in when Google sends the user back to this page.
   useEffect(() => {
@@ -36,7 +37,14 @@ export default function GoogleButton({ label, redirectTo = '/dashboard' }) {
     const pending = readPending()
     getRedirectResult(auth)
       .then((res) => {
+        const wasPending = Boolean(readPending())
         clearPending()
+        if (alive && wasPending && !res?.user) {
+          // Redirect returned without a user: cross-site auth handler storage
+          // was partitioned/blocked on this device. Fail visibly, retry via popup.
+          setForcePopup(true)
+          setErr('Google sign-in did not complete on this device. Tap the button again to retry another way.')
+        }
         if (alive && res?.user) navigate(pending || redirectTo, { replace: true })
       })
       .catch((x) => { clearPending(); if (alive && !CLOSED.includes(x.code)) setErr(x.message) })
@@ -49,7 +57,7 @@ export default function GoogleButton({ label, redirectTo = '/dashboard' }) {
     const provider = new GoogleAuthProvider()
     provider.setCustomParameters({ prompt: 'select_account' })
     try {
-      if (preferRedirect()) {
+      if (preferRedirect() && !forcePopup) {
         savePending(redirectTo)
         await signInWithRedirect(auth, provider)
         return // page navigates away to Google
