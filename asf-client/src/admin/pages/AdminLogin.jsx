@@ -6,7 +6,13 @@ import { useAuth } from '../../lib/AuthContext.jsx'
 import { useAdminTitle } from '../layout/useAdminPageChrome.js'
 
 const CLOSED = ['auth/popup-closed-by-user', 'auth/cancelled-popup-request']
+const REDIRECT_FALLBACK = ['auth/popup-blocked', 'auth/internal-error', 'auth/operation-not-supported-in-this-environment']
 const PENDING_KEY = 'asf-google-redirect-to'
+// Per-device memory: '' = popup first (redirect fallback allowed),
+// 'redirect' = popup hung here, next tap goes straight to redirect,
+// 'popup-only' = redirect returned with no user here, never redirect again.
+const MODE_KEY = 'asf-google-next-mode'
+const POPUP_TIMEOUT_MS = 90000
 
 function readPending() {
   try { return sessionStorage.getItem(PENDING_KEY) } catch { return null }
@@ -17,13 +23,34 @@ function savePending(to) {
 function clearPending() {
   try { sessionStorage.removeItem(PENDING_KEY) } catch { /* nothing to clear */ }
 }
+function readMode() {
+  try { return localStorage.getItem(MODE_KEY) || '' } catch { return '' }
+}
+function saveMode(mode) {
+  try {
+    if (mode) localStorage.setItem(MODE_KEY, mode)
+    else localStorage.removeItem(MODE_KEY)
+  } catch { /* mode memory is best-effort */ }
+}
 
-function preferRedirect() {
-  const ua = navigator.userAgent || ''
-  // Android/iOS and in-app browsers (Facebook, Telegram, Instagram, WhatsApp)
-  // frequently lose the popup opener after Google consent, so the popup
-  // promise never resolves. Full-page redirect survives that.
-  return /Android|iPhone|iPad|iPod/i.test(ua) || /FBAN|FBAV|Instagram|Telegram|WhatsApp|wv\)/i.test(ua)
+function makeProvider() {
+  const provider = new GoogleAuthProvider()
+  // Always show account chooser AND the final Continue consent screen
+  // (name/email access), even if consent was granted before.
+  provider.setCustomParameters({ prompt: 'select_account consent' })
+  return provider
+}
+
+function withTimeout(promise, ms) {
+  let timer
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      const err = new Error('Google sign-in popup did not finish on this device.')
+      err.code = 'asf/popup-timeout'
+      reject(err)
+    }, ms)
+  })
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer))
 }
 
 /* Admin sign-in. Same Firebase Google sign-in as the rest of the site. It never asks for a participant profile. */
@@ -34,7 +61,6 @@ export default function AdminLogin() {
   const location = useLocation()
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(() => Boolean(readPending()))
-  const [forcePopup, setForcePopup] = useState(false)
   // location.state is lost on a full-page redirect return, so the saved
   // destination is the fallback; both must stay inside /admin.
   const [from] = useState(() => {
@@ -50,39 +76,56 @@ export default function AdminLogin() {
       .then((res) => {
         const wasPending = Boolean(readPending())
         clearPending()
-        if (alive && wasPending && !res?.user) {
-          // Redirect returned without a user: cross-site auth handler storage
-          // was partitioned/blocked on this device. Fail visibly, retry via popup.
-          setForcePopup(true)
-          setErr('Google sign-in did not complete on this device. Tap the button again to retry another way.')
+        if (!alive) return
+        if (res?.user || auth.currentUser) {
+          saveMode('')
+          navigate(from, { replace: true })
+        } else if (wasPending) {
+          saveMode('popup-only')
+          setErr('Google sign-in did not complete on this device. Tap the button again to retry with the popup.')
         }
-        if (alive && res?.user) navigate(from, { replace: true })
       })
-      .catch((x) => { clearPending(); if (alive && !CLOSED.includes(x.code)) setErr(x.message) })
+      .catch((x) => {
+        const wasPending = Boolean(readPending())
+        clearPending()
+        if (alive && wasPending) setErr(x.message || 'Google sign-in did not complete. Tap the button again.')
+      })
       .finally(() => { if (alive) setBusy(false) })
     return () => { alive = false }
   }, [navigate, from])
 
   if (!loading && firebaseUser) return <Navigate to={from} replace />
 
+  async function goRedirect(provider) {
+    savePending(from)
+    await signInWithRedirect(auth, provider)
+  }
+
   async function go() {
     setErr(''); setBusy(true)
-    const provider = new GoogleAuthProvider()
-    provider.setCustomParameters({ prompt: 'select_account' })
+    const provider = makeProvider()
+    const mode = readMode()
     try {
-      if (preferRedirect() && !forcePopup) {
-        savePending(from)
-        await signInWithRedirect(auth, provider)
-        return // page navigates away to Google
+      if (mode === 'redirect') {
+        await goRedirect(provider)
+        return
       }
-      await signInWithPopup(auth, provider)
+      const popup = signInWithPopup(auth, provider)
+      popup.then(() => { saveMode(''); navigate(from, { replace: true }) }, () => {})
+      await withTimeout(popup, POPUP_TIMEOUT_MS)
+      saveMode('')
       navigate(from, { replace: true })
     } catch (x) {
-      // Popup blocked/lost on this device: fall back to redirect once.
-      // A popup the user closed on purpose (CLOSED) stays silent, no redirect.
-      if (['auth/popup-blocked', 'auth/internal-error'].includes(x.code)) {
-        try { savePending(from); await signInWithRedirect(auth, provider); return } catch (y) { setErr(y.message) }
-      } else if (!CLOSED.includes(x.code)) setErr(x.message)
+      if (x.code === 'asf/popup-timeout') {
+        saveMode('redirect')
+        setErr('Google sign-in popup did not finish on this device. Tap the button again to retry another way.')
+      } else if (REDIRECT_FALLBACK.includes(x.code) && mode !== 'popup-only') {
+        try { await goRedirect(provider); return } catch (y) { setErr(y.message || 'Google sign-in did not complete. Tap the button again.') }
+      } else if (CLOSED.includes(x.code)) {
+        setErr('Google sign-in was closed before it finished. Tap the button again to retry.')
+      } else {
+        setErr(x.message || 'Google sign-in did not complete. Tap the button again.')
+      }
       setBusy(false)
     }
   }
